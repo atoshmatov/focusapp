@@ -1,0 +1,128 @@
+package uz.toshmatov.focus.di
+
+import org.koin.core.context.startKoin
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
+import uz.toshmatov.focus.data.repository.AppBlockingRepositoryImpl
+import uz.toshmatov.focus.data.repository.HabitRepositoryImpl
+import uz.toshmatov.focus.data.repository.PreferencesRepositoryImpl
+import uz.toshmatov.focus.data.repository.SessionRepositoryImpl
+import uz.toshmatov.focus.data.repository.TaskRepositoryImpl
+import uz.toshmatov.focus.domain.repository.AppBlockingRepository
+import uz.toshmatov.focus.domain.repository.HabitRepository
+import uz.toshmatov.focus.domain.repository.PreferencesRepository
+import uz.toshmatov.focus.domain.repository.SessionRepository
+import uz.toshmatov.focus.domain.repository.TaskRepository
+import uz.toshmatov.focus.domain.usecase.ManageAppBlockingUseCase
+import uz.toshmatov.focus.domain.usecase.ManageTasksUseCase
+import uz.toshmatov.focus.domain.usecase.StatsUseCase
+import uz.toshmatov.focus.domain.usecase.TimerEngine
+import uz.toshmatov.focus.feature.analytics.AnalyticsViewModel
+import uz.toshmatov.focus.feature.blocking.AppBlockingViewModel
+import uz.toshmatov.focus.feature.dashboard.DashboardViewModel
+import uz.toshmatov.focus.feature.focus.ActiveTimerViewModel
+import uz.toshmatov.focus.feature.recovery.RecoveryViewModel
+import uz.toshmatov.focus.feature.settings.SettingsViewModel
+import uz.toshmatov.focus.feature.tasks.TasksViewModel
+import uz.toshmatov.focus.platform.AppBlockingManager
+import uz.toshmatov.focus.platform.NotificationScheduler
+import uz.toshmatov.focus.platform.PlatformClock
+import uz.toshmatov.focus.platform.createPlatformAppBlockingManager
+import uz.toshmatov.focus.platform.createPlatformClock
+import uz.toshmatov.focus.platform.createPlatformNotificationScheduler
+
+val appModule = module {
+    // Platform Singletons
+    single<PlatformClock> { createPlatformClock() }
+    single<AppBlockingManager> { createPlatformAppBlockingManager() }
+    single<NotificationScheduler> { createPlatformNotificationScheduler() }
+
+    // Repositories
+    single<SessionRepository> { SessionRepositoryImpl() }
+    single<TaskRepository> { TaskRepositoryImpl() }
+    single<HabitRepository> { HabitRepositoryImpl() }
+    single<AppBlockingRepository> { AppBlockingRepositoryImpl() }
+    single<PreferencesRepository> { PreferencesRepositoryImpl() }
+
+    // Use cases / Engines
+    single {
+        TimerEngine(
+            sessionRepository = get(),
+            appBlockingRepository = get(),
+            blockingManager = get(),
+            notificationScheduler = get(),
+            clock = get()
+        )
+    }
+    single {
+        StatsUseCase(
+            sessionRepository = get(),
+            taskRepository = get(),
+            clock = get()
+        )
+    }
+    single {
+        ManageTasksUseCase(
+            taskRepository = get()
+        )
+    }
+    single {
+        ManageAppBlockingUseCase(
+            repository = get(),
+            manager = get()
+        )
+    }
+
+    // MVI ViewModels registered via Koin viewModel DSL
+    viewModel {
+        DashboardViewModel(
+            timerEngine = get(),
+            sessionRepository = get(),
+            taskRepository = get(),
+            habitRepository = get(),
+            appBlockingRepository = get(),
+            statsUseCase = get()
+        )
+    }
+    viewModel {
+        ActiveTimerViewModel(
+            timerEngine = get(),
+            sessionRepository = get()
+        )
+    }
+    viewModel {
+        TasksViewModel(
+            manageTasksUseCase = get()
+        )
+    }
+    viewModel {
+        AppBlockingViewModel(
+            manageAppBlockingUseCase = get()
+        )
+    }
+    viewModel {
+        AnalyticsViewModel(
+            statsUseCase = get()
+        )
+    }
+    viewModel {
+        SettingsViewModel(
+            preferencesRepository = get(),
+            sessionRepository = get(),
+            taskRepository = get()
+        )
+    }
+    viewModel {
+        RecoveryViewModel(
+            timerEngine = get(),
+            sessionRepository = get()
+        )
+    }
+}
+
+fun initKoin(appDeclaration: KoinAppDeclaration = {}) =
+    startKoin {
+        appDeclaration()
+        modules(appModule)
+    }

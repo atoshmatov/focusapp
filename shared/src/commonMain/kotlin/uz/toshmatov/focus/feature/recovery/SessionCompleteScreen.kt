@@ -1,0 +1,203 @@
+package uz.toshmatov.focus.feature.recovery
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
+import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
+import uz.toshmatov.focus.core.design.components.FocusCard
+import uz.toshmatov.focus.core.design.components.softClickable
+import uz.toshmatov.focus.core.design.icon.FocusIcons
+import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.domain.model.EnergyLevel
+import uz.toshmatov.focus.domain.model.FocusSession
+
+@Composable
+fun SessionCompleteScreen(
+    session: FocusSession?,
+    onSaveEnergyAndFinish: (EnergyLevel?) -> Unit,
+    onStartBreak: () -> Unit
+) {
+    val strings = LocalStrings.current
+    val scheme = MaterialTheme.colorScheme
+
+    var selectedEnergy by remember { mutableStateOf<EnergyLevel?>(null) }
+    val durationMinutes = session?.let { (it.plannedDurationMs / 60_000L).toInt() } ?: 25
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(scheme.background)
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Center Trophy / Checkmark
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(90.dp)
+                    .clip(CircleShape)
+                    .background(scheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = FocusIcons.Sparkle,
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(44.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Time well spent.",
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onBackground
+                )
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "You completed $durationMinutes ${strings.minutesShort} of deep meaningful focus.",
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 17.sp
+                ),
+                textAlign = TextAlign.Center
+            )
+
+            val taskSnapshot = session?.taskTitleSnapshot
+            if (!taskSnapshot.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                val taskPillShape = RoundedCornerShape(14.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(taskPillShape)
+                        .background(scheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "Task: $taskSnapshot",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface
+                        )
+                    )
+                }
+            }
+        }
+
+        // Energy Check-in section (Optional, calm)
+        FocusCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = 18.dp,
+            backgroundColor = scheme.surface
+        ) {
+            Text(
+                text = "HOW ARE YOU FEELING NOW?",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp
+                )
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                EnergyLevel.entries.forEach { level ->
+                    val isSelected = selectedEnergy == level
+                    val chipShape = RoundedCornerShape(16.dp)
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(chipShape)
+                            .background(
+                                if (isSelected) scheme.primaryContainer
+                                else scheme.surfaceVariant.copy(alpha = 0.35f)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) scheme.primary else scheme.outline.copy(alpha = 0.3f),
+                                shape = chipShape
+                            )
+                            .softClickable(
+                                onClick = { selectedEnergy = level },
+                                shape = chipShape,
+                                pressedScale = 0.94f
+                            )
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text = level.emoji, fontSize = 22.sp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = level.displayName.split("/").first().trim(),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Actions
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            CalmPrimaryButton(
+                text = "Done & Back to Home",
+                onClick = { onSaveEnergyAndFinish(selectedEnergy) },
+                icon = FocusIcons.Check,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            CalmSecondaryButton(
+                text = "Start 5m Calm Break",
+                onClick = onStartBreak,
+                icon = FocusIcons.Timer,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}

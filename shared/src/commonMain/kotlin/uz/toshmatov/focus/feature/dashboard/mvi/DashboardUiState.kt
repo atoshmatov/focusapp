@@ -1,0 +1,24 @@
+package uz.toshmatov.focus.feature.dashboard.mvi
+
+import uz.toshmatov.focus.core.mvi.UiState
+import uz.toshmatov.focus.domain.model.AppBlockingConfig
+import uz.toshmatov.focus.domain.model.FocusPreset
+import uz.toshmatov.focus.domain.model.FocusSession
+import uz.toshmatov.focus.domain.model.HabitItem
+import uz.toshmatov.focus.domain.model.TaskItem
+
+data class DashboardUiState(
+    val activeSession: FocusSession? = null,
+    val selectedPreset: FocusPreset = FocusPreset.CLASSIC_POMODORO,
+    val customMinutes: Int = 25,
+    val remainingMs: Long = 25 * 60 * 1000L,
+    val todayFocusMinutes: Int = 0,
+    val currentTask: TaskItem? = null,
+    val allTasks: List<TaskItem> = emptyList(),
+    val habits: List<HabitItem> = emptyList(),
+    val blockingConfig: AppBlockingConfig = AppBlockingConfig(),
+    val isCustomTimeSheetOpen: Boolean = false,
+    val isTaskSelectionSheetOpen: Boolean = false,
+    val isAddHabitSheetOpen: Boolean = false,
+    val isLoading: Boolean = false
+) : UiState

@@ -1,0 +1,359 @@
+package uz.toshmatov.focus.feature.dashboard
+
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import uz.toshmatov.focus.core.mvi.MviViewModel
+import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.domain.model.FocusPreset
+import uz.toshmatov.focus.domain.model.FocusSession
+import uz.toshmatov.focus.domain.model.HabitItem
+import uz.toshmatov.focus.domain.model.HabitType
+import uz.toshmatov.focus.domain.model.SessionStatus
+import uz.toshmatov.focus.domain.model.TaskItem
+import uz.toshmatov.focus.domain.repository.AppBlockingRepository
+import uz.toshmatov.focus.domain.repository.HabitRepository
+import uz.toshmatov.focus.domain.repository.SessionRepository
+import uz.toshmatov.focus.domain.repository.TaskRepository
+import uz.toshmatov.focus.domain.usecase.StatsUseCase
+import uz.toshmatov.focus.domain.usecase.TimerEngine
+import uz.toshmatov.focus.feature.dashboard.mvi.DashboardEffect
+import uz.toshmatov.focus.feature.dashboard.mvi.DashboardIntent
+import uz.toshmatov.focus.feature.dashboard.mvi.DashboardUiState
+
+class DashboardViewModel(
+    private val timerEngine: TimerEngine,
+    private val sessionRepository: SessionRepository,
+    private val taskRepository: TaskRepository,
+    private val habitRepository: HabitRepository,
+    private val appBlockingRepository: AppBlockingRepository,
+    private val statsUseCase: StatsUseCase
+) : MviViewModel<DashboardUiState, DashboardIntent, DashboardEffect>(DashboardUiState()) {
+
+    private var tickerJob: Job? = null
+
+    init {
+        observeData()
+    }
+
+    private fun startTicker() {
+        tickerJob?.cancel()
+        tickerJob = viewModelScope.launch {
+            while (isActive) {
+                val active = currentState.activeSession
+                if (active != null && active.status == SessionStatus.RUNNING) {
+                    val rem = timerEngine.calculateRemainingMs(active)
+                    updateState { copy(remainingMs = rem) }
+                    if (rem <= 0L) {
+                        timerEngine.completeSession()
+                        active.taskId?.let { taskRepository.incrementSessionCount(it) }
+                        val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
+                            currentState.customMinutes
+                        } else {
+                            currentState.selectedPreset.defaultMinutes
+                        }
+                        updateState { copy(remainingMs = mins * 60 * 1000L) }
+                        break
+                    }
+                } else if (active != null && active.status == SessionStatus.PAUSED) {
+                    val rem = timerEngine.calculateRemainingMs(active)
+                    updateState { copy(remainingMs = rem) }
+                    break
+                } else {
+                    break
+                }
+                delay(1000L)
+            }
+        }
+    }
+
+    private fun observeData() {
+        viewModelScope.launch {
+            combine(
+                sessionRepository.observeActiveSession(),
+                taskRepository.observeTasks(),
+                habitRepository.observeHabits(),
+                appBlockingRepository.observeConfig(),
+                statsUseCase.observeStats()
+            ) { active, tasks, habits, config, stats ->
+                val boundTask = if (active?.taskId != null) {
+                    tasks.find { it.id == active.taskId }
+                } else {
+                    currentState.currentTask ?: tasks.firstOrNull { !it.isCompleted }
+                }
+
+                val rem = when {
+                    active == null || active.status == SessionStatus.READY -> {
+                        val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
+                            currentState.customMinutes
+                        } else {
+                            currentState.selectedPreset.defaultMinutes
+                        }
+                        mins * 60 * 1000L
+                    }
+                    active.status == SessionStatus.RUNNING -> {
+                        timerEngine.calculateRemainingMs(active)
+                    }
+                    active.status == SessionStatus.PAUSED -> {
+                        timerEngine.calculateRemainingMs(active)
+                    }
+                    else -> {
+                        val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
+                            currentState.customMinutes
+                        } else {
+                            currentState.selectedPreset.defaultMinutes
+                        }
+                        mins * 60 * 1000L
+                    }
+                }
+
+                updateState {
+                    copy(
+                        activeSession = active,
+                        allTasks = tasks,
+                        habits = habits,
+                        blockingConfig = config,
+                        todayFocusMinutes = stats.todayFocusMinutes,
+                        currentTask = boundTask,
+                        remainingMs = rem
+                    )
+                }
+
+                if (active?.status == SessionStatus.RUNNING) {
+                    startTicker()
+                } else {
+                    tickerJob?.cancel()
+                }
+            }.collect {}
+        }
+    }
+
+    override fun onIntent(intent: DashboardIntent) {
+        when (intent) {
+            is DashboardIntent.SelectPreset -> {
+                val mins = if (intent.preset == FocusPreset.CUSTOM) currentState.customMinutes else intent.preset.defaultMinutes
+                updateState {
+                    copy(
+                        selectedPreset = intent.preset,
+                        remainingMs = if (currentState.activeSession == null || currentState.activeSession?.status == SessionStatus.READY) mins * 60 * 1000L else currentState.remainingMs
+                    )
+                }
+            }
+            is DashboardIntent.SetCustomDuration -> {
+                val mins = intent.minutes.coerceIn(1, 180)
+                updateState {
+                    copy(
+                        selectedPreset = FocusPreset.CUSTOM,
+                        customMinutes = mins,
+                        remainingMs = if (currentState.activeSession == null || currentState.activeSession?.status == SessionStatus.READY) mins * 60 * 1000L else currentState.remainingMs,
+                        isCustomTimeSheetOpen = false
+                    )
+                }
+            }
+            is DashboardIntent.OpenCustomTimeSheet -> {
+                updateState { copy(isCustomTimeSheetOpen = true) }
+            }
+            is DashboardIntent.CloseCustomTimeSheet -> {
+                updateState { copy(isCustomTimeSheetOpen = false) }
+            }
+            is DashboardIntent.OpenTaskSelectionSheet -> {
+                updateState { copy(isTaskSelectionSheetOpen = true) }
+            }
+            is DashboardIntent.CloseTaskSelectionSheet -> {
+                updateState { copy(isTaskSelectionSheetOpen = false) }
+            }
+            is DashboardIntent.SelectTask -> {
+                val task = intent.task
+                updateState {
+                    copy(
+                        currentTask = task,
+                        selectedPreset = FocusPreset.CUSTOM,
+                        customMinutes = task.durationMinutes,
+                        remainingMs = if (currentState.activeSession == null || currentState.activeSession?.status == SessionStatus.READY) task.durationMinutes * 60 * 1000L else currentState.remainingMs,
+                        isTaskSelectionSheetOpen = false
+                    )
+                }
+            }
+            is DashboardIntent.ClearSelectedTask -> {
+                updateState { copy(currentTask = null) }
+            }
+            is DashboardIntent.ToggleTaskCompleted -> {
+                viewModelScope.launch {
+                    taskRepository.toggleTaskCompletion(intent.taskId)
+                }
+            }
+            is DashboardIntent.StartHabitFocus -> {
+                viewModelScope.launch {
+                    val habit = intent.habit
+                    updateState {
+                        copy(
+                            selectedPreset = FocusPreset.CUSTOM,
+                            customMinutes = habit.durationMinutes,
+                            remainingMs = habit.durationMinutes * 60 * 1000L
+                        )
+                    }
+                    val session = timerEngine.startSession(
+                        preset = FocusPreset.CUSTOM,
+                        durationMinutes = habit.durationMinutes,
+                        taskTitle = habit.title
+                    )
+                    updateState { copy(activeSession = session) }
+                    startTicker()
+                }
+            }
+            is DashboardIntent.ToggleHabitDone -> {
+                viewModelScope.launch {
+                    habitRepository.toggleHabitCompleted(intent.habitId)
+                }
+            }
+            is DashboardIntent.OpenAddHabitSheet -> {
+                updateState { copy(isAddHabitSheetOpen = true) }
+            }
+            is DashboardIntent.CloseAddHabitSheet -> {
+                updateState { copy(isAddHabitSheetOpen = false) }
+            }
+            is DashboardIntent.CreateCustomHabit -> {
+                viewModelScope.launch {
+                    val newHabit = HabitItem(
+                        id = "habit-${timerEngine.clock.currentTimeUtcMillis()}",
+                        title = intent.title.trim().ifEmpty { "Yangi odat" },
+                        type = intent.type,
+                        durationMinutes = intent.durationMinutes,
+                        scheduledTime = intent.scheduledTime,
+                        streakDays = 0,
+                        isCompletedToday = false,
+                        iconType = intent.iconType
+                    )
+                    habitRepository.saveHabit(newHabit)
+                    updateState { copy(isAddHabitSheetOpen = false) }
+                }
+            }
+            is DashboardIntent.DeleteHabit -> {
+                viewModelScope.launch {
+                    habitRepository.deleteHabit(intent.habitId)
+                }
+            }
+            is DashboardIntent.ToggleTimer -> {
+                viewModelScope.launch {
+                    val active = currentState.activeSession
+                    if (active == null || active.status == SessionStatus.READY || active.status == SessionStatus.COMPLETED) {
+                        val task = currentState.currentTask
+                        val duration = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
+                            currentState.customMinutes
+                        } else {
+                            currentState.selectedPreset.defaultMinutes
+                        }
+                        val session = timerEngine.startSession(
+                            preset = currentState.selectedPreset,
+                            durationMinutes = duration,
+                            taskId = task?.id,
+                            taskTitle = task?.title
+                        )
+                        updateState {
+                            copy(
+                                activeSession = session,
+                                remainingMs = duration * 60 * 1000L
+                            )
+                        }
+                        startTicker()
+                    } else if (active.status == SessionStatus.RUNNING) {
+                        tickerJob?.cancel()
+                        val paused = timerEngine.pauseSession()
+                        if (paused != null) {
+                            val rem = timerEngine.calculateRemainingMs(paused)
+                            updateState { copy(activeSession = paused, remainingMs = rem) }
+                        }
+                    } else if (active.status == SessionStatus.PAUSED) {
+                        val resumed = timerEngine.resumeSession()
+                        if (resumed != null) {
+                            val rem = timerEngine.calculateRemainingMs(resumed)
+                            updateState { copy(activeSession = resumed, remainingMs = rem) }
+                            startTicker()
+                        }
+                    }
+                }
+            }
+            is DashboardIntent.ResetTimer -> {
+                viewModelScope.launch {
+                    tickerJob?.cancel()
+                    val active = currentState.activeSession
+                    if (active != null) {
+                        timerEngine.discardSession()
+                    }
+                    val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
+                        currentState.customMinutes
+                    } else {
+                        currentState.selectedPreset.defaultMinutes
+                    }
+                    updateState {
+                        copy(
+                            activeSession = null,
+                            remainingMs = mins * 60 * 1000L
+                        )
+                    }
+                }
+            }
+            is DashboardIntent.CompleteSession -> {
+                viewModelScope.launch {
+                    tickerJob?.cancel()
+                    val active = currentState.activeSession
+                    if (active != null) {
+                        timerEngine.completeSession()
+                        active.taskId?.let { taskId ->
+                            taskRepository.incrementSessionCount(taskId)
+                        }
+                    }
+                    val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
+                        currentState.customMinutes
+                    } else {
+                        currentState.selectedPreset.defaultMinutes
+                    }
+                    updateState {
+                        copy(
+                            activeSession = null,
+                            remainingMs = mins * 60 * 1000L
+                        )
+                    }
+                }
+            }
+            is DashboardIntent.StartSession -> {
+                viewModelScope.launch {
+                    val task = currentState.currentTask
+                    val duration = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
+                        currentState.customMinutes
+                    } else {
+                        currentState.selectedPreset.defaultMinutes
+                    }
+                    val session = timerEngine.startSession(
+                        preset = currentState.selectedPreset,
+                        durationMinutes = duration,
+                        taskId = task?.id,
+                        taskTitle = task?.title
+                    )
+                    updateState {
+                        copy(
+                            activeSession = session,
+                            remainingMs = duration * 60 * 1000L
+                        )
+                    }
+                    startTicker()
+                }
+            }
+            is DashboardIntent.NavigateToActiveTimer -> {
+                sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
+            }
+            is DashboardIntent.NavigateToRecovery -> {
+                sendEffect(DashboardEffect.NavigateTo(Screen.FocusRecovery.route))
+            }
+            is DashboardIntent.NavigateToTasks -> {
+                sendEffect(DashboardEffect.NavigateTo(Screen.TaskList.route))
+            }
+            is DashboardIntent.NavigateToBlocking -> {
+                sendEffect(DashboardEffect.NavigateTo(Screen.AppBlocking.route))
+            }
+        }
+    }
+}

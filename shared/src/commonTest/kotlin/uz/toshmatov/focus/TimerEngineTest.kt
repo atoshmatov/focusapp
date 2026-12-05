@@ -1,0 +1,159 @@
+package uz.toshmatov.focus
+
+import kotlinx.coroutines.test.runTest
+import uz.toshmatov.focus.data.repository.AppBlockingRepositoryImpl
+import uz.toshmatov.focus.data.repository.SessionRepositoryImpl
+import uz.toshmatov.focus.domain.model.FocusPreset
+import uz.toshmatov.focus.domain.model.SessionStatus
+import uz.toshmatov.focus.domain.model.TimingConfidence
+import uz.toshmatov.focus.domain.usecase.TimerEngine
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class TimerEngineTest {
+
+    @Test
+    fun testTimerStartCalculations() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L)
+        val sessionRepo = SessionRepositoryImpl()
+        val blockingRepo = AppBlockingRepositoryImpl()
+        val blockingManager = FakeAppBlockingManager()
+        val notificationScheduler = FakeNotificationScheduler()
+
+        val engine = TimerEngine(
+            sessionRepository = sessionRepo,
+            appBlockingRepository = blockingRepo,
+            blockingManager = blockingManager,
+            notificationScheduler = notificationScheduler,
+            clock = clock
+        )
+
+        val session = engine.startSession(
+            preset = FocusPreset.CLASSIC_POMODORO,
+            durationMinutes = 25,
+            taskTitle = "Write Unit Tests"
+        )
+
+        assertEquals(SessionStatus.RUNNING, session.status)
+        assertEquals(25 * 60 * 1000L, session.plannedDurationMs)
+        assertEquals(1_000_000L, session.startedAtUtc)
+        assertEquals(1_000_000L + 25 * 60 * 1000L, session.expectedEndAtUtc)
+
+        // Advance 5 minutes
+        clock.advanceTime(5 * 60 * 1000L)
+        val remaining = session.calculateRemainingMs(clock.currentTimeUtcMillis())
+        assertEquals(20 * 60 * 1000L, remaining)
+    }
+
+    @Test
+    fun testSessionPauseAndResume() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L)
+        val sessionRepo = SessionRepositoryImpl()
+        val blockingRepo = AppBlockingRepositoryImpl()
+        val blockingManager = FakeAppBlockingManager()
+        val notificationScheduler = FakeNotificationScheduler()
+
+        val engine = TimerEngine(
+            sessionRepository = sessionRepo,
+            appBlockingRepository = blockingRepo,
+            blockingManager = blockingManager,
+            notificationScheduler = notificationScheduler,
+            clock = clock
+        )
+
+        engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
+
+        // Run for 10 minutes
+        clock.advanceTime(10 * 60 * 1000L)
+
+        // Pause
+        val paused = engine.pauseSession()
+        assertNotNull(paused)
+        assertEquals(SessionStatus.PAUSED, paused.status)
+
+        // Stay paused for 5 minutes
+        clock.advanceTime(5 * 60 * 1000L)
+
+        // While paused, remaining time should NOT decrease
+        val pausedRemaining = paused.calculateRemainingMs(clock.currentTimeUtcMillis())
+        assertEquals(15 * 60 * 1000L, pausedRemaining)
+
+        // Resume
+        val resumed = engine.resumeSession()
+        assertNotNull(resumed)
+        assertEquals(SessionStatus.RUNNING, resumed.status)
+        assertEquals(5 * 60 * 1000L, resumed.accumulatedPausedMs)
+
+        // Run another 5 minutes
+        clock.advanceTime(5 * 60 * 1000L)
+        val remainingAfterResume = resumed.calculateRemainingMs(clock.currentTimeUtcMillis())
+        assertEquals(10 * 60 * 1000L, remainingAfterResume)
+    }
+
+    @Test
+    fun testSessionReconcileAfterAppDeathOrReboot() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L)
+        val sessionRepo = SessionRepositoryImpl()
+        val blockingRepo = AppBlockingRepositoryImpl()
+        val blockingManager = FakeAppBlockingManager()
+        val notificationScheduler = FakeNotificationScheduler()
+
+        val engine1 = TimerEngine(
+            sessionRepository = sessionRepo,
+            appBlockingRepository = blockingRepo,
+            blockingManager = blockingManager,
+            notificationScheduler = notificationScheduler,
+            clock = clock
+        )
+
+        // Start 25m session
+        engine1.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
+
+        // Advance past session completion (30 minutes passed while app was terminated)
+        clock.advanceTime(30 * 60 * 1000L)
+
+        // App re-launches with new engine instance but same repo
+        val engine2 = TimerEngine(
+            sessionRepository = sessionRepo,
+            appBlockingRepository = blockingRepo,
+            blockingManager = blockingManager,
+            notificationScheduler = notificationScheduler,
+            clock = clock
+        )
+
+        val reconciled = engine2.reconcileActiveSession()
+        assertNotNull(reconciled)
+        // Should automatically detect completion without crashing
+        assertEquals(SessionStatus.COMPLETED, reconciled.status)
+    }
+
+    @Test
+    fun testClockJumpDetection() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L, currentMonotonic = 500_000L)
+        val sessionRepo = SessionRepositoryImpl()
+        val blockingRepo = AppBlockingRepositoryImpl()
+        val blockingManager = FakeAppBlockingManager()
+        val notificationScheduler = FakeNotificationScheduler()
+
+        val engine = TimerEngine(
+            sessionRepository = sessionRepo,
+            appBlockingRepository = blockingRepo,
+            blockingManager = blockingManager,
+            notificationScheduler = notificationScheduler,
+            clock = clock
+        )
+
+        engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
+        engine.onTick()
+
+        // Simulate wall clock jumping backward or forward by 10 minutes unexpectedly
+        clock.jumpClock(10 * 60 * 1000L)
+        engine.onTick()
+
+        val currentSession = sessionRepo.getActiveSession()
+        assertNotNull(currentSession)
+        assertEquals(TimingConfidence.ESTIMATED_AFTER_CLOCK_JUMP, currentSession.timingConfidence)
+    }
+}
