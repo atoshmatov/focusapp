@@ -65,6 +65,9 @@ fun FocusMainApp(
     val scope = rememberCoroutineScope()
     val preferences by preferencesRepository.observePreferences().collectAsState(initial = UserPreferences())
     val activeSession by sessionRepository.observeActiveSession().collectAsState(initial = null)
+    val sessionHistory by sessionRepository.observeSessionHistory().collectAsState(initial = emptyList())
+    // Active session is cleared once finished, so the completion screen reads the latest finished one.
+    val finishedSession = sessionHistory.maxByOrNull { it.startedAtUtc }
 
     var currentRoute by remember {
         mutableStateOf(Screen.Dashboard.route)
@@ -152,8 +155,11 @@ fun FocusMainApp(
 
                             Screen.SessionComplete.route -> {
                                 SessionCompleteScreen(
-                                    session = activeSession,
-                                    onSaveEnergyAndFinish = { _ ->
+                                    session = activeSession ?: finishedSession,
+                                    onSaveEnergyAndFinish = { energy ->
+                                        if (energy != null && finishedSession != null) {
+                                            sessionRepository.saveSession(finishedSession.copy(energyAfter = energy))
+                                        }
                                         currentRoute = Screen.Dashboard.route
                                     },
                                     onStartBreak = {

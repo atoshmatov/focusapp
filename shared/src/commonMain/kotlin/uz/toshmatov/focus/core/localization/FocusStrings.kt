@@ -203,7 +203,17 @@ data class FocusStrings(
     val scheduledReminders: String,
     val noRemindersYet: String,
     val noHabitsYet: String,
-    val noHabitsSubtitle: String
+    val noHabitsSubtitle: String,
+
+    // Daily goal, streak, energy suggestion, growth reward
+    val dailyGoalLabel: String,
+    val streakLabel: String,
+    val energySuggestLow: String,
+    val energySuggestNormal: String,
+    val energySuggestHigh: String,
+    val growthRestTitle: String,
+    val growthRestBody: String,
+    val growthDesc: String
 )
 
 val UzbekStrings = FocusStrings(
@@ -390,7 +400,16 @@ val UzbekStrings = FocusStrings(
     scheduledReminders = "Rejalashtirilgan eslatmalar",
     noRemindersYet = "Eslatmalar mavjud emas",
     noHabitsYet = "Hali odatlar qo'shilmagan",
-    noHabitsSubtitle = "Har kungi foydali odatlaringizni belgilang va seriyani boshlang"
+    noHabitsSubtitle = "Har kungi foydali odatlaringizni belgilang va seriyani boshlang",
+
+    dailyGoalLabel = "Kunlik maqsad",
+    streakLabel = "kun ketma-ket",
+    energySuggestLow = "Yengil kun",
+    energySuggestNormal = "Barqaror kun",
+    energySuggestHigh = "Kuchli kun",
+    growthRestTitle = "Ko'chat dam oladi",
+    growthRestBody = "Hech narsa yo'qolmadi. Tayyor bo'lganingizda davom etamiz.",
+    growthDesc = "O'sib borayotgan ko'chat"
 )
 
 val RussianStrings = FocusStrings(
@@ -577,7 +596,16 @@ val RussianStrings = FocusStrings(
     scheduledReminders = "Запланированные напоминания",
     noRemindersYet = "Напоминаний пока нет",
     noHabitsYet = "Привычек пока нет",
-    noHabitsSubtitle = "Запланируйте полезные привычки и формируйте серию дней"
+    noHabitsSubtitle = "Запланируйте полезные привычки и формируйте серию дней",
+
+    dailyGoalLabel = "Дневная цель",
+    streakLabel = "дн. подряд",
+    energySuggestLow = "Спокойный день",
+    energySuggestNormal = "Ровный день",
+    energySuggestHigh = "День сил",
+    growthRestTitle = "Росток отдыхает",
+    growthRestBody = "Ничего не потеряно. Продолжим, когда будете готовы.",
+    growthDesc = "Растущий росток"
 )
 
 val EnglishStrings = FocusStrings(
@@ -764,7 +792,16 @@ val EnglishStrings = FocusStrings(
     scheduledReminders = "Scheduled Reminders",
     noRemindersYet = "No reminders yet",
     noHabitsYet = "No habits added yet",
-    noHabitsSubtitle = "Plan your daily habits and build your consistency streak"
+    noHabitsSubtitle = "Plan your daily habits and build your consistency streak",
+
+    dailyGoalLabel = "Daily goal",
+    streakLabel = "day streak",
+    energySuggestLow = "Gentle day",
+    energySuggestNormal = "Steady day",
+    energySuggestHigh = "Energized day",
+    growthRestTitle = "The sprout is resting",
+    growthRestBody = "Nothing is lost. We continue when you are ready.",
+    growthDesc = "Growing sprout"
 )
 
 fun getStrings(language: AppLanguage): FocusStrings = when (language) {

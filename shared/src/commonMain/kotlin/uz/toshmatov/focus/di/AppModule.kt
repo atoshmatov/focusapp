@@ -82,7 +82,8 @@ val appModule = module {
             taskRepository = get(),
             habitRepository = get(),
             appBlockingRepository = get(),
-            statsUseCase = get()
+            statsUseCase = get(),
+            preferencesRepository = get()
         )
     }
     viewModel {

@@ -16,6 +16,7 @@ import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.domain.model.TaskItem
 import uz.toshmatov.focus.domain.repository.AppBlockingRepository
 import uz.toshmatov.focus.domain.repository.HabitRepository
+import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
 import uz.toshmatov.focus.domain.usecase.StatsUseCase
@@ -30,13 +31,19 @@ class DashboardViewModel(
     private val taskRepository: TaskRepository,
     private val habitRepository: HabitRepository,
     private val appBlockingRepository: AppBlockingRepository,
-    private val statsUseCase: StatsUseCase
+    private val statsUseCase: StatsUseCase,
+    private val preferencesRepository: PreferencesRepository
 ) : MviViewModel<DashboardUiState, DashboardIntent, DashboardEffect>(DashboardUiState()) {
 
     private var tickerJob: Job? = null
 
     init {
         observeData()
+        viewModelScope.launch {
+            preferencesRepository.observePreferences().collect { prefs ->
+                updateState { copy(dailyGoalMinutes = prefs.dailyGoalMinutes) }
+            }
+        }
     }
 
     private fun startTicker() {
@@ -117,6 +124,8 @@ class DashboardViewModel(
                         habits = habits,
                         blockingConfig = config,
                         todayFocusMinutes = stats.todayFocusMinutes,
+                        streakDays = stats.streakDays,
+                        energyToday = stats.energyToday,
                         currentTask = boundTask,
                         remainingMs = rem
                     )

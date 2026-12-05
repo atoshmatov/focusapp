@@ -2,6 +2,10 @@ package uz.toshmatov.focus.domain.usecase
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.atStartOfDayIn
+import kotlin.time.Instant
 import uz.toshmatov.focus.domain.model.DailyFocusRecord
 import uz.toshmatov.focus.domain.model.FocusStats
 import uz.toshmatov.focus.domain.model.SessionStatus
@@ -22,7 +26,10 @@ class StatsUseCase(
             val nowUtc = clock.currentTimeUtcMillis()
             val oneDayMs = 24 * 60 * 60 * 1000L
             val sevenDaysAgoMs = nowUtc - (7 * oneDayMs)
-            val todayStartMs = nowUtc - (nowUtc % oneDayMs)
+            val tz = TimeZone.currentSystemDefault()
+            val localDate = { ms: Long -> Instant.fromEpochMilliseconds(ms).toLocalDateTime(tz).date }
+            val today = localDate(nowUtc)
+            val todayStartMs = today.atStartOfDayIn(tz).toEpochMilliseconds()
 
             val completedSessions = sessions.filter { it.status == SessionStatus.COMPLETED || it.status == SessionStatus.ENDED_EARLY }
 
@@ -60,6 +67,15 @@ class StatsUseCase(
                 )
             }
 
+            val focusDays = completedSessions
+                .filter { it.calculateElapsedMs(nowUtc) >= 60_000L }
+                .map { localDate(it.startedAtUtc) }
+                .toSet()
+            val energyToday = todaySessions
+                .filter { it.energyAfter != null }
+                .maxByOrNull { it.startedAtUtc }
+                ?.energyAfter
+
             FocusStats(
                 todayFocusMinutes = todayMinutes,
                 weeklyFocusMinutes = weeklyMinutes,
@@ -67,7 +83,9 @@ class StatsUseCase(
                 taskCompletionRatePercent = taskRate,
                 averageSessionMinutes = avgDuration,
                 recentSessions = completedSessions.take(10),
-                weeklyHistory = weeklyHistory
+                weeklyHistory = weeklyHistory,
+                streakDays = StreakCalculator.currentStreak(focusDays, today),
+                energyToday = energyToday
             )
         }
     }

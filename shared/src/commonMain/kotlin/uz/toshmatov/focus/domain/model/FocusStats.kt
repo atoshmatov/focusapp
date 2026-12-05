@@ -10,5 +10,7 @@ data class FocusStats(
     val taskCompletionRatePercent: Int = 0,
     val averageSessionMinutes: Int = 0,
     val recentSessions: List<FocusSession> = emptyList(),
-    val weeklyHistory: List<DailyFocusRecord> = emptyList()
+    val weeklyHistory: List<DailyFocusRecord> = emptyList(),
+    val streakDays: Int = 0,
+    val energyToday: EnergyLevel? = null // latest energy check-in of today, if any
 )

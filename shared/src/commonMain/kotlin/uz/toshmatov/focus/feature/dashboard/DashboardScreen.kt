@@ -47,7 +47,9 @@ import uz.toshmatov.focus.feature.dashboard.component.AddHabitBottomSheet
 import uz.toshmatov.focus.feature.dashboard.component.CarouselTimeDialSelector
 import uz.toshmatov.focus.feature.dashboard.component.CustomTimePickerBottomSheet
 import uz.toshmatov.focus.feature.dashboard.component.DashboardControlsRow
+import uz.toshmatov.focus.feature.dashboard.component.DailyGoalStreakCard
 import uz.toshmatov.focus.feature.dashboard.component.DashboardTaskCard
+import uz.toshmatov.focus.feature.dashboard.component.EnergyPresetChip
 import uz.toshmatov.focus.feature.dashboard.component.HabitCardItem
 import uz.toshmatov.focus.feature.dashboard.component.TaskSelectionBottomSheet
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardEffect
@@ -148,6 +150,16 @@ fun DashboardScreen(
                 onCompleteSession = { onIntent(DashboardIntent.CompleteSession) }
             )
 
+            val suggestedEnergy = state.energyToday
+            if (suggestedEnergy != null && activeSession == null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                EnergyPresetChip(
+                    energy = suggestedEnergy,
+                    selectedPreset = selectedPreset,
+                    onSelect = { onIntent(DashboardIntent.SelectPreset(it)) }
+                )
+            }
+
             Spacer(modifier = Modifier.height(18.dp))
 
             // Carousel Style Time Control (Soat va Minut)
@@ -161,6 +173,14 @@ fun DashboardScreen(
             )
 
             Spacer(modifier = Modifier.height(18.dp))
+
+            DailyGoalStreakCard(
+                todayMinutes = state.todayFocusMinutes,
+                goalMinutes = state.dailyGoalMinutes,
+                streakDays = state.streakDays
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Active Task Card (Directly linked with timer)
             DashboardTaskCard(

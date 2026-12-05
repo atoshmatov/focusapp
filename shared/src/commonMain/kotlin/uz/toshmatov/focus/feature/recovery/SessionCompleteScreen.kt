@@ -32,11 +32,14 @@ import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.FocusCard
+import uz.toshmatov.focus.core.design.components.GrowthPlant
+import uz.toshmatov.focus.core.design.components.growthStageForMinutes
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusSession
+import uz.toshmatov.focus.domain.model.SessionStatus
 
 @Composable
 fun SessionCompleteScreen(
@@ -48,7 +51,16 @@ fun SessionCompleteScreen(
     val scheme = MaterialTheme.colorScheme
 
     var selectedEnergy by remember { mutableStateOf<EnergyLevel?>(null) }
-    val durationMinutes = session?.let { (it.plannedDurationMs / 60_000L).toInt() } ?: 25
+    // Elapsed focus time drives the growth stage; a cut-short session just rests, never wilts.
+    val durationMinutes = session?.let {
+        val ms = if (it.status == SessionStatus.ENDED_EARLY) {
+            val end = it.endedAtUtc ?: (it.startedAtUtc + it.plannedDurationMs)
+            ((end - it.startedAtUtc) - it.accumulatedPausedMs).coerceAtLeast(0L)
+        } else it.plannedDurationMs
+        (ms / 60_000L).toInt()
+    } ?: 25
+    val endedEarly = session != null && session.status == SessionStatus.ENDED_EARLY &&
+        durationMinutes * 60_000L < session.plannedDurationMs * 95 / 100
 
     Column(
         modifier = Modifier
@@ -64,23 +76,22 @@ fun SessionCompleteScreen(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(90.dp)
+                    .size(130.dp)
                     .clip(CircleShape)
                     .background(scheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = FocusIcons.Sparkle,
-                    contentDescription = null,
-                    tint = scheme.primary,
-                    modifier = Modifier.size(44.dp)
+                GrowthPlant(
+                    stage = growthStageForMinutes(durationMinutes),
+                    description = strings.growthDesc,
+                    size = 100.dp
                 )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Time well spent.",
+                text = if (endedEarly) strings.growthRestTitle else "Time well spent.",
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Bold,
                     color = scheme.onBackground
@@ -90,7 +101,8 @@ fun SessionCompleteScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "You completed $durationMinutes ${strings.minutesShort} of deep meaningful focus.",
+                text = if (endedEarly) strings.growthRestBody
+                else "You completed $durationMinutes ${strings.minutesShort} of deep meaningful focus.",
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = scheme.onSurfaceVariant,
                     fontSize = 17.sp
