@@ -211,6 +211,7 @@ class DashboardViewModel(
                     )
                     updateState { copy(activeSession = session) }
                     startTicker()
+                    sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
                 }
             }
             is DashboardIntent.ToggleHabitDone -> {
@@ -268,6 +269,7 @@ class DashboardViewModel(
                             )
                         }
                         startTicker()
+                        sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
                     } else if (active.status == SessionStatus.RUNNING) {
                         tickerJob?.cancel()
                         val paused = timerEngine.pauseSession()
@@ -349,6 +351,7 @@ class DashboardViewModel(
                         )
                     }
                     startTicker()
+                    sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
                 }
             }
             is DashboardIntent.NavigateToActiveTimer -> {

@@ -116,7 +116,7 @@ private fun teaHousePalette(): TeaHousePalette {
             scaffold = scheme.onSurfaceVariant.copy(alpha = 0.6f), crane = AmberDark
         ) else TeaHousePalette(
             plaster = Color(0xFFF1DFC6), plasterShade = Color(0xFFDDC29E),
-            wallEdge = Color(0xFFB98F63), eaveShadow = Color(0xFF5E3A24).copy(alpha = 0.30f),
+            wallEdge = Color(0xFFB98F63), eaveShadow = Color(0xFF5E3A24).copy(alpha = 0.22f),
             wood = Color(0xFF8A5A3B), woodDark = Color(0xFF5E3A24),
             roof = Color(0xFFC2653F), roofTrim = Color(0xFF9C4A2C),
             clay = Color(0xFFD5AE86), suzani = Color(0xFFB5432F), gold = Color(0xFFE3AE45),
@@ -368,9 +368,9 @@ private fun DrawScope.drawTeaHouse(pal: TeaHousePalette, u: Float, glow: Float) 
         drawCircle(pal.suzani, 0.7f * u, Offset(x * u, 78.1f * u))
     }
 
-    // Choynak centred on the suzani (large enough to read at a glance); piyola beside the door.
-    val k = 1.5f
-    val cx = 50f
+    // Choynak on the suzani, left of the door so it never covers it; piyola on the right.
+    val k = 1.2f
+    val cx = 37.5f
     val cy = 73.9f
     fun tx(dx: Float) = (cx + dx * k) * u
     fun ty(dy: Float) = (cy + dy * k) * u

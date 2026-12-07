@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,6 +84,7 @@ fun ActiveTimerScreen(
             modifier = modifier
                 .fillMaxSize()
                 .background(scheme.background)
+                .statusBarsPadding()
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
@@ -105,6 +107,7 @@ fun ActiveTimerScreen(
         modifier = modifier
             .fillMaxSize()
             .background(scheme.background)
+            .statusBarsPadding()
             .padding(horizontal = 24.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
@@ -183,7 +186,7 @@ fun ActiveTimerScreen(
             Box(
                 modifier = Modifier
                     .widthIn(max = 380.dp)
-                    .fillMaxWidth()
+                    .fillMaxWidth(0.82f)
                     .clip(MaterialTheme.shapes.extraLarge)
                     .background(scheme.primaryContainer)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
