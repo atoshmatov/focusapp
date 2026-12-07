@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +31,7 @@ import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.FocusCard
-import uz.toshmatov.focus.core.design.components.GrowthPlant
-import uz.toshmatov.focus.core.design.components.growthStageForMinutes
+import uz.toshmatov.focus.core.design.components.TeaHouse
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
@@ -51,14 +49,19 @@ fun SessionCompleteScreen(
     val scheme = MaterialTheme.colorScheme
 
     var selectedEnergy by remember { mutableStateOf<EnergyLevel?>(null) }
-    // Elapsed focus time drives the growth stage; a cut-short session just rests, never wilts.
-    val durationMinutes = session?.let {
-        val ms = if (it.status == SessionStatus.ENDED_EARLY) {
+    // Focused time vs. plan drives how far the teahouse gets built; a cut-short session
+    // simply leaves the construction paused, never torn down.
+    val focusedMs = session?.let {
+        if (it.status == SessionStatus.ENDED_EARLY) {
             val end = it.endedAtUtc ?: (it.startedAtUtc + it.plannedDurationMs)
             ((end - it.startedAtUtc) - it.accumulatedPausedMs).coerceAtLeast(0L)
         } else it.plannedDurationMs
-        (ms / 60_000L).toInt()
-    } ?: 25
+    }
+    val durationMinutes = focusedMs?.let { (it / 60_000L).toInt() } ?: 25
+    val buildProgress = session?.let {
+        if (it.status != SessionStatus.ENDED_EARLY || it.plannedDurationMs <= 0L) 1f
+        else (focusedMs!!.toFloat() / it.plannedDurationMs).coerceIn(0f, 0.98f)
+    } ?: 1f
     val endedEarly = session?.status == SessionStatus.ENDED_EARLY
 
     Column(
@@ -75,22 +78,22 @@ fun SessionCompleteScreen(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(130.dp)
-                    .clip(CircleShape)
-                    .background(scheme.primaryContainer),
+                    .size(width = 230.dp, height = 196.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(scheme.primaryContainer)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                GrowthPlant(
-                    stage = growthStageForMinutes(durationMinutes),
-                    description = strings.growthDesc,
-                    size = 100.dp
+                TeaHouse(
+                    progress = buildProgress,
+                    contentDescription = strings.teaHouseDesc
                 )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = if (endedEarly) strings.growthRestTitle else strings.sessionCompleteTitle,
+                text = if (endedEarly) strings.teaHousePausedTitle else strings.sessionCompleteTitle,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Bold,
                     color = scheme.onBackground
@@ -100,7 +103,7 @@ fun SessionCompleteScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = if (endedEarly) strings.growthRestBody
+                text = if (endedEarly) strings.teaHousePausedBody
                 else strings.sessionCompleteBody.replace("{min}", durationMinutes.toString()),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = scheme.onSurfaceVariant,
