@@ -213,7 +213,17 @@ data class FocusStrings(
     val energySuggestHigh: String,
     val growthRestTitle: String,
     val growthRestBody: String,
-    val growthDesc: String
+    val growthDesc: String,
+    val sessionCompleteTitle: String,
+    val sessionCompleteBody: String,
+    val taskPrefix: String,
+    val energyCheckIn: String,
+    val doneBackHome: String,
+    val startCalmBreak: String,
+    val calmBreakTaskTitle: String,
+    val energyLowLabel: String,
+    val energyNormalLabel: String,
+    val energyHighLabel: String
 )
 
 val UzbekStrings = FocusStrings(
@@ -409,7 +419,17 @@ val UzbekStrings = FocusStrings(
     energySuggestHigh = "Kuchli kun",
     growthRestTitle = "Ko'chat dam oladi",
     growthRestBody = "Hech narsa yo'qolmadi. Tayyor bo'lganingizda davom etamiz.",
-    growthDesc = "O'sib borayotgan ko'chat"
+    growthDesc = "O'sib borayotgan ko'chat",
+    sessionCompleteTitle = "Vaqt mazmunli o'tdi.",
+    sessionCompleteBody = "Siz {min} daqiqa chuqur diqqat bilan ishladingiz.",
+    taskPrefix = "Vazifa: ",
+    energyCheckIn = "HOZIR O'ZINGIZNI QANDAY HIS QILYAPSIZ?",
+    doneBackHome = "Tayyor, bosh sahifaga",
+    startCalmBreak = "5 daqiqalik tinch tanaffus",
+    calmBreakTaskTitle = "Tinch dam va nafas",
+    energyLowLabel = "Yengil",
+    energyNormalLabel = "Barqaror",
+    energyHighLabel = "Kuchli"
 )
 
 val RussianStrings = FocusStrings(
@@ -605,7 +625,17 @@ val RussianStrings = FocusStrings(
     energySuggestHigh = "День сил",
     growthRestTitle = "Росток отдыхает",
     growthRestBody = "Ничего не потеряно. Продолжим, когда будете готовы.",
-    growthDesc = "Растущий росток"
+    growthDesc = "Растущий росток",
+    sessionCompleteTitle = "Время потрачено с пользой.",
+    sessionCompleteBody = "Вы {min} мин глубоко и осознанно сосредотачивались.",
+    taskPrefix = "Задача: ",
+    energyCheckIn = "КАК ВЫ СЕБЯ ЧУВСТВУЕТЕ СЕЙЧАС?",
+    doneBackHome = "Готово, на главную",
+    startCalmBreak = "Спокойный перерыв 5 мин",
+    calmBreakTaskTitle = "Спокойный отдых и дыхание",
+    energyLowLabel = "Спокойно",
+    energyNormalLabel = "Ровно",
+    energyHighLabel = "Бодро"
 )
 
 val EnglishStrings = FocusStrings(
@@ -801,7 +831,17 @@ val EnglishStrings = FocusStrings(
     energySuggestHigh = "Energized day",
     growthRestTitle = "The sprout is resting",
     growthRestBody = "Nothing is lost. We continue when you are ready.",
-    growthDesc = "Growing sprout"
+    growthDesc = "Growing sprout",
+    sessionCompleteTitle = "Time well spent.",
+    sessionCompleteBody = "You completed {min} min of deep meaningful focus.",
+    taskPrefix = "Task: ",
+    energyCheckIn = "HOW ARE YOU FEELING NOW?",
+    doneBackHome = "Done & Back to Home",
+    startCalmBreak = "Start 5m Calm Break",
+    calmBreakTaskTitle = "Calm Rest & Breathe",
+    energyLowLabel = "Gentle",
+    energyNormalLabel = "Steady",
+    energyHighLabel = "Energized"
 )
 
 fun getStrings(language: AppLanguage): FocusStrings = when (language) {

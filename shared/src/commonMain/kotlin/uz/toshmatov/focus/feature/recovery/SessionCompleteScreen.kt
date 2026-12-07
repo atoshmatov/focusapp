@@ -59,8 +59,7 @@ fun SessionCompleteScreen(
         } else it.plannedDurationMs
         (ms / 60_000L).toInt()
     } ?: 25
-    val endedEarly = session != null && session.status == SessionStatus.ENDED_EARLY &&
-        durationMinutes * 60_000L < session.plannedDurationMs * 95 / 100
+    val endedEarly = session?.status == SessionStatus.ENDED_EARLY
 
     Column(
         modifier = Modifier
@@ -91,7 +90,7 @@ fun SessionCompleteScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = if (endedEarly) strings.growthRestTitle else "Time well spent.",
+                text = if (endedEarly) strings.growthRestTitle else strings.sessionCompleteTitle,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Bold,
                     color = scheme.onBackground
@@ -102,7 +101,7 @@ fun SessionCompleteScreen(
 
             Text(
                 text = if (endedEarly) strings.growthRestBody
-                else "You completed $durationMinutes ${strings.minutesShort} of deep meaningful focus.",
+                else strings.sessionCompleteBody.replace("{min}", durationMinutes.toString()),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = scheme.onSurfaceVariant,
                     fontSize = 17.sp
@@ -121,7 +120,7 @@ fun SessionCompleteScreen(
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "Task: $taskSnapshot",
+                        text = "${strings.taskPrefix}$taskSnapshot",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = scheme.onSurface
@@ -138,7 +137,7 @@ fun SessionCompleteScreen(
             backgroundColor = scheme.surface
         ) {
             Text(
-                text = "HOW ARE YOU FEELING NOW?",
+                text = strings.energyCheckIn,
                 style = MaterialTheme.typography.labelSmall.copy(
                     color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
                     fontWeight = FontWeight.Bold,
@@ -180,7 +179,11 @@ fun SessionCompleteScreen(
                             Text(text = level.emoji, fontSize = 22.sp)
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = level.displayName.split("/").first().trim(),
+                                text = when (level) {
+                                    EnergyLevel.LOW -> strings.energyLowLabel
+                                    EnergyLevel.NORMAL -> strings.energyNormalLabel
+                                    EnergyLevel.HIGH -> strings.energyHighLabel
+                                },
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface
@@ -198,14 +201,14 @@ fun SessionCompleteScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             CalmPrimaryButton(
-                text = "Done & Back to Home",
+                text = strings.doneBackHome,
                 onClick = { onSaveEnergyAndFinish(selectedEnergy) },
                 icon = FocusIcons.Check,
                 modifier = Modifier.fillMaxWidth()
             )
 
             CalmSecondaryButton(
-                text = "Start 5m Calm Break",
+                text = strings.startCalmBreak,
                 onClick = onStartBreak,
                 icon = FocusIcons.Timer,
                 modifier = Modifier.fillMaxWidth()

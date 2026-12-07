@@ -63,7 +63,7 @@ class StatsUseCase(
                     dateIso = "Day ${dayOffset + 1}",
                     dayName = dayNames[dayOffset % 7],
                     totalFocusMinutes = dayMinutes,
-                    completedSessionsCount = daySessions.size
+                    completedSessionsCount = daySessions.count { it.status == SessionStatus.COMPLETED }
                 )
             }
 
@@ -79,7 +79,7 @@ class StatsUseCase(
             FocusStats(
                 todayFocusMinutes = todayMinutes,
                 weeklyFocusMinutes = weeklyMinutes,
-                completedSessionsCount = completedSessions.size,
+                completedSessionsCount = completedSessions.count { it.status == SessionStatus.COMPLETED },
                 taskCompletionRatePercent = taskRate,
                 averageSessionMinutes = avgDuration,
                 recentSessions = completedSessions.take(10),

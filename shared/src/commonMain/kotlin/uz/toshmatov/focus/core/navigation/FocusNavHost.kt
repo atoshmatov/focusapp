@@ -167,7 +167,7 @@ fun FocusMainApp(
                                             timerEngine.startSession(
                                                 preset = FocusPreset.CUSTOM,
                                                 durationMinutes = 5,
-                                                taskTitle = "Calm Rest & Breathe"
+                                                taskTitle = currentStrings.calmBreakTaskTitle
                                             )
                                             currentRoute = Screen.ActiveTimer.route
                                         }

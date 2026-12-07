@@ -47,7 +47,7 @@ class ActiveTimerViewModel(
                     val updatedRemaining = timerEngine.onTick()
                     updateState { copy(remainingMs = updatedRemaining) }
                     if (updatedRemaining <= 0L) {
-                        timerEngine.endSessionEarly()
+                        timerEngine.completeSession()
                         sendEffect(ActiveTimerEffect.NavigateTo(Screen.SessionComplete.route))
                         break
                     }

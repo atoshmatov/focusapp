@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -32,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
-import uz.toshmatov.focus.core.design.theme.CalmMint
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusPreset
@@ -59,7 +59,10 @@ fun DailyGoalStreakCard(
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val track = scheme.surfaceVariant
+            val isDark = scheme.background.luminance() < 0.5f
+            // Dark theme: track and arc need >=3:1 against the card (non-text graphics).
+            val track = if (isDark) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.surfaceVariant
+            val arcColor = scheme.secondary
             Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                 Canvas(modifier = Modifier.size(52.dp)) {
                     val stroke = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
@@ -68,7 +71,7 @@ fun DailyGoalStreakCard(
                     val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
                     drawArc(track, 0f, 360f, false, topLeft, arcSize, style = stroke)
                     if (progress > 0f) {
-                        drawArc(CalmMint, -90f, 360f * progress, false, topLeft, arcSize, style = stroke)
+                        drawArc(arcColor, -90f, 360f * progress, false, topLeft, arcSize, style = stroke)
                     }
                 }
                 Text(
@@ -147,13 +150,15 @@ fun EnergyPresetChip(
         EnergyLevel.HIGH -> strings.energySuggestHigh
     }
     val shape = RoundedCornerShape(24.dp)
+    val isDark = scheme.background.luminance() < 0.5f
+    val idleBorder = if (isDark) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.outline
 
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(shape)
             .background(if (isSelected) scheme.primaryContainer else scheme.surface)
-            .border(1.dp, if (isSelected) CalmMint else scheme.outline, shape)
+            .border(1.dp, if (isSelected) scheme.secondary else idleBorder, shape)
             .softClickable(onClick = { onSelect(preset) }, shape = shape, pressedScale = 0.96f)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically

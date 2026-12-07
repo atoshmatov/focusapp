@@ -156,4 +156,30 @@ class TimerEngineTest {
         assertNotNull(currentSession)
         assertEquals(TimingConfidence.ESTIMATED_AFTER_CLOCK_JUMP, currentSession.timingConfidence)
     }
+
+    @Test
+    fun testNaturalCompletionVsManualStopStatus() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L)
+        val sessionRepo = SessionRepositoryImpl()
+        val engine = TimerEngine(
+            sessionRepository = sessionRepo,
+            appBlockingRepository = AppBlockingRepositoryImpl(),
+            blockingManager = FakeAppBlockingManager(),
+            notificationScheduler = FakeNotificationScheduler(),
+            clock = clock
+        )
+
+        engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
+        clock.advanceTime(25 * 60 * 1000L)
+        val natural = engine.completeSession()
+        assertEquals(SessionStatus.COMPLETED, natural?.status)
+
+        engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
+        clock.advanceTime(10 * 60 * 1000L)
+        val manual = engine.endSessionEarly()
+        assertEquals(SessionStatus.ENDED_EARLY, manual?.status)
+
+        val history = sessionRepo.getSessionHistory().map { it.status }
+        assertEquals(listOf(SessionStatus.COMPLETED, SessionStatus.ENDED_EARLY).toSet(), history.toSet())
+    }
 }
