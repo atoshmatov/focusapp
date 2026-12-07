@@ -83,6 +83,8 @@ private class TeaHousePalette(
     val clay: Color,
     val suzani: Color,
     val gold: Color,
+    val wallEdge: Color,
+    val eaveShadow: Color,
     val glassOff: Color,
     val glow: Color,
     val teapot: Color,
@@ -93,7 +95,7 @@ private class TeaHousePalette(
 ) {
     /** Same palette in one flat color, used for the "blueprint" silhouette of the unbuilt part. */
     fun solid(c: Color) = TeaHousePalette(
-        c, c, c, c, c, c, c, c, c, c, c, c, Color.Transparent, Color.Transparent, scaffold, crane
+        c, c, c, c, c, c, c, c, c, c, Color.Transparent, c, c, c, Color.Transparent, Color.Transparent, scaffold, crane
     )
 }
 
@@ -104,6 +106,7 @@ private fun teaHousePalette(): TeaHousePalette {
     return remember(dark, scheme.onSurfaceVariant) {
         if (dark) TeaHousePalette(
             plaster = Color(0xFFE8DBC8), plasterShade = Color(0xFFC9B79F),
+            wallEdge = Color(0xFF8F7A62), eaveShadow = Color(0xFF2A1A10).copy(alpha = 0.42f),
             wood = Color(0xFF9A6A48), woodDark = Color(0xFF4A2E1D),
             roof = Color(0xFFC96B45), roofTrim = Color(0xFF9E4F31),
             clay = Color(0xFFB8946F), suzani = Color(0xFFC4503A), gold = Color(0xFFE8B64C),
@@ -112,7 +115,8 @@ private fun teaHousePalette(): TeaHousePalette {
             shadow = Color.Black.copy(alpha = 0.35f), smoke = IvoryText.copy(alpha = 0.7f),
             scaffold = scheme.onSurfaceVariant.copy(alpha = 0.6f), crane = AmberDark
         ) else TeaHousePalette(
-            plaster = Color(0xFFF6E8D4), plasterShade = Color(0xFFE2CCAF),
+            plaster = Color(0xFFF1DFC6), plasterShade = Color(0xFFDDC29E),
+            wallEdge = Color(0xFFB98F63), eaveShadow = Color(0xFF5E3A24).copy(alpha = 0.30f),
             wood = Color(0xFF8A5A3B), woodDark = Color(0xFF5E3A24),
             roof = Color(0xFFC2653F), roofTrim = Color(0xFF9C4A2C),
             clay = Color(0xFFD5AE86), suzani = Color(0xFFB5432F), gold = Color(0xFFE3AE45),
@@ -131,30 +135,41 @@ private fun teaHousePalette(): TeaHousePalette {
  *
  * @param animateEntrance build up from 0 on first composition; false renders the target
  *   state immediately (previews, live-updating callers).
+ * @param reduceMotion accessibility switch: no build tween, no completion hop, no smoke/steam
+ *   or window flicker; the house just shows its current state. The caller decides the value
+ *   (there is no common-code API for the platform "reduce motion" setting yet).
  */
 @Composable
 fun TeaHouse(
     progress: Float,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-    animateEntrance: Boolean = true
+    animateEntrance: Boolean = true,
+    reduceMotion: Boolean = false
 ) {
     val target = progress.coerceIn(0f, 1f)
     val complete = target >= 0.999f
     val pal = teaHousePalette()
 
-    val built = remember { Animatable(if (animateEntrance) 0f else target) }
-    val scaffoldAlpha = remember { Animatable(if (!animateEntrance && complete) 0f else 1f) }
+    val instant = !animateEntrance || reduceMotion
+    val built = remember { Animatable(if (instant) target else 0f) }
+    val scaffoldAlpha = remember { Animatable(if (instant && complete) 0f else 1f) }
     val hop = remember { Animatable(0f) }
-    var settled by remember { mutableStateOf(!animateEntrance && complete) }
+    var settled by remember { mutableStateOf(instant && complete) }
 
-    LaunchedEffect(target) {
-        built.animateTo(target, tween(BUILD_MS, easing = FastOutSlowInEasing))
+    LaunchedEffect(target, reduceMotion) {
+        if (reduceMotion) built.snapTo(target)
+        else built.animateTo(target, tween(BUILD_MS, easing = FastOutSlowInEasing))
     }
-    LaunchedEffect(complete) {
+    LaunchedEffect(complete, reduceMotion) {
         if (!complete) {
             settled = false
             scaffoldAlpha.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (reduceMotion) {
+            scaffoldAlpha.snapTo(0f)
+            settled = true
             return@LaunchedEffect
         }
         if (settled) return@LaunchedEffect
@@ -168,7 +183,7 @@ fun TeaHouse(
     // Ambient life only exists once the building is finished, so idle sessions cost nothing.
     var smoke: State<Float>? = null
     var flicker: State<Float>? = null
-    if (settled) {
+    if (settled && !reduceMotion) {
         val t = rememberInfiniteTransition(label = "teahouse")
         smoke = t.animateFloat(
             0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "smoke"
@@ -180,7 +195,10 @@ fun TeaHouse(
         )
     }
     val lightIn = remember { Animatable(if (settled) 1f else 0f) }
-    LaunchedEffect(settled) { lightIn.animateTo(if (settled) 1f else 0f, tween(700)) }
+    LaunchedEffect(settled, reduceMotion) {
+        val to = if (settled) 1f else 0f
+        if (reduceMotion) lightIn.snapTo(to) else lightIn.animateTo(to, tween(700))
+    }
 
     val semanticsMod = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
@@ -222,13 +240,16 @@ fun TeaHouse(
 
         // 3. Scaffolding + crane, fading out when the house is done.
         val sa = scaffoldAlpha.value
-        if (sa > 0.01f) drawScaffold(pal, u, workY = clipTop / u, alpha = sa)
+        if (sa > 0.01f) {
+            drawScaffold(pal, u, workY = clipTop / u, alpha = sa)
+            if (p > 0.01f && p < 0.999f) drawFreshCourse(pal, u, edgeY = clipTop / u, alpha = sa)
+        }
 
         // 4. Smoke from the chimney and steam from the teapot.
         val s = smoke?.value
         if (s != null && light > 0f) {
             drawWisps(pal.smoke, Offset(66.5f * u, (13f * u) - lift), u, s, count = 3, rise = 12f, maxR = 2.8f, alpha = light)
-            drawWisps(pal.smoke, Offset(84.6f * u, (66.4f * u) - lift), u, (s * 1.6f) % 1f, count = 2, rise = 6f, maxR = 1.3f, alpha = light * 0.8f)
+            drawWisps(pal.smoke, Offset(57.4f * u, (66.6f * u) - lift), u, (s * 1.6f) % 1f, count = 2, rise = 6f, maxR = 1.3f, alpha = light * 0.8f)
         }
     }
 }
@@ -266,6 +287,21 @@ private fun DrawScope.drawTeaHouse(pal: TeaHousePalette, u: Float, glow: Float) 
     shadowBox(pal, 15f, 42f, 85f, 74f, u, 2f)
     box(pal.plaster, 15f, 40f, 85f, 74f, u, 2f)
     box(pal.plasterShade, 15f, 40f, 85f, 45f, u, 0.5f)
+    // Thin warm contour so the wall keeps its edge on a pale (mint) background.
+    drawRoundRect(
+        pal.wallEdge, Offset(15f * u, 40f * u), Size(70f * u, 34f * u),
+        CornerRadius(2f * u), style = Stroke(0.7f * u)
+    )
+    // Soft gradient shadow cast by the roof onto the wall (volume).
+    if (pal.eaveShadow.alpha > 0f) {
+        drawRect(
+            Brush.verticalGradient(
+                listOf(pal.eaveShadow, Color.Transparent),
+                startY = 42.4f * u, endY = 56f * u
+            ),
+            Offset(15.7f * u, 42.4f * u), Size(68.6f * u, 13.6f * u)
+        )
+    }
 
     // Windows (arched) with warm light.
     val glass = lerp(pal.glassOff, pal.glow, glow)
@@ -321,29 +357,61 @@ private fun DrawScope.drawTeaHouse(pal: TeaHousePalette, u: Float, glow: Float) 
     box(pal.roof, 3f, 34f, 97f, 40.5f, u, 2f)
     box(pal.roofTrim, 3f, 38.6f, 97f, 40.5f, u, 1f)
 
-    // Suzani draped on the platform: red field, gold medallions.
-    box(pal.suzani, 39f, 74.6f, 61f, 81.4f, u, 1.2f)
-    listOf(44f, 50f, 56f).forEach { x ->
-        drawCircle(pal.gold, 1.9f * u, Offset(x * u, 78f * u))
-        drawCircle(pal.suzani, 0.8f * u, Offset(x * u, 78f * u))
+    // Suzani draped on the platform front: red field, gold border and medallions.
+    box(pal.suzani, 33f, 74.6f, 67f, 81.6f, u, 1.2f)
+    drawRoundRect(
+        pal.gold.copy(alpha = 0.9f), Offset(34.2f * u, 75.6f * u), Size(31.6f * u, 5f * u),
+        CornerRadius(0.8f * u), style = Stroke(0.35f * u)
+    )
+    listOf(38.5f, 61.5f).forEach { x ->
+        drawCircle(pal.gold, 1.7f * u, Offset(x * u, 78.1f * u))
+        drawCircle(pal.suzani, 0.7f * u, Offset(x * u, 78.1f * u))
     }
 
-    // Choynak + piyola on the platform.
-    val potC = Offset(80f * u, 70.7f * u)
-    drawCircle(pal.shadow, 3.5f * u, potC + Offset(0f, 1.1f * u))
-    drawArc(pal.teapot, 90f, 180f, false, Offset(74.4f * u, 67.8f * u), Size(4.4f * u, 5.2f * u), style = Stroke(1f * u, cap = StrokeCap.Round))
-    drawLine(pal.teapot, Offset(82.6f * u, 70.4f * u), Offset(84.8f * u, 67f * u), 1.3f * u, StrokeCap.Round)
-    drawCircle(pal.teapot, 3.5f * u, potC)
-    box(pal.teapot, 77.8f, 66.4f, 82.2f, 68f, u, 0.6f)
-    drawCircle(pal.teapot, 0.7f * u, Offset(80f * u, 66.1f * u))
+    // Choynak centred on the suzani (large enough to read at a glance); piyola beside the door.
+    val k = 1.5f
+    val cx = 50f
+    val cy = 73.9f
+    fun tx(dx: Float) = (cx + dx * k) * u
+    fun ty(dy: Float) = (cy + dy * k) * u
+    drawCircle(pal.shadow, 3.5f * k * u, Offset(tx(0f), ty(1.1f)))
+    drawArc(pal.teapot, 90f, 180f, false, Offset(tx(-5.6f), ty(-2.9f)), Size(4.4f * k * u, 5.2f * k * u), style = Stroke(1.1f * k * u, cap = StrokeCap.Round))
+    drawLine(pal.teapot, Offset(tx(2.6f), ty(-0.3f)), Offset(tx(4.8f), ty(-3.7f)), 1.3f * k * u, StrokeCap.Round)
+    drawCircle(pal.teapot, 3.5f * k * u, Offset(tx(0f), ty(0f)))
+    box(pal.teapot, cx - 2.2f * k, cy - 4.3f * k, cx + 2.2f * k, cy - 2.7f * k, u, 0.7f)
+    drawCircle(pal.teapot, 0.75f * k * u, Offset(tx(0f), ty(-4.6f)))
     if (pal.plaster != pal.teapot) { // cotton-boll (paxta) dots, skipped in the blueprint pass
-        listOf(Offset(78.6f, 70.2f), Offset(81.4f, 70.2f), Offset(80f, 72.2f)).forEach {
-            drawCircle(Color.White.copy(alpha = 0.85f), 0.6f * u, Offset(it.x * u, it.y * u))
+        listOf(-1.4f to -0.5f, 1.4f to -0.5f, 0f to 1.5f).forEach { (dx, dy) ->
+            drawCircle(Color.White.copy(alpha = 0.9f), 0.6f * k * u, Offset(tx(dx), ty(dy)))
         }
     }
-    drawArc(pal.plaster, 0f, 180f, true, Offset(85.4f * u, 69.6f * u), Size(4.6f * u, 4.4f * u))
-    drawArc(pal.teapot, 0f, 180f, false, Offset(85.4f * u, 69.6f * u), Size(4.6f * u, 4.4f * u), style = Stroke(0.6f * u))
-    drawLine(pal.teapot, Offset(85.4f * u, 71.8f * u), Offset(90f * u, 71.8f * u), 0.6f * u, StrokeCap.Round)
+    drawArc(pal.plaster, 0f, 180f, true, Offset(70f * u, 69.6f * u), Size(4.6f * u, 4.4f * u))
+    drawArc(pal.teapot, 0f, 180f, false, Offset(70f * u, 69.6f * u), Size(4.6f * u, 4.4f * u), style = Stroke(0.6f * u))
+    drawLine(pal.teapot, Offset(70f * u, 71.8f * u), Offset(74.6f * u, 71.8f * u), 0.6f * u, StrokeCap.Round)
+}
+
+/**
+ * The brick course being laid right now: a row of bricks sitting on the build line. How many
+ * bricks of the current row are down follows the fractional course, so slow progress (a long
+ * focus session) visibly adds a brick every few seconds.
+ */
+private fun DrawScope.drawFreshCourse(pal: TeaHousePalette, u: Float, edgeY: Float, alpha: Float) {
+    val rowH = 2.2f
+    val total = BUILD_BOTTOM - BUILD_TOP
+    val course = (BUILD_BOTTOM - edgeY) / rowH
+    val frac = course - course.toInt()
+    val brickW = 3.8f
+    val gap = 0.45f
+    val left = 8f
+    val count = ((92f - left) / (brickW + gap)).toInt()
+    val laid = (frac * count).toInt() + 1
+    if (edgeY - rowH < BUILD_TOP - 1f || edgeY > BUILD_BOTTOM || total <= 0f) return
+    val brick = lerp(pal.roof, Color.White, 0.18f).copy(alpha = 0.95f * alpha)
+    val offset = if (course.toInt() % 2 == 0) 0f else brickW / 2f
+    for (i in 0 until laid.coerceAtMost(count)) {
+        val x = left + offset + i * (brickW + gap)
+        box(brick, x, edgeY - rowH, x + brickW, edgeY - 0.25f, u, 0.35f)
+    }
 }
 
 private fun DrawScope.drawScaffold(pal: TeaHousePalette, u: Float, workY: Float, alpha: Float) {

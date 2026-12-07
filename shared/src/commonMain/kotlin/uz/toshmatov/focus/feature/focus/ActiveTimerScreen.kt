@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,9 +33,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.CalmTextButton
-import uz.toshmatov.focus.core.design.components.CircularTimer
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusDialog
+import uz.toshmatov.focus.core.design.components.TeaHouse
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.theme.WarningAmber
 import uz.toshmatov.focus.core.localization.LocalStrings
@@ -164,31 +165,77 @@ fun ActiveTimerScreen(
             }
         }
 
-        // Circular Timer Centerpiece
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularTimer(
-                remainingMs = state.remainingMs,
-                totalDurationMs = session.plannedDurationMs,
-                status = session.status,
-                size = 280.dp,
-                strokeWidth = 13.dp
-            )
+        // Hero: the tea house rises with the session; digits come second.
+        val progress = if (session.plannedDurationMs > 0) {
+            ((session.plannedDurationMs - state.remainingMs).toFloat() /
+                session.plannedDurationMs.toFloat()).coerceIn(0f, 1f)
+        } else 0f
+        val minutesLeft = ((state.remainingMs + 59_999L) / 60_000L).toInt()
+        val totalSeconds = state.remainingMs.coerceAtLeast(0L) / 1000
+        val formattedTime = formatClock(totalSeconds)
+        val running = session.status == SessionStatus.RUNNING
 
-            Spacer(modifier = Modifier.height(28.dp))
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 380.dp)
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(scheme.primaryContainer)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                TeaHouse(
+                    progress = progress,
+                    contentDescription = strings.teaHouseDesc
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = if (session.status == SessionStatus.RUNNING)
-                    strings.runningQuote
-                else
-                    strings.pausedNotice,
+                text = formattedTime,
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 40.sp,
+                    letterSpacing = (-1).sp,
+                    fontFeatureSettings = "tnum",
+                    color = scheme.onBackground
+                )
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = when {
+                    !running -> strings.pausedNotice
+                    minutesLeft <= 1 -> strings.teaReadyAlmost
+                    else -> strings.teaReadyInMinutes.replace("{n}", minutesLeft.toString())
+                },
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontStyle = FontStyle.Italic,
-                    color = scheme.onSurfaceVariant.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center,
-                    lineHeight = 24.sp
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 ),
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
+
+            if (running) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = strings.runningQuote,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontStyle = FontStyle.Italic,
+                        color = scheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center,
+                        lineHeight = 20.sp
+                    ),
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            }
         }
 
         // Bottom Controls
@@ -246,4 +293,13 @@ fun ActiveTimerScreen(
             onDismiss = { onIntent(ActiveTimerIntent.DismissDiscardDialog) }
         )
     }
+}
+
+private fun formatClock(totalSeconds: Long): String {
+    val h = totalSeconds / 3600
+    val m = (totalSeconds % 3600) / 60
+    val sec = totalSeconds % 60
+    val mm = m.toString().padStart(2, '0')
+    val ss = sec.toString().padStart(2, '0')
+    return if (h > 0) "$h:$mm:$ss" else "$mm:$ss"
 }
