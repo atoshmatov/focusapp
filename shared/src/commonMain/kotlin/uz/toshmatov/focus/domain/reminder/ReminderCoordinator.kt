@@ -2,6 +2,7 @@ package uz.toshmatov.focus.domain.reminder
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.localization.AppLanguage
@@ -14,6 +15,7 @@ import uz.toshmatov.focus.domain.model.UserPreferences
 import uz.toshmatov.focus.domain.repository.HabitRepository
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
+import uz.toshmatov.focus.platform.NotificationPermissionStatus
 import uz.toshmatov.focus.platform.NotificationScheduler
 import uz.toshmatov.focus.platform.PlatformClock
 
@@ -21,6 +23,9 @@ import uz.toshmatov.focus.platform.PlatformClock
  * Keeps the platform alarms equal to what the data says: one reminder per habit (daily at its time) and one per
  * not-yet-done task that has a reminder. Any change (task deleted/completed/reminder removed, language change,
  * notifications switched off) is just a new emission, so stale alarms are cancelled in one place.
+ *
+ * Nothing is armed while the OS notification permission is not granted (iOS silently drops such requests);
+ * [refresh] re-runs the sync after the user grants it (or enables it later in system Settings).
  */
 class ReminderCoordinator(
     private val taskRepository: TaskRepository,
@@ -29,15 +34,33 @@ class ReminderCoordinator(
     private val scheduler: NotificationScheduler,
     private val clock: PlatformClock
 ) {
+    private val refreshTick = MutableStateFlow(0)
+
+    /** Re-checks the permission and re-arms every reminder (call after a permission grant / app returning to foreground). */
+    fun refresh() {
+        refreshTick.value++
+    }
+
     fun start(scope: CoroutineScope): Job = scope.launch {
         combine(
             taskRepository.observeTasks(),
             habitRepository.observeHabits(),
-            preferencesRepository.observePreferences()
-        ) { tasks, habits, prefs ->
-            if (prefs.notificationsEnabled) desiredReminders(tasks, habits, prefs.strings(), clock.currentTimeUtcMillis())
-            else emptyMap()
-        }.collect { sync(it) }
+            preferencesRepository.observePreferences(),
+            refreshTick
+        ) { tasks, habits, prefs, _ -> desiredNow(tasks, habits, prefs) }.collect { sync(it) }
+    }
+
+    /** What should be armed right now: nothing while notifications are off or the OS permission is not granted. */
+    internal suspend fun desiredNow(
+        tasks: List<TaskItem>,
+        habits: List<HabitItem>,
+        prefs: UserPreferences
+    ): Map<String, ReminderSpec> {
+        val granted = runCatching { scheduler.permissionStatus() }
+            .getOrDefault(NotificationPermissionStatus.GRANTED) == NotificationPermissionStatus.GRANTED
+        return if (prefs.notificationsEnabled && granted) {
+            desiredReminders(tasks, habits, prefs.strings(), clock.currentTimeUtcMillis())
+        } else emptyMap()
     }
 
     internal fun sync(desired: Map<String, ReminderSpec>) {

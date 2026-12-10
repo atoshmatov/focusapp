@@ -3,7 +3,21 @@ package uz.toshmatov.focus.platform
 import kotlinx.coroutines.CompletableDeferred
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSUserDefaults
+import platform.Foundation.NSURL
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationOpenSettingsURLString
+import platform.UserNotifications.UNAuthorizationStatusAuthorized
+import platform.UserNotifications.UNAuthorizationStatusDenied
+import platform.UserNotifications.UNAuthorizationStatusEphemeral
+import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNCalendarNotificationTrigger
+import platform.UserNotifications.UNNotification
+import platform.UserNotifications.UNNotificationPresentationOptionBanner
+import platform.UserNotifications.UNNotificationPresentationOptionList
+import platform.UserNotifications.UNNotificationPresentationOptionSound
+import platform.UserNotifications.UNNotificationPresentationOptions
+import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
+import platform.darwin.NSObject
 import uz.toshmatov.focus.domain.model.ReminderRepeat
 import uz.toshmatov.focus.domain.reminder.ReminderSpec
 import uz.toshmatov.focus.domain.reminder.nextReminderTriggerUtc
@@ -18,7 +32,27 @@ import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 
+/** Without a delegate iOS hides notifications while the app is in the foreground; show them as banner + sound. */
+private class ForegroundPresenter : NSObject(), UNUserNotificationCenterDelegateProtocol {
+    override fun userNotificationCenter(
+        center: UNUserNotificationCenter,
+        willPresentNotification: UNNotification,
+        withCompletionHandler: (UNNotificationPresentationOptions) -> Unit
+    ) {
+        withCompletionHandler(
+            UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound
+        )
+    }
+}
+
+// UNUserNotificationCenter keeps its delegate weakly, so hold it for the process lifetime.
+private val foregroundPresenter = ForegroundPresenter()
+
 class IosNotificationScheduler : NotificationScheduler {
+    init {
+        UNUserNotificationCenter.currentNotificationCenter().delegate = foregroundPresenter
+    }
+
     override fun scheduleSessionCompletion(
         sessionId: String,
         title: String,
@@ -54,6 +88,26 @@ class IosNotificationScheduler : NotificationScheduler {
         val result = CompletableDeferred<Boolean>()
         center.requestAuthorizationWithOptions(options) { granted, _ -> result.complete(granted) }
         return result.await()
+    }
+
+    override suspend fun permissionStatus(): NotificationPermissionStatus {
+        val result = CompletableDeferred<NotificationPermissionStatus>()
+        UNUserNotificationCenter.currentNotificationCenter().getNotificationSettingsWithCompletionHandler { settings ->
+            result.complete(
+                when (settings?.authorizationStatus) {
+                    UNAuthorizationStatusAuthorized, UNAuthorizationStatusProvisional, UNAuthorizationStatusEphemeral ->
+                        NotificationPermissionStatus.GRANTED
+                    UNAuthorizationStatusDenied -> NotificationPermissionStatus.DENIED
+                    else -> NotificationPermissionStatus.NOT_DETERMINED
+                }
+            )
+        }
+        return result.await()
+    }
+
+    override fun openNotificationSettings() {
+        val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString) ?: return
+        UIApplication.sharedApplication.openURL(url)
     }
 
     // Reminders. Repeating ones use calendar triggers that iOS re-fires by itself (no re-arming needed).

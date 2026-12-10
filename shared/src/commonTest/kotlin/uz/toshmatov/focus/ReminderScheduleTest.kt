@@ -1,5 +1,6 @@
 package uz.toshmatov.focus
 
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -10,9 +11,11 @@ import uz.toshmatov.focus.data.repository.TaskRepositoryImpl
 import uz.toshmatov.focus.domain.model.HabitItem
 import uz.toshmatov.focus.domain.model.ReminderRepeat
 import uz.toshmatov.focus.domain.model.TaskItem
+import uz.toshmatov.focus.domain.model.UserPreferences
 import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
 import uz.toshmatov.focus.domain.reminder.desiredReminders
 import uz.toshmatov.focus.domain.reminder.nextReminderTriggerUtc
+import uz.toshmatov.focus.platform.NotificationPermissionStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -70,6 +73,30 @@ class ReminderScheduleTest {
         coordinator.sync(desiredReminders(listOf(task), emptyList(), EnglishStrings, now))
         assertTrue("task:1" in scheduler.reminders)
         coordinator.sync(desiredReminders(listOf(task.copy(isCompleted = true)), emptyList(), EnglishStrings, now))
+        assertTrue(scheduler.reminders.isEmpty())
+    }
+
+    @Test
+    fun nothingIsArmedWithoutPermissionUntilGranted() = runTest {
+        val scheduler = FakeNotificationScheduler().apply { permission = NotificationPermissionStatus.NOT_DETERMINED }
+        val coordinator = ReminderCoordinator(
+            TaskRepositoryImpl(FakeKeyValueStorage()),
+            HabitRepositoryImpl(FakeKeyValueStorage(), FakePlatformClock()),
+            PreferencesRepositoryImpl(FakeKeyValueStorage()), scheduler, FakePlatformClock()
+        )
+        val task = TaskItem(id = "1", title = "T", createdAtUtc = 0, reminderTime = "23:00", reminderRepeat = ReminderRepeat.DAILY)
+        val prefs = UserPreferences()
+        for (status in listOf(NotificationPermissionStatus.NOT_DETERMINED, NotificationPermissionStatus.DENIED)) {
+            scheduler.permission = status
+            coordinator.sync(coordinator.desiredNow(listOf(task), emptyList(), prefs))
+            assertTrue(scheduler.reminders.isEmpty(), "must not schedule while $status")
+        }
+        scheduler.permission = NotificationPermissionStatus.GRANTED
+        coordinator.sync(coordinator.desiredNow(listOf(task), emptyList(), prefs))
+        assertTrue("task:1" in scheduler.reminders)
+        // Revoking the permission later disarms everything again.
+        scheduler.permission = NotificationPermissionStatus.DENIED
+        coordinator.sync(coordinator.desiredNow(listOf(task), emptyList(), prefs))
         assertTrue(scheduler.reminders.isEmpty())
     }
 }
