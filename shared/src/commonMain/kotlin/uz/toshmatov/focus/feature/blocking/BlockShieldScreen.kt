@@ -77,7 +77,7 @@ fun BlockShieldScreen(
                     ) {
                         Icon(
                             imageVector = FocusIcons.ShieldFilled,
-                            contentDescription = "Shield",
+                            contentDescription = strings.shieldIconDescription,
                             tint = scheme.primary,
                             modifier = Modifier.size(36.dp)
                         )
@@ -95,7 +95,7 @@ fun BlockShieldScreen(
                     Spacer(Modifier.height(8.dp))
 
                     Text(
-                        text = "\"$blockedAppName\" ilovasi diqqat seansingiz vaqtida bloklangan.",
+                        text = strings.shieldBlockedMessage.replace("{app}", blockedAppName),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.sp
@@ -108,7 +108,7 @@ fun BlockShieldScreen(
                     Spacer(Modifier.height(6.dp))
 
                     Text(
-                        text = "Maqsadingiz sari intiling va chalg'imang! Seans yakunlangach, barcha ilovalarga to'liq kirish ochiladi.",
+                        text = strings.shieldMotivation,
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = scheme.onSurfaceVariant.copy(alpha = 0.75f),
                             fontSize = 12.sp,
@@ -122,7 +122,7 @@ fun BlockShieldScreen(
 
                     // Primary Button: Return to FocusFlow
                     CalmPrimaryButton(
-                        text = "Fokus seansiga qaytish",
+                        text = strings.shieldReturnToFocus,
                         onClick = onReturnToFocus,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -145,7 +145,7 @@ fun BlockShieldScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Bosh ekranga qaytish",
+                            text = strings.shieldGoHome,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onSurfaceVariant

@@ -76,6 +76,13 @@ data class FocusStrings(
     val noAppsFound: String,
     val noAppsFoundDesc: String,
     val doneSelection: String,
+    /** Contains the {app} placeholder (blocked app name). */
+    val shieldBlockedMessage: String,
+    val shieldMotivation: String,
+    val shieldReturnToFocus: String,
+    val shieldGoHome: String,
+    val shieldIconDescription: String,
+    val shieldUnknownApp: String,
 
     // Focus Recovery
     val recoveryWelcome: String,
@@ -320,6 +327,12 @@ val UzbekStrings = FocusStrings(
     noAppsFound = "Ilovalar topilmadi",
     noAppsFoundDesc = "Boshqa nom bilan qidiring yoki ruxsatlarni tekshiring.",
     doneSelection = "Tayyor",
+    shieldBlockedMessage = "\"{app}\" ilovasi diqqat seansingiz vaqtida bloklangan.",
+    shieldMotivation = "Maqsadingiz sari intiling va chalg'imang! Seans yakunlangach, barcha ilovalarga to'liq kirish ochiladi.",
+    shieldReturnToFocus = "Fokus seansiga qaytish",
+    shieldGoHome = "Bosh ekranga qaytish",
+    shieldIconDescription = "Himoya",
+    shieldUnknownApp = "Ilova",
 
     recoveryWelcome = "Xush kelibsiz. Natijangiz xavfsiz.",
     recoveryMessage = "Kichik tanaffus bo'ldi. Hech qisi yo'q, xohlagan paytingizda davom etishingiz mumkin.",
@@ -548,6 +561,12 @@ val RussianStrings = FocusStrings(
     noAppsFound = "Приложения не найдены",
     noAppsFoundDesc = "Попробуйте другой запрос или проверьте разрешения.",
     doneSelection = "Готово",
+    shieldBlockedMessage = "Приложение «{app}» заблокировано на время фокус-сессии.",
+    shieldMotivation = "Идите к своей цели и не отвлекайтесь! После завершения сессии доступ ко всем приложениям вернётся.",
+    shieldReturnToFocus = "Вернуться к фокус-сессии",
+    shieldGoHome = "На главный экран",
+    shieldIconDescription = "Защита",
+    shieldUnknownApp = "Приложение",
 
     recoveryWelcome = "С возвращением. Прогресс сохранен.",
     recoveryMessage = "Небольшой перерыв — это нормально. Продолжайте в удобном темпе.",
@@ -776,6 +795,12 @@ val EnglishStrings = FocusStrings(
     noAppsFound = "No applications found",
     noAppsFoundDesc = "Try another search query or check device permissions.",
     doneSelection = "Done",
+    shieldBlockedMessage = "\"{app}\" is blocked during your focus session.",
+    shieldMotivation = "Stay on your goal and don't get distracted! Full access to all apps returns once the session ends.",
+    shieldReturnToFocus = "Back to focus session",
+    shieldGoHome = "Go to home screen",
+    shieldIconDescription = "Shield",
+    shieldUnknownApp = "App",
 
     recoveryWelcome = "Welcome back. Your progress is safe.",
     recoveryMessage = "A small pause happened. No guilt. Resume whenever you're ready.",
