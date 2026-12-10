@@ -40,6 +40,7 @@ import org.koin.compose.koinInject
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
+import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
@@ -108,7 +109,7 @@ fun NotificationCenterRoute(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp),
             contentPadding = PaddingValues(
-                top = topInset + 54.dp,
+                top = topInset + 64.dp,
                 bottom = 120.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -220,45 +221,10 @@ fun NotificationCenterRoute(
                 .padding(top = topInset)
                 .padding(horizontal = 20.dp, vertical = 6.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(scheme.surface)
-                            .border(1.dp, scheme.outline, CircleShape)
-                            .softClickable(
-                                onClick = onBack,
-                                shape = CircleShape,
-                                pressedScale = 0.88f
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = FocusIcons.Back,
-                            contentDescription = "Back",
-                            tint = scheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = strings.notificationCenterTitle,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp,
-                            color = scheme.onBackground
-                        )
-                    )
-                }
-            }
+            FocusTopBar(
+                title = strings.notificationCenterTitle,
+                onBack = onBack
+            )
         }
     }
 }

@@ -144,6 +144,7 @@ data class FocusStrings(
     // Session Management & Notices
     val noActiveSession: String,
     val backToDashboard: String,
+    val navigateBack: String,
     val clockAdjustedNotice: String,
     val runningQuote: String,
     val pausedNotice: String,
@@ -363,6 +364,7 @@ val UzbekStrings = FocusStrings(
 
     noActiveSession = "Hozirda faol sessiya yo'q",
     backToDashboard = "Bosh sahifaga qaytish",
+    navigateBack = "Orqaga",
     clockAdjustedNotice = "Qurilma soati avtomatik tarzda sozlandi.",
     runningQuote = "“Chuqur nafas oling. Diqqatni faqat bitta maqsadga qarating.”",
     pausedNotice = "Sessiya to'xtatildi. Bir nafas oling.",
@@ -574,6 +576,7 @@ val RussianStrings = FocusStrings(
 
     noActiveSession = "Нет активной сессии",
     backToDashboard = "Вернуться на главную",
+    navigateBack = "Назад",
     clockAdjustedNotice = "Время устройства скорректировано автоматически.",
     runningQuote = "“Сделайте глубокий вдох. Только одна задача за раз.”",
     pausedNotice = "Сессия приостановлена. Сделайте перерыв.",
@@ -785,6 +788,7 @@ val EnglishStrings = FocusStrings(
 
     noActiveSession = "No active session in progress",
     backToDashboard = "Back to Dashboard",
+    navigateBack = "Back",
     clockAdjustedNotice = "Device clock adjusted automatically.",
     runningQuote = "“Deep breath. Release tension. One task at a time.”",
     pausedNotice = "Session is gently paused. Take a breath.",

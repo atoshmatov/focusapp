@@ -34,6 +34,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.CalmTextButton
+import uz.toshmatov.focus.core.design.components.FocusBackButton
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusDialog
 import uz.toshmatov.focus.core.design.components.TeaHouse
@@ -118,11 +119,7 @@ fun ActiveTimerScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CalmTextButton(
-                text = "← ${strings.backToDashboard}",
-                onClick = { onIntent(ActiveTimerIntent.MinimizeTimer) },
-                color = scheme.onSurfaceVariant
-            )
+            FocusBackButton(onClick = { onIntent(ActiveTimerIntent.MinimizeTimer) })
 
             val badgeShape = RoundedCornerShape(14.dp)
             Box(
