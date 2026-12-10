@@ -205,6 +205,10 @@ object FocusIcons {
         strokeIcon24("Add", "M12 5v14", "M5 12h14")
     }
 
+    val Minus: ImageVector by lazy {
+        strokeIcon24("Minus", "M5 12h14")
+    }
+
     val Close: ImageVector by lazy {
         strokeIcon24("Close", "M18 6L6 18", "M6 6l12 12")
     }

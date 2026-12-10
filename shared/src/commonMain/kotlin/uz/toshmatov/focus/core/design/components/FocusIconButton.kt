@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -20,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Quiet tonal icon button shared by top bars: 48dp touch target, 40dp soft circle,
- * no border. Icon tint uses onSurface for >= 3:1 contrast on the tonal fill.
+ * no border. [plain] drops the tonal circle (iOS-style bare glyph). Icon tint uses onSurface for >= 3:1 contrast on the tonal fill.
  */
 @Composable
 fun FocusIconButton(
@@ -29,6 +30,8 @@ fun FocusIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badge: Boolean = false,
+    plain: Boolean = false,
+    tint: Color? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(
@@ -45,13 +48,13 @@ fun FocusIconButton(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(scheme.surfaceVariant.copy(alpha = 0.7f)),
+                .background(if (plain) Color.Transparent else scheme.surfaceVariant.copy(alpha = 0.7f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = scheme.onSurface,
+                tint = tint ?: scheme.onSurface,
                 modifier = Modifier.size(20.dp)
             )
         }
