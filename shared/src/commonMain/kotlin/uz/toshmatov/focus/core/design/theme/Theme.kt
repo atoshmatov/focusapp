@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
@@ -56,10 +58,19 @@ fun FocusTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = FocusTypography,
-        shapes = FocusShapes,
-        content = content
-    )
+    val fonts = rememberFocusFonts()
+    val typography = remember(fonts) { focusTypography(fonts) }
+    val textStyles = remember(fonts) { focusTextStyles(fonts) }
+
+    CompositionLocalProvider(
+        LocalFocusFonts provides fonts,
+        LocalFocusTextStyles provides textStyles
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = typography,
+            shapes = FocusShapes,
+            content = content
+        )
+    }
 }

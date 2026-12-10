@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.dashboard.component
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,18 +67,14 @@ fun DurationPickerSection(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = plannedMinutes.toString(),
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        fontSize = 64.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onBackground,
-                        fontFeatureSettings = "tnum"
-                    ),
+                    style = FocusTextStyles.BigDuration.copy(color = scheme.onBackground),
                     modifier = Modifier.alignByBaseline()
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = strings.minutesShort,
-                    style = MaterialTheme.typography.titleLarge.copy(
+                    style = FocusTextStyles.Stat.copy(
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onSurfaceVariant
                     ),
@@ -129,12 +126,7 @@ fun DurationPickerSection(
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.displayMedium.copy(
-                    fontSize = 64.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onBackground,
-                    fontFeatureSettings = "tnum"
-                ),
+                style = FocusTextStyles.BigDuration.copy(color = scheme.onBackground),
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .clickable(onClick = onTimerClick)
@@ -174,10 +166,10 @@ private fun DurationChip(
         Text(
             text = label,
             maxLines = 1,
-            style = MaterialTheme.typography.labelLarge.copy(
+            style = FocusTextStyles.RulerLabel.copy(
+                fontSize = 15.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = scheme.onSurface,
-                fontFeatureSettings = "tnum"
+                color = scheme.onSurface
             )
         )
     }

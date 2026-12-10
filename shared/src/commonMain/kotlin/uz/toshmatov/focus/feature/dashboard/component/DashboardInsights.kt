@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.dashboard.component
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
@@ -91,8 +92,8 @@ fun DailyGoalStreakCard(
                 )
                 Text(
                     text = summary,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
+                    style = FocusTextStyles.Stat.copy(
+                        fontSize = 17.sp,
                         color = scheme.onSurface
                     )
                 )
@@ -114,8 +115,8 @@ fun DailyGoalStreakCard(
                 Column {
                     Text(
                         text = streakDays.toString(),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                        style = FocusTextStyles.Stat.copy(
+                            fontSize = 17.sp,
                             color = scheme.onPrimaryContainer
                         )
                     )

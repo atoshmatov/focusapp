@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.core.design.components
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -168,12 +169,7 @@ fun DurationRuler(
         }
 
         val tickColor = scheme.onSurfaceVariant
-        val labelStyle = MaterialTheme.typography.labelSmall.copy(
-            color = scheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-            fontFeatureSettings = "tnum"
-        )
+        val labelStyle = FocusTextStyles.RulerLabel.copy(color = scheme.onSurfaceVariant)
 
         LazyRow(
             state = state,

@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.blocking
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -86,10 +87,7 @@ fun BlockShieldScreen(
 
                     Text(
                         text = strings.protectionActive,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
-                        ),
+                        style = FocusTextStyles.ShieldTitle.copy(fontSize = 22.sp),
                         color = scheme.onSurface,
                         textAlign = TextAlign.Center
                     )

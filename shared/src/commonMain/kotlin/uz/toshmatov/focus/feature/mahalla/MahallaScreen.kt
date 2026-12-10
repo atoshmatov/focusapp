@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.mahalla
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,8 +157,8 @@ private fun MahallaSummary(state: MahallaUiState) {
                     )
                     Text(
                         text = "$n",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                        style = FocusTextStyles.Stat.copy(
+                            fontSize = 13.sp,
                             color = if (n > 0) scheme.onSurface else scheme.onSurfaceVariant
                         )
                     )
@@ -177,8 +178,7 @@ private fun SummaryStat(label: String, value: String, modifier: Modifier = Modif
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold,
+            style = FocusTextStyles.Stat.copy(
                 color = scheme.primary
             )
         )
@@ -215,7 +215,7 @@ private fun MahallaBuildingCard(item: MahallaBuildingItem) {
         Spacer(Modifier.height(8.dp))
         Text(
             text = name,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, color = scheme.onSurface),
+            style = FocusTextStyles.BuildingName.copy(fontSize = 15.sp, color = scheme.onSurface),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

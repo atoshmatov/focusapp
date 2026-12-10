@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.recovery
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,7 +113,7 @@ fun FocusRecoveryScreen(
 
             Text(
                 text = strings.recoveryMessage,
-                style = MaterialTheme.typography.bodyLarge.copy(
+                style = FocusTextStyles.ComfortMessage.copy(
                     color = scheme.onSurfaceVariant,
                     lineHeight = 24.sp
                 ),
@@ -134,8 +135,8 @@ fun FocusRecoveryScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "$elapsedMinutes ${strings.minutesShort}",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                        style = FocusTextStyles.Stat.copy(
+                            fontSize = 26.sp,
                             color = scheme.primary
                         )
                     )
@@ -155,8 +156,8 @@ fun FocusRecoveryScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "$remainingMinutes ${strings.minutesShort}",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                        style = FocusTextStyles.Stat.copy(
+                            fontSize = 26.sp,
                             color = scheme.onSurface
                         )
                     )

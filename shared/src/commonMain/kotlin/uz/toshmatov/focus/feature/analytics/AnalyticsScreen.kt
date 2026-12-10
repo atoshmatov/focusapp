@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.analytics
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -140,8 +141,8 @@ fun AnalyticsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = strings.mahallaTitle,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
+                            style = FocusTextStyles.BuildingName.copy(
+                                fontSize = 15.sp,
                                 color = scheme.onSurface
                             )
                         )

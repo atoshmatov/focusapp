@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.recovery
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -110,10 +111,8 @@ fun SessionCompleteScreen(
             Text(
                 text = if (endedEarly) strings.teaHousePausedBody
                 else strings.sessionCompleteBody.replace("{min}", durationMinutes.toString()),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = scheme.onSurfaceVariant,
-                    fontSize = 17.sp
-                ),
+                style = (if (endedEarly) FocusTextStyles.ComfortMessage else MaterialTheme.typography.bodyLarge)
+                    .copy(color = scheme.onSurfaceVariant, fontSize = 17.sp),
                 textAlign = TextAlign.Center
             )
 

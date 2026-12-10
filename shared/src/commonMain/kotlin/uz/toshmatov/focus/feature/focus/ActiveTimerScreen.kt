@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.focus
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -204,13 +205,7 @@ fun ActiveTimerScreen(
 
             Text(
                 text = formattedTime,
-                style = MaterialTheme.typography.displayMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 40.sp,
-                    letterSpacing = (-1).sp,
-                    fontFeatureSettings = "tnum",
-                    color = scheme.onBackground
-                )
+                style = FocusTextStyles.TimerDisplay.copy(color = scheme.onBackground)
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -221,10 +216,7 @@ fun ActiveTimerScreen(
                     minutesLeft <= 1 -> strings.teaReadyAlmost
                     else -> strings.teaReadyInMinutes.replace("{n}", minutesLeft.toString())
                 },
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = scheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                ),
+                style = FocusTextStyles.TimerCaption.copy(color = scheme.onSurfaceVariant),
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
 
@@ -232,11 +224,8 @@ fun ActiveTimerScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = strings.runningQuote,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontStyle = FontStyle.Italic,
-                        color = scheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center,
-                        lineHeight = 20.sp
+                    style = FocusTextStyles.Quote.copy(
+                        color = scheme.onSurfaceVariant.copy(alpha = 0.7f)
                     ),
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )

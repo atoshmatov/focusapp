@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.core.design.components
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,7 +56,7 @@ fun FocusTopBar(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                style = FocusTextStyles.ScreenTitle,
                 color = scheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

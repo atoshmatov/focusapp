@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.analytics.component
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,8 +44,8 @@ fun AnalyticsMetricCard(
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold,
+                style = FocusTextStyles.Stat.copy(
+                    fontSize = 26.sp,
                     color = valueColor
                 )
             )
