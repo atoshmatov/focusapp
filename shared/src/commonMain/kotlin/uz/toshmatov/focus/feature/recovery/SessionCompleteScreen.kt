@@ -34,6 +34,7 @@ import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.TeaHouse
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
+import uz.toshmatov.focus.core.design.icon.icon
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusSession
@@ -179,7 +180,12 @@ fun SessionCompleteScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(text = level.emoji, fontSize = 22.sp)
+                            Icon(
+                                imageVector = level.icon,
+                                contentDescription = null,
+                                tint = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = when (level) {

@@ -121,6 +121,15 @@ fun DashboardScreen(
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Goal + tea house header: compact, informational; Start stays the hero below.
+            DailyGoalStreakCard(
+                todayMinutes = state.todayFocusMinutes,
+                goalMinutes = state.dailyGoalMinutes,
+                streakDays = state.streakDays
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
             // Duration picker: big readout + ruler + quick chips (countdown while a session is active)
             DurationPickerSection(
                 plannedMinutes = plannedMinutes,
@@ -163,15 +172,7 @@ fun DashboardScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
-
-            DailyGoalStreakCard(
-                todayMinutes = state.todayFocusMinutes,
-                goalMinutes = state.dailyGoalMinutes,
-                streakDays = state.streakDays
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Active Task Card (Directly linked with timer)
             DashboardTaskCard(
@@ -180,7 +181,7 @@ fun DashboardScreen(
                 onCompleteTaskClick = { taskId -> onIntent(DashboardIntent.ToggleTaskCompleted(taskId)) }
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Daily Habits Section (Odatlar va seriyalar)
             Row(

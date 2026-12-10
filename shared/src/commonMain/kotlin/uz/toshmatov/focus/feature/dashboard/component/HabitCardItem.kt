@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,33 +83,48 @@ fun HabitCardItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = habit.title,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface
                     )
                 )
                 Spacer(Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val typeLabel = if (habit.type == HabitType.FOCUS) {
-                        "${habit.durationMinutes} ${strings.minutesShort}"
-                    } else {
-                        "✓ Todo"
+                val metaStyle = MaterialTheme.typography.bodySmall.copy(
+                    color = scheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp
+                )
+                val streakText = "${habit.streakDays} ${strings.habitStreak}"
+                // One compact line: duration | clock time | flame streak. Icons replace emoji,
+                // the long "seriya" label lives in semantics + ellipsis keeps it on one row.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = "${habit.scheduledTime}, $streakText"
                     }
-                    Text(
-                        text = "$typeLabel • ⏰ ${habit.scheduledTime}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = scheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp
+                ) {
+                    if (habit.type == HabitType.FOCUS) {
+                        Text(
+                            text = "${habit.durationMinutes} ${strings.minutesShort}",
+                            style = metaStyle,
+                            maxLines = 1
                         )
-                    )
+                    } else {
+                        Icon(FocusIcons.Check, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Icon(FocusIcons.Clock, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text(text = habit.scheduledTime, style = metaStyle, maxLines = 1)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(FocusIcons.Flame, null, tint = scheme.primary, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(3.dp))
                     Text(
-                        text = " • 🔥 ${habit.streakDays} ${strings.habitStreak}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = scheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
+                        text = habit.streakDays.toString(),
+                        style = metaStyle.copy(color = scheme.primary, fontWeight = FontWeight.Bold),
+                        maxLines = 1
                     )
                 }
             }

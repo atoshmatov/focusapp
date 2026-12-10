@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.FocusCard
@@ -43,29 +44,12 @@ fun DashboardTaskCard(
         modifier = modifier.fillMaxWidth(),
         backgroundColor = scheme.surface,
         borderColor = scheme.outline,
-        contentPadding = 14.dp
+        contentPadding = 12.dp
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(scheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = FocusIcons.Tasks,
-                    contentDescription = null,
-                    tint = scheme.onSecondaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = strings.currentTask.uppercase(),
@@ -82,12 +66,15 @@ fun DashboardTaskCard(
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface
                     ),
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (currentTask != null) {
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = "${currentTask.durationMinutes} ${strings.minutesShort} • ${currentTask.completedSessionsCount} pomodoro",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = scheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -134,13 +121,23 @@ fun DashboardTaskCard(
                             )
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text(
-                            text = "✓ ${strings.completeTaskAction}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = scheme.primary
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = FocusIcons.Check,
+                                contentDescription = null,
+                                tint = scheme.primary,
+                                modifier = Modifier.size(12.dp)
                             )
-                        )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = strings.completeTaskAction,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.primary
+                                )
+                            )
+                        }
                     }
                 }
             }

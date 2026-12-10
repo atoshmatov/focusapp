@@ -4,13 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmTextButton
 import uz.toshmatov.focus.core.design.components.FocusCard
+import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.theme.CalmMint
 import uz.toshmatov.focus.core.design.theme.ForestInk
 import uz.toshmatov.focus.core.design.theme.SoftSage
@@ -57,9 +61,11 @@ fun WelcomeScreen(
                     .background(SoftSage),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "🌿",
-                    fontSize = 48.sp
+                Icon(
+                    imageVector = FocusIcons.Leaf,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(52.dp)
                 )
             }
 
@@ -102,13 +108,22 @@ fun WelcomeScreen(
             modifier = Modifier.fillMaxWidth(),
             backgroundColor = MaterialTheme.colorScheme.surface
         ) {
-            Text(
-                text = "🔒 ${strings.offlineStorageTitle}",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = FocusIcons.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
                 )
-            )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = strings.offlineStorageTitle,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = strings.offlineStorageDesc,

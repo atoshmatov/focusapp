@@ -250,6 +250,22 @@ object FocusIcons {
         )
     }
 
+    val Clock: ImageVector by lazy {
+        strokeIcon24(
+            "Clock",
+            "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+            "M12 7v5l3 2"
+        )
+    }
+
+    val Leaf: ImageVector by lazy {
+        strokeIcon24(
+            "Leaf",
+            "M11 20A7 7 0 0 1 4 13c0-6 6-9 16-9 0 10-3 16-9 16z",
+            "M4 20c3-6 6-9 10-11"
+        )
+    }
+
     val Lock: ImageVector by lazy {
         strokeIcon24(
             "Lock",

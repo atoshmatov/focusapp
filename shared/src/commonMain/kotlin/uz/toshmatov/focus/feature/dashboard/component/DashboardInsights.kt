@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,8 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.FocusCard
+import uz.toshmatov.focus.core.design.components.TeaHouse
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
+import uz.toshmatov.focus.core.design.icon.icon
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusPreset
@@ -43,7 +46,8 @@ fun DailyGoalStreakCard(
     todayMinutes: Int,
     goalMinutes: Int,
     streakDays: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
     val strings = LocalStrings.current
@@ -59,28 +63,18 @@ fun DailyGoalStreakCard(
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val isDark = scheme.background.luminance() < 0.5f
-            // Dark theme: track and arc need >=3:1 against the card (non-text graphics).
-            val track = if (isDark) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.surfaceVariant
-            val arcColor = scheme.secondary
-            Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-                Canvas(modifier = Modifier.size(52.dp)) {
-                    val stroke = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
-                    val inset = stroke.width / 2
-                    val arcSize = Size(size.width - stroke.width, size.height - stroke.width)
-                    val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
-                    drawArc(track, 0f, 360f, false, topLeft, arcSize, style = stroke)
-                    if (progress > 0f) {
-                        drawArc(arcColor, -90f, 360f * progress, false, topLeft, arcSize, style = stroke)
-                    }
-                }
-                Text(
-                    text = "${(progress * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface,
-                        fontSize = 11.sp
-                    )
+            // Tea house builds up with today's progress toward the daily goal (static, no entrance).
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(scheme.primaryContainer)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+            ) {
+                TeaHouse(
+                    progress = progress,
+                    modifier = Modifier.height(56.dp),
+                    animateEntrance = false,
+                    reduceMotion = reduceMotion
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -164,11 +158,7 @@ fun EnergyPresetChip(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = if (isSelected) FocusIcons.Check else when (energy) {
-                EnergyLevel.LOW -> FocusIcons.EnergyLow
-                EnergyLevel.NORMAL -> FocusIcons.EnergyNormal
-                EnergyLevel.HIGH -> FocusIcons.EnergyHigh
-            },
+            imageVector = if (isSelected) FocusIcons.Check else energy.icon,
             contentDescription = null,
             tint = scheme.onSurface,
             modifier = Modifier.size(18.dp)
