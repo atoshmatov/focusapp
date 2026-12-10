@@ -39,6 +39,7 @@ data class FocusStrings(
     // Tasks
     val tasksTitle: String,
     val newTask: String,
+    val editTask: String,
     val taskNamePlaceholder: String,
     val taskDuration: String,
     val completedTasks: String,
@@ -321,6 +322,7 @@ val UzbekStrings = FocusStrings(
 
     tasksTitle = "Mening vazifalarim",
     newTask = "Yangi vazifa",
+    editTask = "Vazifani tahrirlash",
     taskNamePlaceholder = "Vazifa nomini kiriting...",
     taskDuration = "Belgilangan vaqt",
     completedTasks = "Bajarilgan vazifalar",
@@ -583,6 +585,7 @@ val RussianStrings = FocusStrings(
 
     tasksTitle = "Мои задачи",
     newTask = "Новая задача",
+    editTask = "Редактировать задачу",
     taskNamePlaceholder = "Название задачи...",
     taskDuration = "Длительность",
     completedTasks = "Завершенные задачи",
@@ -845,6 +848,7 @@ val EnglishStrings = FocusStrings(
 
     tasksTitle = "Focus Tasks",
     newTask = "New Task",
+    editTask = "Edit Task",
     taskNamePlaceholder = "Task title or intention...",
     taskDuration = "Planned Duration",
     completedTasks = "Completed Tasks",
@@ -1114,6 +1118,7 @@ private fun FocusStrings.convertAll(convert: (String) -> String): FocusStrings {
         skipSession = skipSession.convert(),
         tasksTitle = tasksTitle.convert(),
         newTask = newTask.convert(),
+        editTask = editTask.convert(),
         taskNamePlaceholder = taskNamePlaceholder.convert(),
         taskDuration = taskDuration.convert(),
         completedTasks = completedTasks.convert(),

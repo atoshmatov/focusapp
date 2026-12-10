@@ -112,7 +112,8 @@ fun TaskListScreen(
                         task = task,
                         isSelected = state.selectedTaskId == task.id,
                         onSelect = { onIntent(TasksIntent.SelectTask(task)) },
-                        onToggleCompletion = { onIntent(TasksIntent.ToggleTaskCompletion(task.id)) }
+                        onToggleCompletion = { onIntent(TasksIntent.ToggleTaskCompletion(task.id)) },
+                        onEditRequest = { onIntent(TasksIntent.OpenEditTaskSheet(task.id)) }
                     )
                 }
             }
@@ -136,7 +137,8 @@ fun TaskListScreen(
                         isSelected = false,
                         onSelect = { },
                         onToggleCompletion = { onIntent(TasksIntent.ToggleTaskCompletion(task.id)) },
-                        onDeleteRequest = { onIntent(TasksIntent.RequestDeleteTask(task.id)) }
+                        onDeleteRequest = { onIntent(TasksIntent.RequestDeleteTask(task.id)) },
+                        onEditRequest = { onIntent(TasksIntent.OpenEditTaskSheet(task.id)) }
                     )
                 }
             }
@@ -186,7 +188,8 @@ fun TaskListScreen(
             reminderDays = state.newReminderDays,
             onReminderDayToggle = { onIntent(TasksIntent.ToggleReminderDay(it)) },
             onSave = { onIntent(TasksIntent.SaveNewTask) },
-            onDismiss = { onIntent(TasksIntent.CloseAddTaskSheet) }
+            onDismiss = { onIntent(TasksIntent.CloseAddTaskSheet) },
+            isEditing = state.editingTaskId != null
         )
     }
 

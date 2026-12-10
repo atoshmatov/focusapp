@@ -39,6 +39,7 @@ fun TaskItemCard(
     onSelect: () -> Unit,
     onToggleCompletion: () -> Unit,
     onDeleteRequest: (() -> Unit)? = null,
+    onEditRequest: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -125,6 +126,29 @@ fun TaskItemCard(
                         )
                     }
                 }
+            }
+
+            if (onEditRequest != null) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(scheme.surfaceVariant.copy(alpha = 0.4f))
+                        .softClickable(
+                            onClick = onEditRequest,
+                            shape = CircleShape,
+                            pressedScale = 0.88f
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = FocusIcons.Edit,
+                        contentDescription = strings.editTask,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
             }
 
             if (onDeleteRequest != null && task.isCompleted) {

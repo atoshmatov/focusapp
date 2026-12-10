@@ -8,6 +8,7 @@ sealed interface TasksIntent : UiIntent {
     data class SelectTask(val task: TaskItem) : TasksIntent
     data class ToggleTaskCompletion(val taskId: String) : TasksIntent
     data object OpenAddTaskSheet : TasksIntent
+    data class OpenEditTaskSheet(val taskId: String) : TasksIntent
     data object CloseAddTaskSheet : TasksIntent
     data class UpdateNewTaskTitle(val title: String) : TasksIntent
     data class UpdateNewTaskDuration(val durationMinutes: Int) : TasksIntent

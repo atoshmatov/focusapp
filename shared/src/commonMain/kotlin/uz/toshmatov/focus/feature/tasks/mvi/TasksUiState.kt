@@ -9,6 +9,8 @@ data class TasksUiState(
     val selectedTaskId: String? = null,
     val isAddingTaskSheetOpen: Boolean = false,
     val taskToDeleteId: String? = null,
+    /** Non-null while the sheet edits an existing task instead of creating one. */
+    val editingTaskId: String? = null,
     val newTaskTitle: String = "",
     val newTaskDuration: Int = 25,
     val newTaskNote: String = "",

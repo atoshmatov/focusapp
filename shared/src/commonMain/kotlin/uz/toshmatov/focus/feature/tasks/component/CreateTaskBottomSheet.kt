@@ -48,14 +48,15 @@ fun CreateTaskBottomSheet(
     reminderDays: List<Int>,
     onReminderDayToggle: (Int) -> Unit,
     onSave: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isEditing: Boolean = false
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
 
     FocusBottomSheet(
         onDismiss = onDismiss,
-        title = strings.newTask
+        title = if (isEditing) strings.editTask else strings.newTask
     ) {
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             Text(
