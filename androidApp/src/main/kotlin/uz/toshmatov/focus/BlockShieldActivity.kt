@@ -35,7 +35,8 @@ class BlockShieldActivity : ComponentActivity() {
         // language and theme straight from the same persisted preferences.
         val preferences = runBlocking { PreferencesRepositoryImpl().getPreferences() }
         val strings = getStrings(
-            AppLanguage.entries.find { it.code == preferences.languageCode } ?: AppLanguage.UZ
+            AppLanguage.entries.find { it.code == preferences.languageCode } ?: AppLanguage.UZ,
+            preferences.uzbekNewAlphabet
         )
 
         val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==

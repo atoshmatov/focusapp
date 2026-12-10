@@ -31,6 +31,7 @@ import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.icon.FocusIcons
+import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
 import uz.toshmatov.focus.feature.settings.component.ClearDataConfirmDialog
@@ -39,6 +40,7 @@ import uz.toshmatov.focus.feature.settings.component.LanguageSelectorRow
 import uz.toshmatov.focus.feature.settings.component.SettingsSectionHeader
 import uz.toshmatov.focus.feature.settings.component.SettingsSwitchRow
 import uz.toshmatov.focus.feature.settings.component.ThemeMockupCard
+import uz.toshmatov.focus.feature.settings.component.UzbekAlphabetSelector
 import uz.toshmatov.focus.feature.settings.mvi.SettingsEffect
 import uz.toshmatov.focus.feature.settings.mvi.SettingsIntent
 import uz.toshmatov.focus.feature.settings.mvi.SettingsUiState
@@ -137,6 +139,14 @@ fun SettingsScreen(
                 selectedLanguageCode = preferences.languageCode,
                 onSelectLanguage = { onIntent(SettingsIntent.SelectLanguage(it)) }
             )
+
+            if (preferences.languageCode == AppLanguage.UZ.code) {
+                Spacer(modifier = Modifier.height(12.dp))
+                UzbekAlphabetSelector(
+                    newAlphabet = preferences.uzbekNewAlphabet,
+                    onSelect = { onIntent(SettingsIntent.SetUzbekNewAlphabet(it)) }
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 

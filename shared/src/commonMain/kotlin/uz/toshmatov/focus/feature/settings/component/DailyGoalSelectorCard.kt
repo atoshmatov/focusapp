@@ -50,7 +50,7 @@ fun DailyGoalSelectorCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            val goalOptions = listOf(60 to "1h", 120 to "2h", 180 to "3h", 240 to "4h")
+            val goalOptions = listOf(60, 120, 180, 240).map { it to "${it / 60} ${strings.hoursShort}" }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

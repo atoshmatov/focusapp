@@ -10,6 +10,7 @@ data class UserPreferences(
     val notificationsEnabled: Boolean = true,
     val darkTheme: Boolean? = null, // null = system default, true = dark, false = light
     val languageCode: String = "uz", // "uz", "ru", "en"
+    val uzbekNewAlphabet: Boolean = false, // improved Uzbek alphabet (only applies when languageCode == "uz")
     val isOnboardingCompleted: Boolean = false,
     val recoveryPromptEnabled: Boolean = true,
     val autoStartBreaks: Boolean = false,

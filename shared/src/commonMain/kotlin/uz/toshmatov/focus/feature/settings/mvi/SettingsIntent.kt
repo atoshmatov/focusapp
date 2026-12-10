@@ -7,6 +7,7 @@ sealed interface SettingsIntent : UiIntent {
     data class ToggleHaptics(val enabled: Boolean) : SettingsIntent
     data class SelectTheme(val darkTheme: Boolean?) : SettingsIntent
     data class SelectLanguage(val langCode: String) : SettingsIntent
+    data class SetUzbekNewAlphabet(val enabled: Boolean) : SettingsIntent
     data class ToggleAutoBreaks(val enabled: Boolean) : SettingsIntent
     data class SetDailyGoal(val minutes: Int) : SettingsIntent
     data class SetBreakDuration(val minutes: Int) : SettingsIntent

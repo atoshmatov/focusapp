@@ -51,6 +51,11 @@ class SettingsViewModel(
                     preferencesRepository.updatePreferences(currentState.preferences.copy(languageCode = intent.langCode))
                 }
             }
+            is SettingsIntent.SetUzbekNewAlphabet -> {
+                viewModelScope.launch {
+                    preferencesRepository.updatePreferences(currentState.preferences.copy(uzbekNewAlphabet = intent.enabled))
+                }
+            }
             is SettingsIntent.ToggleAutoBreaks -> {
                 viewModelScope.launch {
                     preferencesRepository.updatePreferences(currentState.preferences.copy(autoStartBreaks = intent.enabled))

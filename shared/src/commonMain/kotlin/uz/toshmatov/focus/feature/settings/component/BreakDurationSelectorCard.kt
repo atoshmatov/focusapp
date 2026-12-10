@@ -50,7 +50,7 @@ fun BreakDurationSelectorCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            val breakOptions = listOf(5 to "5 min", 10 to "10 min", 15 to "15 min")
+            val breakOptions = listOf(5, 10, 15).map { it to "$it ${strings.minutesShort}" }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

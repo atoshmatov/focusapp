@@ -91,7 +91,7 @@ fun FocusMainApp(
 
     val isDarkTheme = preferences.darkTheme ?: isSystemInDarkTheme()
     val currentLanguage = AppLanguage.entries.find { it.code == preferences.languageCode } ?: AppLanguage.UZ
-    val currentStrings = getStrings(currentLanguage)
+    val currentStrings = getStrings(currentLanguage, preferences.uzbekNewAlphabet)
 
     // Synchronize status bar and navigation bars appearance across Android & iOS
     SystemBarsEffect(
