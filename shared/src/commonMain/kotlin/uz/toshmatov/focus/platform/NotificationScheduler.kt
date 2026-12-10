@@ -7,6 +7,8 @@ interface NotificationScheduler {
         sessionId: String,
         title: String,
         body: String,
+        channelName: String,
+        channelDescription: String,
         triggerAfterMs: Long
     )
     fun cancelSessionNotification(sessionId: String)

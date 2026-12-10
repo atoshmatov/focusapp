@@ -2,7 +2,9 @@ package uz.toshmatov.focus.domain.usecase
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.time.Instant
@@ -53,15 +55,15 @@ class StatsUseCase(
             } else 0
 
             // Generate 7-day bar chart distribution
-            val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
             val weeklyHistory = (0..6).map { dayOffset ->
                 val dayStart = todayStartMs - ((6 - dayOffset) * oneDayMs)
                 val dayEnd = dayStart + oneDayMs
                 val daySessions = completedSessions.filter { it.startedAtUtc in dayStart until dayEnd }
                 val dayMinutes = daySessions.sumOf { (it.calculateElapsedMs(nowUtc) / 60_000L).toInt() }
+                val date = today.minus(6 - dayOffset, DateTimeUnit.DAY)
                 DailyFocusRecord(
-                    dateIso = "Day ${dayOffset + 1}",
-                    dayName = dayNames[dayOffset % 7],
+                    dateIso = date.toString(),
+                    dayOfWeek = date.dayOfWeek,
                     totalFocusMinutes = dayMinutes,
                     completedSessionsCount = daySessions.count { it.status == SessionStatus.COMPLETED }
                 )

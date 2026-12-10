@@ -278,6 +278,8 @@ data class FocusStrings(
     val notifSessionBody: String,
     /** Short names Monday..Sunday (7 items). */
     val weekdayShortNames: List<String>,
+    val sessionChannelName: String,
+    val sessionChannelDesc: String,
     val reliabilityTitle: String,
     val reliabilityBatteryDesc: String,
     val reliabilityBatteryButton: String,
@@ -540,6 +542,8 @@ val UzbekStrings = FocusStrings(
     reminderChannelDesc = "Vazifa va odatlar uchun belgilangan vaqtdagi eslatmalar",
     notifSessionTitle = "Fokus seansi yakunlandi",
     notifSessionBody = "Ajoyib ish! Rejalashtirilgan fokus vaqti tugadi.",
+    sessionChannelName = "Fokus seansi bildirishnomalari",
+    sessionChannelDesc = "Fokus seansi yakunlanganda toʻliq ekranli uygʻotuvchi bildirishnoma",
     weekdayShortNames = listOf("Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"),
     reliabilityTitle = "Eslatmalar ishonchli ishlashi uchun",
     reliabilityBatteryDesc = "Batareya tejash rejimi ilovani toʻxtatib, eslatmalarni kechiktirishi mumkin. Ilova uchun cheklovni oling.",
@@ -803,6 +807,8 @@ val RussianStrings = FocusStrings(
     reminderChannelDesc = "Напоминания о задачах и привычках в заданное время",
     notifSessionTitle = "Фокус-сессия завершена",
     notifSessionBody = "Отличная работа! Запланированное время фокуса истекло.",
+    sessionChannelName = "Уведомления о фокус-сессиях",
+    sessionChannelDesc = "Полноэкранное уведомление-будильник при завершении фокус-сессии",
     weekdayShortNames = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"),
     reliabilityTitle = "Чтобы напоминания приходили надёжно",
     reliabilityBatteryDesc = "Режим экономии заряда может останавливать приложение и задерживать напоминания. Снимите ограничение для приложения.",
@@ -1066,6 +1072,8 @@ val EnglishStrings = FocusStrings(
     reminderChannelDesc = "Timed reminders for tasks and habits",
     notifSessionTitle = "Focus session complete",
     notifSessionBody = "Great work! Your planned focus time is complete.",
+    sessionChannelName = "Focus session alerts",
+    sessionChannelDesc = "Full-screen alarm notification when a focus session ends",
     weekdayShortNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
     reliabilityTitle = "For reliable reminders",
     reliabilityBatteryDesc = "Battery saver can stop the app and delay reminders. Remove the battery restriction for this app.",
@@ -1321,6 +1329,8 @@ private fun FocusStrings.convertAll(convert: (String) -> String): FocusStrings {
         reminderChannelDesc = reminderChannelDesc.convert(),
         notifSessionTitle = notifSessionTitle.convert(),
         notifSessionBody = notifSessionBody.convert(),
+        sessionChannelName = sessionChannelName.convert(),
+        sessionChannelDesc = sessionChannelDesc.convert(),
         weekdayShortNames = weekdayShortNames.map { it.convert() },
         reliabilityTitle = reliabilityTitle.convert(),
         reliabilityBatteryDesc = reliabilityBatteryDesc.convert(),
@@ -1357,3 +1367,6 @@ fun FocusStrings.buildingDescription(type: BuildingType): String = when (type) {
     BuildingType.GARDEN -> buildingGardenDesc
     BuildingType.DOME -> buildingDomeDesc
 }
+
+/** Short weekday label (Mon-first) for [day] in this language. */
+fun FocusStrings.weekdayShort(day: kotlinx.datetime.DayOfWeek): String = weekdayShortNames[day.ordinal]

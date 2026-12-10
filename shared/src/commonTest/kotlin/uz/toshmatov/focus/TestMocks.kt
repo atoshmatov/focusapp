@@ -47,7 +47,7 @@ class FakeAppBlockingManager : AppBlockingManager {
 class FakeNotificationScheduler : NotificationScheduler {
     val scheduled = mutableListOf<String>()
 
-    override fun scheduleSessionCompletion(sessionId: String, title: String, body: String, triggerAfterMs: Long) {
+    override fun scheduleSessionCompletion(sessionId: String, title: String, body: String, channelName: String, channelDescription: String, triggerAfterMs: Long) {
         scheduled.add(sessionId)
     }
 

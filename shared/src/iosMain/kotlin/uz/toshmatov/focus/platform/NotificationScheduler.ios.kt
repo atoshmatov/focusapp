@@ -23,6 +23,8 @@ class IosNotificationScheduler : NotificationScheduler {
         sessionId: String,
         title: String,
         body: String,
+        channelName: String,
+        channelDescription: String,
         triggerAfterMs: Long
     ) {
         val center = UNUserNotificationCenter.currentNotificationCenter()

@@ -90,6 +90,8 @@ class TimerEngine(
             sessionId = session.id,
             title = notificationStrings().notifSessionTitle,
             body = notificationStrings().notifSessionBody,
+            channelName = notificationStrings().sessionChannelName,
+            channelDescription = notificationStrings().sessionChannelDesc,
             triggerAfterMs = durationMs
         )
 
@@ -149,6 +151,8 @@ class TimerEngine(
                 sessionId = session.id,
                 title = notificationStrings().notifSessionTitle,
                 body = notificationStrings().notifSessionBody,
+                channelName = notificationStrings().sessionChannelName,
+                channelDescription = notificationStrings().sessionChannelDesc,
                 triggerAfterMs = remainingMs
             )
         }

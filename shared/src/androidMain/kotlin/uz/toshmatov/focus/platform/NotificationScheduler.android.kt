@@ -11,26 +11,23 @@ import android.os.Build
 class AndroidNotificationScheduler : NotificationScheduler {
 
     private val channelId = "focus_session_completion_channel"
-    private val channelName = "Focus Session Alerts"
 
-    private fun ensureChannel(context: Context) {
+    private fun ensureChannel(context: Context, channelName: String, channelDescription: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
-            val existing = manager.getNotificationChannel(channelId)
-            if (existing == null) {
-                val channel = NotificationChannel(
-                    channelId,
-                    channelName,
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = "Diqqat seansi yakunlanganda toʻliq ekranli uygʻotuvchi bildirishnoma"
-                    enableVibration(true)
-                    vibrationPattern = longArrayOf(0, 500, 250, 500)
-                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-                }
-                manager.createNotificationChannel(channel)
+            // Re-creating an existing channel only refreshes its name/description (language changes).
+            val channel = NotificationChannel(
+                channelId,
+                channelName,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = channelDescription
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 500, 250, 500)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
+            manager.createNotificationChannel(channel)
         }
     }
 
@@ -38,10 +35,12 @@ class AndroidNotificationScheduler : NotificationScheduler {
         sessionId: String,
         title: String,
         body: String,
+        channelName: String,
+        channelDescription: String,
         triggerAfterMs: Long
     ) {
         val context = AndroidPlatformContext.appContext ?: return
-        ensureChannel(context)
+        ensureChannel(context, channelName, channelDescription)
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = Intent(context, SessionCompletionReceiver::class.java).apply {
