@@ -4,6 +4,7 @@ import uz.toshmatov.focus.domain.model.BuildingType
 import uz.toshmatov.focus.domain.model.FocusSession
 import uz.toshmatov.focus.domain.model.SessionPhase
 import uz.toshmatov.focus.domain.model.SessionStatus
+import uz.toshmatov.focus.feature.mahalla.MahallaUiState
 import uz.toshmatov.focus.feature.mahalla.buildMahalla
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,5 +40,21 @@ class MahallaBuildingsTest {
         assertEquals(BuildingType.GARDEN, result[1].type)
         assertEquals(20, result[1].focusMinutes)
         assertEquals(BuildingType.TEA_HOUSE, result[2].type)
+    }
+
+    @Test
+    fun zeroMinuteEarlyEndIsDroppedOneMinuteStaysCompletedAlwaysStays() {
+        val result = buildMahalla(
+            listOf(
+                session("zero", SessionStatus.ENDED_EARLY, 1_000L, 25, ranMin = 0),
+                session("justUnder", SessionStatus.ENDED_EARLY, 2_000L, 25).copy(endedAtUtc = 2_000L + 59_999L),
+                session("one", SessionStatus.ENDED_EARLY, 3_000L, 25, ranMin = 1),
+                session("done", SessionStatus.COMPLETED, 4_000L, 25, ranMin = 0)
+            )
+        )
+        assertEquals(listOf("done", "one"), result.map { it.sessionId })
+        assertEquals(1, result.first { it.sessionId == "one" }.focusMinutes)
+        assertEquals(1, MahallaUiState(result).completedCount)
+        assertEquals(26, MahallaUiState(result).totalFocusMinutes)
     }
 }

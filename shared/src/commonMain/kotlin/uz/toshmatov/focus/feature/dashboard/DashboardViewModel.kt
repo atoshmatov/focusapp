@@ -56,7 +56,6 @@ class DashboardViewModel(
                     updateState { copy(remainingMs = rem) }
                     if (rem <= 0L) {
                         timerEngine.completeSession()
-                        active.taskId?.let { taskRepository.incrementSessionCount(it) }
                         val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
                             currentState.customMinutes
                         } else {
@@ -89,7 +88,9 @@ class DashboardViewModel(
                 val boundTask = if (active?.taskId != null) {
                     tasks.find { it.id == active.taskId }
                 } else {
-                    currentState.currentTask ?: tasks.firstOrNull { !it.isCompleted }
+                    // Re-read by id so the card shows fresh data (e.g. pomodoro count), not a stale copy.
+                    currentState.currentTask?.let { cur -> tasks.find { it.id == cur.id } }
+                        ?: tasks.firstOrNull { !it.isCompleted }
                 }
 
                 val rem = when {
@@ -316,8 +317,7 @@ class DashboardViewModel(
                         val remaining = timerEngine.calculateRemainingMs(active)
                         if (remaining <= 0L) {
                             timerEngine.completeSession()
-                            active.taskId?.let { taskRepository.incrementSessionCount(it) }
-                        } else {
+                            } else {
                             timerEngine.endSessionEarly()
                         }
                         sendEffect(DashboardEffect.NavigateTo(Screen.SessionComplete.route))

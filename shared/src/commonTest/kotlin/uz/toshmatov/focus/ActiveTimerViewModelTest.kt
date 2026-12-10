@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import uz.toshmatov.focus.data.repository.AppBlockingRepositoryImpl
 import uz.toshmatov.focus.data.repository.SessionRepositoryImpl
+import uz.toshmatov.focus.data.repository.TaskRepositoryImpl
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.feature.focus.ActiveTimerViewModel
@@ -34,7 +35,7 @@ class ActiveTimerViewModelTest {
         Dispatchers.setMain(dispatcher)
         val clock = FakePlatformClock(currentUtc = 1_000_000L)
         val repo = SessionRepositoryImpl()
-        val engine = TimerEngine(repo, AppBlockingRepositoryImpl(), FakeAppBlockingManager(), FakeNotificationScheduler(), clock)
+        val engine = TimerEngine(repo, AppBlockingRepositoryImpl(), FakeAppBlockingManager(), FakeNotificationScheduler(), clock, TaskRepositoryImpl())
         val vm = ActiveTimerViewModel(engine, repo)
 
         engine.startSession(FocusPreset.CLASSIC_POMODORO, 25)

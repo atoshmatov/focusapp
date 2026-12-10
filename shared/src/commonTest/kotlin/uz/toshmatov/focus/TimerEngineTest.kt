@@ -3,13 +3,16 @@ package uz.toshmatov.focus
 import kotlinx.coroutines.test.runTest
 import uz.toshmatov.focus.data.repository.AppBlockingRepositoryImpl
 import uz.toshmatov.focus.data.repository.SessionRepositoryImpl
+import uz.toshmatov.focus.data.repository.TaskRepositoryImpl
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.SessionStatus
+import uz.toshmatov.focus.domain.model.TaskItem
 import uz.toshmatov.focus.domain.model.TimingConfidence
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TimerEngineTest {
@@ -27,7 +30,8 @@ class TimerEngineTest {
             appBlockingRepository = blockingRepo,
             blockingManager = blockingManager,
             notificationScheduler = notificationScheduler,
-            clock = clock
+            clock = clock,
+            taskRepository = TaskRepositoryImpl()
         )
 
         val session = engine.startSession(
@@ -60,7 +64,8 @@ class TimerEngineTest {
             appBlockingRepository = blockingRepo,
             blockingManager = blockingManager,
             notificationScheduler = notificationScheduler,
-            clock = clock
+            clock = clock,
+            taskRepository = TaskRepositoryImpl()
         )
 
         engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
@@ -105,7 +110,8 @@ class TimerEngineTest {
             appBlockingRepository = blockingRepo,
             blockingManager = blockingManager,
             notificationScheduler = notificationScheduler,
-            clock = clock
+            clock = clock,
+            taskRepository = TaskRepositoryImpl()
         )
 
         // Start 25m session
@@ -120,7 +126,8 @@ class TimerEngineTest {
             appBlockingRepository = blockingRepo,
             blockingManager = blockingManager,
             notificationScheduler = notificationScheduler,
-            clock = clock
+            clock = clock,
+            taskRepository = TaskRepositoryImpl()
         )
 
         val reconciled = engine2.reconcileActiveSession()
@@ -142,7 +149,8 @@ class TimerEngineTest {
             appBlockingRepository = blockingRepo,
             blockingManager = blockingManager,
             notificationScheduler = notificationScheduler,
-            clock = clock
+            clock = clock,
+            taskRepository = TaskRepositoryImpl()
         )
 
         engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
@@ -166,7 +174,8 @@ class TimerEngineTest {
             appBlockingRepository = AppBlockingRepositoryImpl(),
             blockingManager = FakeAppBlockingManager(),
             notificationScheduler = FakeNotificationScheduler(),
-            clock = clock
+            clock = clock,
+            taskRepository = TaskRepositoryImpl()
         )
 
         engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
@@ -188,7 +197,8 @@ class TimerEngineTest {
         appBlockingRepository = AppBlockingRepositoryImpl(),
         blockingManager = FakeAppBlockingManager(),
         notificationScheduler = FakeNotificationScheduler(),
-        clock = clock
+        clock = clock,
+        taskRepository = TaskRepositoryImpl()
     )
 
     @Test
@@ -223,5 +233,43 @@ class TimerEngineTest {
 
         assertNotNull(ended)
         assertEquals(3 * 60 * 1000L, ended.calculateElapsedMs(clock.currentTimeUtcMillis()))
+    }
+
+    @Test
+    fun testCompletionCountsPomodoroExactlyOnce() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L)
+        val tasks = TaskRepositoryImpl()
+        tasks.clearAllTasks()
+        tasks.saveTask(TaskItem(id = "t1", title = "T", durationMinutes = 25, isCompleted = false, createdAtUtc = 1L))
+        val engine = TimerEngine(
+            SessionRepositoryImpl(), AppBlockingRepositoryImpl(), FakeAppBlockingManager(),
+            FakeNotificationScheduler(), clock, tasks
+        )
+
+        engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25, taskId = "t1")
+        clock.advanceTime(25 * 60 * 1000L)
+        assertEquals(SessionStatus.COMPLETED, engine.completeSession()?.status)
+        assertEquals(1, tasks.getTaskById("t1")?.completedSessionsCount)
+
+        // A second path finishing the same session must not count again.
+        assertNull(engine.completeSession())
+        assertEquals(1, tasks.getTaskById("t1")?.completedSessionsCount)
+    }
+
+    @Test
+    fun testEndedEarlyDoesNotCountPomodoro() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L)
+        val tasks = TaskRepositoryImpl()
+        tasks.clearAllTasks()
+        tasks.saveTask(TaskItem(id = "t2", title = "T", durationMinutes = 25, isCompleted = false, createdAtUtc = 1L))
+        val engine = TimerEngine(
+            SessionRepositoryImpl(), AppBlockingRepositoryImpl(), FakeAppBlockingManager(),
+            FakeNotificationScheduler(), clock, tasks
+        )
+
+        engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25, taskId = "t2")
+        clock.advanceTime(5 * 60 * 1000L)
+        engine.endSessionEarly()
+        assertEquals(0, tasks.getTaskById("t2")?.completedSessionsCount)
     }
 }

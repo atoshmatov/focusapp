@@ -20,12 +20,16 @@ data class MahallaBuildingItem(
     val isComplete: Boolean get() = progress >= 1f
 }
 
+/** An early-ended session must have really run at least this long to become a building. */
+const val MIN_EARLY_BUILDING_MINUTES = 1
+
 /** Finished focus sessions -> buildings, newest first. Breaks and unfinished/discarded sessions are skipped. */
 fun buildMahalla(sessions: List<FocusSession>): List<MahallaBuildingItem> =
     sessions
         .filter {
             it.phase == SessionPhase.FOCUS &&
-                (it.status == SessionStatus.COMPLETED || it.status == SessionStatus.ENDED_EARLY)
+                (it.status == SessionStatus.COMPLETED ||
+                    (it.status == SessionStatus.ENDED_EARLY && it.ranAtLeastMinBuildingTime()))
         }
         .sortedByDescending { it.startedAtUtc }
         .map { s ->
@@ -42,6 +46,9 @@ fun buildMahalla(sessions: List<FocusSession>): List<MahallaBuildingItem> =
                 startedAtUtc = s.startedAtUtc
             )
         }
+
+private fun FocusSession.ranAtLeastMinBuildingTime(): Boolean =
+    calculateElapsedMs(endedAtUtc ?: startedAtUtc) >= MIN_EARLY_BUILDING_MINUTES * 60_000L
 
 data class MahallaUiState(
     val buildings: List<MahallaBuildingItem> = emptyList()

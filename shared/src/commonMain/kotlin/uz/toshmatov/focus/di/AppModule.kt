@@ -53,7 +53,8 @@ val appModule = module {
             appBlockingRepository = get(),
             blockingManager = get(),
             notificationScheduler = get(),
-            clock = get()
+            clock = get(),
+            taskRepository = get()
         )
     }
     single {
