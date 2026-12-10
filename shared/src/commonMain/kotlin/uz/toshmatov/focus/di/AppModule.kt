@@ -19,6 +19,7 @@ import uz.toshmatov.focus.domain.usecase.ManageTasksUseCase
 import uz.toshmatov.focus.domain.usecase.StatsUseCase
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.feature.analytics.AnalyticsViewModel
+import uz.toshmatov.focus.feature.mahalla.MahallaViewModel
 import uz.toshmatov.focus.feature.blocking.AppBlockingViewModel
 import uz.toshmatov.focus.feature.dashboard.DashboardViewModel
 import uz.toshmatov.focus.feature.focus.ActiveTimerViewModel
@@ -106,6 +107,9 @@ val appModule = module {
         AnalyticsViewModel(
             statsUseCase = get()
         )
+    }
+    viewModel {
+        MahallaViewModel(sessionRepository = get())
     }
     viewModel {
         SettingsViewModel(

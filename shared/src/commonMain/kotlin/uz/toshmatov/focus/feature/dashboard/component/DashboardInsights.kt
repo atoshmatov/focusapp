@@ -50,14 +50,16 @@ fun DailyGoalStreakCard(
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
     /** Planned session length; picks which mahalla building the card shows. */
-    plannedMinutes: Int = 25
+    plannedMinutes: Int = 25,
+    /** Opens the mahalla (building history) screen. */
+    onClick: (() -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     val strings = LocalStrings.current
     val progress = if (goalMinutes > 0) (todayMinutes.toFloat() / goalMinutes).coerceIn(0f, 1f) else 0f
     val summary = "$todayMinutes / $goalMinutes ${strings.minutesShort}"
 
-    FocusCard(modifier = modifier.fillMaxWidth(), contentPadding = 12.dp) {
+    FocusCard(modifier = modifier.fillMaxWidth(), contentPadding = 12.dp, onClick = onClick) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

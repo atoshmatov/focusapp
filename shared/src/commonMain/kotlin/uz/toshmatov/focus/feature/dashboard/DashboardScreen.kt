@@ -75,6 +75,7 @@ fun DashboardRoute(
         state = state,
         onIntent = viewModel::onIntent,
         onNotificationClick = { onNavigate(Screen.NotificationCenter.route) },
+        onMahallaClick = { onNavigate(Screen.Mahalla.route) },
         modifier = modifier
     )
 }
@@ -84,6 +85,7 @@ fun DashboardScreen(
     state: DashboardUiState,
     onIntent: (DashboardIntent) -> Unit,
     onNotificationClick: () -> Unit = {},
+    onMahallaClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
@@ -126,7 +128,8 @@ fun DashboardScreen(
                 todayMinutes = state.todayFocusMinutes,
                 goalMinutes = state.dailyGoalMinutes,
                 streakDays = state.streakDays,
-                plannedMinutes = plannedMinutes
+                plannedMinutes = plannedMinutes,
+                onClick = onMahallaClick
             )
 
             Spacer(modifier = Modifier.height(6.dp))

@@ -50,6 +50,7 @@ import uz.toshmatov.focus.feature.analytics.AnalyticsRoute
 import uz.toshmatov.focus.feature.blocking.AppBlockingRoute
 import uz.toshmatov.focus.feature.dashboard.DashboardRoute
 import uz.toshmatov.focus.feature.focus.ActiveTimerRoute
+import uz.toshmatov.focus.feature.mahalla.MahallaRoute
 import uz.toshmatov.focus.feature.onboarding.WelcomeScreen
 import uz.toshmatov.focus.feature.recovery.FocusRecoveryRoute
 import uz.toshmatov.focus.feature.recovery.SessionCompleteScreen
@@ -194,7 +195,15 @@ fun FocusMainApp(
                             }
 
                             Screen.Analytics.route -> {
-                                AnalyticsRoute()
+                                AnalyticsRoute(
+                                    onOpenMahalla = { currentRoute = Screen.Mahalla.route }
+                                )
+                            }
+
+                            Screen.Mahalla.route -> {
+                                MahallaRoute(
+                                    onBack = { currentRoute = Screen.Dashboard.route }
+                                )
                             }
 
                             Screen.Settings.route -> {

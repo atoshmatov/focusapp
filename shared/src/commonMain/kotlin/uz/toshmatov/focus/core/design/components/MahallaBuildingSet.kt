@@ -615,24 +615,41 @@ private fun DrawScope.drawDome(pal: MahallaPalette, u: Float, glow: Float) {
     drawLine(pal.gold, Offset(cx * u, dTop * u), Offset(cx * u, 19.8f * u), 0.8f * u, StrokeCap.Round)
     drawCircle(pal.gold, 1.2f * u, Offset(cx * u, 19.2f * u))
 
-    // Minaret: pedestal, tapering shaft with tile bands, balcony, lantern, blue cap.
+    // Minaret: a slim flared plinth that grows out of the tapering shaft, balcony, lantern, blue cap.
     val mx = 80f
-    shadowBox(pal, 73f, 65f, 87f, 77.5f, u, 1.2f)
-    box(pal.plaster, 73f, 64f, 87f, 77.5f, u, 1.2f)
-    box(pal.plasterShade, 83.4f, 64.8f, 86.4f, 77.5f, u, 0.6f)
     fun hw(y: Float) = 3.2f + (y - 36f) / 28f * 1.3f // half width of the shaft at height y
+    val plinthTop = 69.5f
+    val plinthTopHw = hw(plinthTop) + 0.35f // nearly the shaft width: no ledge, just a soft flare
+    val plinthBotHw = hw(77.5f) + 2.1f
+    fun plinth(right: Boolean) = Path().apply {
+        val l = if (right) mx else mx - plinthTopHw
+        val lb = if (right) mx else mx - plinthBotHw
+        val r = if (right) mx + plinthTopHw else mx
+        val rb = if (right) mx + plinthBotHw else mx
+        moveTo(l * u, plinthTop * u); lineTo(r * u, plinthTop * u)
+        // concave flare via a quadratic curve to the base corner
+        quadraticTo(r * u, 75f * u, rb * u, 77.5f * u)
+        lineTo(lb * u, 77.5f * u)
+        quadraticTo(l * u, 75f * u, l * u, plinthTop * u)
+        close()
+    }
+    drawPath(plinth(false), pal.plaster)
+    drawPath(plinth(true), pal.plasterShade)
+    val shaftBottom = 70.5f
     val shaft = Path().apply {
-        moveTo((mx - hw(64f)) * u, 64.5f * u); lineTo((mx + hw(64f)) * u, 64.5f * u)
+        moveTo((mx - hw(shaftBottom)) * u, shaftBottom * u); lineTo((mx + hw(shaftBottom)) * u, shaftBottom * u)
         lineTo((mx + hw(36f)) * u, 36f * u); lineTo((mx - hw(36f)) * u, 36f * u); close()
     }
     drawPath(shaft, pal.plaster)
     drawPath(
         Path().apply {
-            moveTo(mx * u, 64.5f * u); lineTo((mx + hw(64f)) * u, 64.5f * u)
+            moveTo(mx * u, shaftBottom * u); lineTo((mx + hw(shaftBottom)) * u, shaftBottom * u)
             lineTo((mx + hw(36f)) * u, 36f * u); lineTo(mx * u, 36f * u); close()
         },
         pal.plasterShade
     )
+    // Tile band marking the shaft/plinth joint, then the bands up the shaft.
+    box(pal.tile, mx - hw(67f), 66.5f, mx + hw(67f), 68f, u, 0.3f)
     listOf(58f, 49f, 40f).forEach { y -> box(pal.tile, mx - hw(y), y, mx + hw(y), y + 2.5f, u, 0.3f) }
     box(pal.clay, 74f, 33.8f, 86f, 36.4f, u, 0.8f)
     listOf(75.4f, 79.2f, 83f).forEach { box(pal.mudShade, it, 36.4f, it + 1.6f, 38.2f, u, 0.4f) }

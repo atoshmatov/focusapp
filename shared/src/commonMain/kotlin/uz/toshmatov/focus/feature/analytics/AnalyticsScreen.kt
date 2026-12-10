@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
+import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.icon.FocusIcons
@@ -40,6 +43,7 @@ import uz.toshmatov.focus.feature.analytics.mvi.AnalyticsUiState
 
 @Composable
 fun AnalyticsRoute(
+    onOpenMahalla: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: AnalyticsViewModel = koinViewModel()
@@ -47,6 +51,7 @@ fun AnalyticsRoute(
     AnalyticsScreen(
         state = state,
         onIntent = viewModel::onIntent,
+        onOpenMahalla = onOpenMahalla,
         modifier = modifier
     )
 }
@@ -55,6 +60,7 @@ fun AnalyticsRoute(
 fun AnalyticsScreen(
     state: AnalyticsUiState,
     onIntent: (AnalyticsIntent) -> Unit = {},
+    onOpenMahalla: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val stats = state.stats
@@ -121,6 +127,36 @@ fun AnalyticsScreen(
                     valueColor = scheme.primary,
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Entry to the mahalla (building history)
+            FocusCard(contentPadding = 14.dp, onClick = onOpenMahalla) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.mahallaTitle,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.onSurface
+                            )
+                        )
+                        Text(
+                            text = strings.mahallaEntrySubtitle,
+                            style = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant)
+                        )
+                    }
+                    Icon(
+                        imageVector = FocusIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))

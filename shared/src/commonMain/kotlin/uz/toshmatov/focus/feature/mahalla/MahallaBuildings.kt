@@ -1,0 +1,56 @@
+package uz.toshmatov.focus.feature.mahalla
+
+import uz.toshmatov.focus.core.mvi.UiEffect
+import uz.toshmatov.focus.core.mvi.UiIntent
+import uz.toshmatov.focus.core.mvi.UiState
+import uz.toshmatov.focus.domain.model.BuildingType
+import uz.toshmatov.focus.domain.model.FocusSession
+import uz.toshmatov.focus.domain.model.SessionPhase
+import uz.toshmatov.focus.domain.model.SessionStatus
+
+/** One card of the mahalla grid, derived from a finished focus session (nothing is stored). */
+data class MahallaBuildingItem(
+    val sessionId: String,
+    val type: BuildingType,
+    /** 1f for a completed session; 0..<1 for one ended early (unfinished construction). */
+    val progress: Float,
+    val focusMinutes: Int,
+    val startedAtUtc: Long
+) {
+    val isComplete: Boolean get() = progress >= 1f
+}
+
+/** Finished focus sessions -> buildings, newest first. Breaks and unfinished/discarded sessions are skipped. */
+fun buildMahalla(sessions: List<FocusSession>): List<MahallaBuildingItem> =
+    sessions
+        .filter {
+            it.phase == SessionPhase.FOCUS &&
+                (it.status == SessionStatus.COMPLETED || it.status == SessionStatus.ENDED_EARLY)
+        }
+        .sortedByDescending { it.startedAtUtc }
+        .map { s ->
+            val plannedMin = (s.plannedDurationMs / 60_000L).toInt()
+            val done = s.status == SessionStatus.COMPLETED
+            val progress = if (done || s.plannedDurationMs <= 0) 1f else
+                (s.calculateElapsedMs(s.endedAtUtc ?: s.startedAtUtc).toFloat() / s.plannedDurationMs)
+                    .coerceIn(0f, 0.99f)
+            MahallaBuildingItem(
+                sessionId = s.id,
+                type = BuildingType.forMinutes(plannedMin),
+                progress = progress,
+                focusMinutes = if (done) plannedMin else (progress * plannedMin).toInt(),
+                startedAtUtc = s.startedAtUtc
+            )
+        }
+
+data class MahallaUiState(
+    val buildings: List<MahallaBuildingItem> = emptyList()
+) : UiState {
+    private val completed get() = buildings.filter { it.isComplete }
+    val completedCount: Int get() = completed.size
+    val totalFocusMinutes: Int get() = buildings.sumOf { it.focusMinutes }
+    fun countOf(type: BuildingType): Int = completed.count { it.type == type }
+}
+
+sealed interface MahallaIntent : UiIntent
+sealed interface MahallaEffect : UiEffect
