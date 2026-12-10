@@ -76,7 +76,7 @@ internal const val BUILD_TOP = 13f    // chimney cap
 internal const val BUILD_BOTTOM = 83f // under the platform
 private const val BUILD_MS = 1400
 
-internal class MahallaPalette(
+internal data class MahallaPalette(
     val plaster: Color,
     val plasterShade: Color,
     val wood: Color,
@@ -203,7 +203,9 @@ internal fun BuildingScene(
     bricklayer: Boolean = true,
     blueprint: DrawScope.(u: Float) -> Unit,
     drawBuilt: DrawScope.(BuildFrame) -> Unit,
-    drawAmbient: (DrawScope.(BuildFrame, lift: Float) -> Unit)? = null
+    drawAmbient: (DrawScope.(BuildFrame, lift: Float) -> Unit)? = null,
+    /** Per-building decor ([drawDecor]) drawn right after [drawBuilt], inside the same build clip. */
+    decor: (DrawScope.(BuildFrame) -> Unit)? = null
 ) {
     val target = progress.coerceIn(0f, 1f)
     val complete = target >= 0.999f
@@ -296,7 +298,15 @@ internal fun BuildingScene(
         val clipTop = (BUILD_BOTTOM - (BUILD_BOTTOM - buildTop) * p) * u
         translate(top = -lift) {
             scale(scaleX = 2f - squash, scaleY = squash, pivot = Offset(50f * u, BUILD_BOTTOM * u)) {
-                if (bricklayer) clipRect(top = clipTop) { drawBuilt(frame) } else drawBuilt(frame)
+                if (bricklayer) {
+                    clipRect(top = clipTop) {
+                        drawBuilt(frame)
+                        decor?.invoke(this, frame)
+                    }
+                } else {
+                    drawBuilt(frame)
+                    decor?.invoke(this, frame)
+                }
             }
         }
 
@@ -329,14 +339,17 @@ fun TeaHouse(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     animateEntrance: Boolean = true,
-    reduceMotion: Boolean = false
+    reduceMotion: Boolean = false,
+    look: BuildingLook = BuildingLook.Default
 ) {
-    val pal = mahallaPalette()
+    val base = mahallaPalette()
+    val pal = remember(base, look) { base.with(look) }
     BuildingScene(
         progress, modifier, contentDescription, animateEntrance, reduceMotion,
         label = "teahouse", pal = pal,
-        blueprint = { u -> drawTeaHouse(pal.solid(pal.scaffold), u, glow = 0f) },
-        drawBuilt = { f -> drawTeaHouse(pal, f.u, glow = f.light * (0.82f + 0.18f * f.flick)) },
+        blueprint = { u -> drawTeaHouse(pal.solid(pal.scaffold), u, glow = 0f, look) },
+        drawBuilt = { f -> drawTeaHouse(pal, f.u, glow = f.light * (0.82f + 0.18f * f.flick), look) },
+        decor = { f -> drawDecor(pal, look, TeaHouseSpots, f.u, f.light) },
         drawAmbient = { f, lift ->
             val u = f.u
             drawWisps(pal.smoke, Offset(66.5f * u, (13f * u) - lift), u, f.phase, count = 3, rise = 12f, maxR = 2.8f, alpha = f.light)
@@ -369,7 +382,13 @@ internal fun archPath(l: Float, t: Float, r: Float, b: Float, u: Float): Path {
     }
 }
 
-private fun DrawScope.drawTeaHouse(pal: MahallaPalette, u: Float, glow: Float) {
+private val TeaHouseSpots = DecorSpots(
+    groundY = 74f,
+    flowerXs = listOf(13.5f, 23f, 30.5f, 60f, 77.5f, 85f),
+    flagLeft = Offset(28.5f, 23.6f), flagRight = Offset(71.5f, 23.6f)
+)
+
+private fun DrawScope.drawTeaHouse(pal: MahallaPalette, u: Float, glow: Float, look: BuildingLook = BuildingLook.Default) {
     // Raised clay platform (supa).
     shadowBox(pal, 6f, 74f, 94f, 82f, u, 2f)
     box(pal.clay, 6f, 74f, 94f, 82f, u, 2f)
@@ -437,6 +456,13 @@ private fun DrawScope.drawTeaHouse(pal: MahallaPalette, u: Float, glow: Float) {
     box(pal.woodDark, 44f, 27.4f, 56f, 33.2f, u, 1f)
     listOf(47f, 50f, 53f).forEach { drawLine(pal.wood, Offset(it * u, 27.6f * u), Offset(it * u, 33f * u), 0.6f * u) }
     drawLine(pal.wood, Offset(44.2f * u, 30.3f * u), Offset(55.8f * u, 30.3f * u), 0.6f * u)
+    if (look.windows > 0) {
+        // Two small arched windows either side of the lattice.
+        listOf(32f, 63f).forEach { x ->
+            drawPath(archPath(x, 27.6f, x + 5f, 33.4f, u), pal.woodDark)
+            drawPath(archPath(x + 0.7f, 28.3f, x + 4.3f, 33f, u), lerp(pal.glassOff, pal.glow, glow))
+        }
+    }
     box(pal.roofTrim, 25f, 23.6f, 75f, 26.2f, u, 1.2f)
 
     // Chimney (mo'ri).
