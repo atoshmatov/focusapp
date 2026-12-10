@@ -13,31 +13,41 @@ import uz.toshmatov.focus.core.localization.toNewUzbekAlphabet
 data class MahallaStrings(
     val mapHint: String,
     val nextPlot: String,
-    val mapDescription: String
+    val mapDescription: String,
+    val zoomIn: String,
+    val zoomOut: String
 )
 
 private val UzbekMahallaStrings = MahallaStrings(
     mapHint = "Xaritani suring, binoni bosing",
     nextPlot = "Keyingi bino shu yerda quriladi",
-    mapDescription = "Mahalla xaritasi"
+    mapDescription = "Mahalla xaritasi",
+    zoomIn = "Xaritani kattalashtirish",
+    zoomOut = "Xaritani kichraytirish"
 )
 
 private val UzbekNewMahallaStrings = MahallaStrings(
     mapHint = UzbekMahallaStrings.mapHint.toNewUzbekAlphabet(),
     nextPlot = UzbekMahallaStrings.nextPlot.toNewUzbekAlphabet(),
-    mapDescription = UzbekMahallaStrings.mapDescription.toNewUzbekAlphabet()
+    mapDescription = UzbekMahallaStrings.mapDescription.toNewUzbekAlphabet(),
+    zoomIn = UzbekMahallaStrings.zoomIn.toNewUzbekAlphabet(),
+    zoomOut = UzbekMahallaStrings.zoomOut.toNewUzbekAlphabet()
 )
 
 private val RussianMahallaStrings = MahallaStrings(
     mapHint = "Двигайте карту, нажмите на здание",
     nextPlot = "Здесь появится следующее здание",
-    mapDescription = "Карта махалли"
+    mapDescription = "Карта махалли",
+    zoomIn = "Увеличить карту",
+    zoomOut = "Уменьшить карту"
 )
 
 private val EnglishMahallaStrings = MahallaStrings(
     mapHint = "Drag the map, tap a building",
     nextPlot = "Your next building rises here",
-    mapDescription = "Mahalla map"
+    mapDescription = "Mahalla map",
+    zoomIn = "Zoom in",
+    zoomOut = "Zoom out"
 )
 
 /** Picks the set matching the app strings currently provided (same language and alphabet). */

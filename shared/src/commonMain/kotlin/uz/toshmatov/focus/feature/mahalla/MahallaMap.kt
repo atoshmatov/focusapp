@@ -13,6 +13,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import uz.toshmatov.focus.core.design.components.softClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -159,9 +176,9 @@ internal fun MahallaMapView(
     ) {
         val viewW = maxWidth.value
         val viewH = maxHeight.value
-        // Canvas is at least the viewport; the map sits in its centre, the street grid fills the rest.
-        val canvasW = max(map.width, viewW)
-        val canvasH = max(map.height + 40f, viewH)
+        // Canvas is at least the viewport even fully zoomed out; the map sits in its centre, the street grid fills the rest.
+        val canvasW = max(map.width, viewW / MapZoom.MIN)
+        val canvasH = max(map.height + 40f, viewH / MapZoom.MIN)
         val ox = (canvasW - map.width) / 2f - map.minX
         // An empty mahalla sits higher, clear of the empty-state card at the bottom.
         val emptyLift = if (map.buildings.isEmpty()) min(viewH * 0.16f, (canvasH - map.height) / 2f) else 0f
@@ -170,6 +187,27 @@ internal fun MahallaMapView(
         val hScroll = rememberScrollState()
         val vScroll = rememberScrollState()
         val density = LocalDensity.current.density
+        var zoom by remember { mutableFloatStateOf(MapZoom.DEFAULT) }
+        // Scroll offset to apply once the zoomed content has been laid out (scroll ranges grow with the zoom).
+        var pendingScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+        val currentZoom by rememberUpdatedState(zoom)
+
+        /** Zooms to [target] keeping the content under the focal point ([fx], [fy] in viewport px) in place. */
+        fun zoomTo(target: Float, fx: Float, fy: Float) {
+            val old = currentZoom
+            val new = MapZoom.clamp(target)
+            if (new == old) return
+            val sx = MapZoom.scrollForZoom(hScroll.value.toFloat(), fx, old, new)
+            val sy = MapZoom.scrollForZoom(vScroll.value.toFloat(), fy, old, new)
+            zoom = new
+            pendingScroll = sx.roundToInt() to sy.roundToInt()
+        }
+        LaunchedEffect(pendingScroll) {
+            val target = pendingScroll ?: return@LaunchedEffect
+            withFrameNanos { } // the new content size is laid out by the next frame
+            hScroll.scrollTo(target.first)
+            vScroll.scrollTo(target.second)
+        }
         // Newest building (or the first block) in the middle of the viewport.
         val focus = map.buildings.maxByOrNull { it.item.startedAtUtc }
         val focusX = focus?.x ?: (map.blocks.first().left + BLOCK_W / 2f)
@@ -184,12 +222,28 @@ internal fun MahallaMapView(
         Box(
             Modifier
                 .fillMaxSize()
+                .pinchZoom { factor, focal ->
+                    zoomTo(currentZoom * factor, focal.x, focal.y)
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(onDoubleTap = { p ->
+                        zoomTo(MapZoom.doubleTap(currentZoom), p.x, p.y)
+                    })
+                }
                 .verticalScroll(vScroll)
                 .horizontalScroll(hScroll)
         ) {
+            // Layout size follows the zoom (so the scroll ranges do); the content itself is scaled from its top-left.
+            Box(Modifier.size((canvasW * zoom).dp, (canvasH * zoom).dp)) {
             Box(
                 Modifier
+                    .wrapContentSize(Alignment.TopStart, unbounded = true)
                     .size(canvasW.dp, canvasH.dp)
+                    .graphicsLayer {
+                        scaleX = zoom
+                        scaleY = zoom
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    }
                     .clickable(interactionSource = noRipple, indication = null) { onSelect(null) }
                     .semantics { contentDescription = strings.mahalla.mapDescription }
             ) {
@@ -236,10 +290,70 @@ internal fun MahallaMapView(
                     }
                 }
             }
+            }
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(10.dp)) { overlay() }
+        ZoomControls(
+            zoom = zoom,
+            onZoomIn = { zoomTo(MapZoom.step(currentZoom, true), viewW * density / 2f, viewH * density / 2f) },
+            onZoomOut = { zoomTo(MapZoom.step(currentZoom, false), viewW * density / 2f, viewH * density / 2f) },
+            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+        )
     }
 }
+
+/** Small +/- buttons in the corner of the map (for accessibility, emulators and one-handed use). */
+@Composable
+private fun ZoomControls(zoom: Float, onZoomIn: () -> Unit, onZoomOut: () -> Unit, modifier: Modifier = Modifier) {
+    val strings = LocalStrings.current
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(FocusIcons.Add, strings.mahalla.zoomIn, onZoomIn) to (zoom < MapZoom.MAX),
+            Triple(FocusIcons.Minus, strings.mahalla.zoomOut, onZoomOut) to (zoom > MapZoom.MIN)
+        ).forEach { (spec, enabled) ->
+            val (icon, label, click) = spec
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(scheme.surface.copy(alpha = 0.92f))
+                    .border(1.dp, scheme.outline.copy(alpha = 0.4f), CircleShape)
+                    .semantics {
+                        contentDescription = label
+                        role = Role.Button
+                    }
+                    .softClickable(onClick = click, shape = CircleShape, pressedScale = 0.92f, enabled = enabled),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon, contentDescription = null,
+                    tint = scheme.onSurface.copy(alpha = if (enabled) 1f else 0.35f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Two-finger pinch: reports the zoom factor and the centroid (px in this node) each time the fingers move.
+ * Single-finger events are left alone so scrolling and taps keep working; pinch events are consumed.
+ */
+private fun Modifier.pinchZoom(onZoom: (factor: Float, focal: Offset) -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.count { it.pressed } >= 2) {
+                    val factor = event.calculateZoom()
+                    if (factor != 1f) onZoom(factor, event.calculateCentroid(useCurrent = true))
+                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
 
 
 @Composable
