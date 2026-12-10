@@ -12,4 +12,5 @@ sealed interface AppBlockingIntent : UiIntent {
     data object CloseAppPicker : AppBlockingIntent
     data class UpdateSearchQuery(val query: String) : AppBlockingIntent
     data object RequestSystemPermission : AppBlockingIntent
+    data object OpenSystemPicker : AppBlockingIntent
 }
