@@ -65,15 +65,18 @@ import kotlin.math.sin
  * Mahalla prototype: one focus session = one building. The drawing lives in a 100 x 90 unit
  * box (u = width / 100) so every shape scales with the component. All animated values are
  * State objects read only inside the Canvas draw lambda: they invalidate draw, never recompose.
+ *
+ * TeaHouse lives here; the other buildings (MahallaBuildingSet.kt) share the same palette and
+ * the same build/hop/ambient engine ([BuildingScene]) and only supply their own drawing.
  */
 
-private const val VIEW_W = 100f
-private const val VIEW_H = 90f
-private const val BUILD_TOP = 13f    // chimney cap
-private const val BUILD_BOTTOM = 83f // under the platform
+internal const val VIEW_W = 100f
+internal const val VIEW_H = 90f
+internal const val BUILD_TOP = 13f    // chimney cap
+internal const val BUILD_BOTTOM = 83f // under the platform
 private const val BUILD_MS = 1400
 
-private class TeaHousePalette(
+internal class MahallaPalette(
     val plaster: Color,
     val plasterShade: Color,
     val wood: Color,
@@ -91,20 +94,40 @@ private class TeaHousePalette(
     val shadow: Color,
     val smoke: Color,
     val scaffold: Color,
-    val crane: Color
+    val crane: Color,
+    // Added for the other mahalla buildings.
+    val mud: Color,
+    val mudShade: Color,
+    val grass: Color,
+    val leaf: Color,
+    val leafDark: Color,
+    val fruit: Color,
+    val blossom: Color,
+    val water: Color,
+    val waterHi: Color,
+    val tentA: Color,
+    val tentB: Color,
+    val tentC: Color,
+    val tentD: Color,
+    val bread: Color,
+    val melon: Color,
+    val domeBlue: Color,
+    val domeShade: Color,
+    val tile: Color
 ) {
     /** Same palette in one flat color, used for the "blueprint" silhouette of the unbuilt part. */
-    fun solid(c: Color) = TeaHousePalette(
-        c, c, c, c, c, c, c, c, c, c, Color.Transparent, c, c, c, Color.Transparent, Color.Transparent, scaffold, crane
+    fun solid(c: Color) = MahallaPalette(
+        c, c, c, c, c, c, c, c, c, c, Color.Transparent, c, c, c, Color.Transparent, Color.Transparent, scaffold, crane,
+        c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c
     )
 }
 
 @Composable
-private fun teaHousePalette(): TeaHousePalette {
+internal fun mahallaPalette(): MahallaPalette {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
     return remember(dark, scheme.onSurfaceVariant) {
-        if (dark) TeaHousePalette(
+        if (dark) MahallaPalette(
             plaster = Color(0xFFE8DBC8), plasterShade = Color(0xFFC9B79F),
             wallEdge = Color(0xFF8F7A62), eaveShadow = Color(0xFF2A1A10).copy(alpha = 0.42f),
             wood = Color(0xFF9A6A48), woodDark = Color(0xFF4A2E1D),
@@ -113,8 +136,15 @@ private fun teaHousePalette(): TeaHousePalette {
             glassOff = Color(0xFF34413B), glow = Color(0xFFFFCB75),
             teapot = Color(0xFF4F8FA3),
             shadow = Color.Black.copy(alpha = 0.35f), smoke = IvoryText.copy(alpha = 0.7f),
-            scaffold = scheme.onSurfaceVariant.copy(alpha = 0.6f), crane = AmberDark
-        ) else TeaHousePalette(
+            scaffold = scheme.onSurfaceVariant.copy(alpha = 0.6f), crane = AmberDark,
+            mud = Color(0xFFC9A57C), mudShade = Color(0xFFA98562),
+            grass = Color(0xFF6E9450), leaf = Color(0xFF7FAA5E), leafDark = Color(0xFF5E8648),
+            fruit = Color(0xFFD9503F), blossom = Color(0xFFF2C4CE),
+            water = Color(0xFF4F9DB5), waterHi = Color(0xFFBFE6EE),
+            tentA = Color(0xFFD65A48), tentB = Color(0xFFE8B64C), tentC = Color(0xFF45A59C), tentD = Color(0xFF5A82C4),
+            bread = Color(0xFFDDA660), melon = Color(0xFF86B35F),
+            domeBlue = Color(0xFF4A9CCB), domeShade = Color(0xFF357FAB), tile = Color(0xFF3FB0A6)
+        ) else MahallaPalette(
             plaster = Color(0xFFF1DFC6), plasterShade = Color(0xFFDDC29E),
             wallEdge = Color(0xFFB98F63), eaveShadow = Color(0xFF5E3A24).copy(alpha = 0.22f),
             wood = Color(0xFF8A5A3B), woodDark = Color(0xFF5E3A24),
@@ -123,33 +153,60 @@ private fun teaHousePalette(): TeaHousePalette {
             glassOff = Color(0xFF52625B), glow = Color(0xFFFFC66B),
             teapot = SupportiveBlue,
             shadow = Color.Black.copy(alpha = 0.11f), smoke = Charcoal.copy(alpha = 0.5f),
-            scaffold = scheme.onSurfaceVariant.copy(alpha = 0.55f), crane = WarningAmber
+            scaffold = scheme.onSurfaceVariant.copy(alpha = 0.55f), crane = WarningAmber,
+            mud = Color(0xFFD7B68C), mudShade = Color(0xFFBE9568),
+            grass = Color(0xFF8DB36A), leaf = Color(0xFF6E9E4E), leafDark = Color(0xFF4F7C3A),
+            fruit = Color(0xFFC63B3B), blossom = Color(0xFFF4C7D0),
+            water = Color(0xFF63AFC6), waterHi = Color(0xFFE6F6FA),
+            tentA = Color(0xFFCB4B3A), tentB = Color(0xFFE3AE45), tentC = Color(0xFF3F9A93), tentD = Color(0xFF4B72B8),
+            bread = Color(0xFFD9A25B), melon = Color(0xFF7DAE5B),
+            domeBlue = Color(0xFF2F8AB8), domeShade = Color(0xFF1F6C96), tile = Color(0xFF2FA39A)
         )
     }
 }
 
+/** Per-frame values handed to the building drawers (one reused instance, no allocation per frame). */
+internal class BuildFrame {
+    var u = 1f
+    /** Eased build progress 0..1. */
+    var p = 0f
+    /** 0..1 fade-in of the "lived-in" state (lit windows etc). */
+    var light = 0f
+    /** 0..1 eased ping-pong; 0 while there is no ambient animation. */
+    var flick = 0f
+    /** -1..1 smooth ping-pong, exactly 0 while there is no ambient animation. */
+    var sway = 0f
+    /** 0..1 linear loop (3.6 s), 0 while there is no ambient animation. */
+    var phase = 0f
+}
+
 /**
- * Uzbek choyxona that rises from the ground as [progress] (0..1) grows.
- * Below 1 it shows scaffolding and a crane; at 1 they fade away, the house gives a small
- * spring hop, then the windows glow and smoke/steam drift up (light, endless).
+ * Shared build engine: eased build progress, blueprint of the unbuilt part, bottom-up reveal
+ * with scaffold + crane + brick course (or a custom reveal when [bricklayer] is false), the
+ * completion hop and an ambient loop that only exists once finished.
  *
- * @param animateEntrance build up from 0 on first composition; false renders the target
- *   state immediately (previews, live-updating callers).
- * @param reduceMotion accessibility switch: no build tween, no completion hop, no smoke/steam
- *   or window flicker; the house just shows its current state. The caller decides the value
- *   (there is no common-code API for the platform "reduce motion" setting yet).
+ * @param blueprint draws the whole building flat-colored (the "still to come" ghost).
+ * @param drawBuilt draws the finished building for the current [BuildFrame].
+ * @param drawAmbient extra particles above the building (smoke, petals, sparkles); gets the
+ *   frame and the current hop lift in px. Only called while the ambient loop runs.
  */
 @Composable
-fun TeaHouse(
+internal fun BuildingScene(
     progress: Float,
-    modifier: Modifier = Modifier,
-    contentDescription: String? = null,
-    animateEntrance: Boolean = true,
-    reduceMotion: Boolean = false
+    modifier: Modifier,
+    contentDescription: String?,
+    animateEntrance: Boolean,
+    reduceMotion: Boolean,
+    label: String,
+    pal: MahallaPalette,
+    buildTop: Float = BUILD_TOP,
+    bricklayer: Boolean = true,
+    blueprint: DrawScope.(u: Float) -> Unit,
+    drawBuilt: DrawScope.(BuildFrame) -> Unit,
+    drawAmbient: (DrawScope.(BuildFrame, lift: Float) -> Unit)? = null
 ) {
     val target = progress.coerceIn(0f, 1f)
     val complete = target >= 0.999f
-    val pal = teaHousePalette()
 
     val instant = !animateEntrance || reduceMotion
     val built = remember { Animatable(if (instant) target else 0f) }
@@ -184,7 +241,7 @@ fun TeaHouse(
     var smoke: State<Float>? = null
     var flicker: State<Float>? = null
     if (settled && !reduceMotion) {
-        val t = rememberInfiniteTransition(label = "teahouse")
+        val t = rememberInfiniteTransition(label = label)
         smoke = t.animateFloat(
             0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "smoke"
         )
@@ -203,6 +260,7 @@ fun TeaHouse(
     val semanticsMod = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
     } else Modifier
+    val frame = remember { BuildFrame() }
 
     Canvas(modifier.aspectRatio(VIEW_W / VIEW_H).then(semanticsMod)) {
         val u = size.width / VIEW_W
@@ -211,8 +269,15 @@ fun TeaHouse(
         val h = hop.value
         val lift = h.coerceAtLeast(0f) * 5f * u
         val squash = 1f + h.coerceAtMost(0f) * 0.18f
+        val flickValue = flicker?.value
+        frame.u = u
+        frame.p = p
+        frame.light = light
+        frame.flick = flickValue ?: 0f
+        frame.sway = if (flickValue != null) (flickValue - 0.5f) * 2f else 0f
+        frame.phase = smoke?.value ?: 0f
 
-        // Ground shadow stays put and shrinks a little while the house is in the air.
+        // Ground shadow stays put and shrinks a little while the building is in the air.
         val shadowScale = 1f - h.coerceAtLeast(0f) * 0.12f
         drawOval(
             pal.shadow,
@@ -220,54 +285,80 @@ fun TeaHouse(
             Size(90f * shadowScale * u, 5f * u)
         )
 
-        // 1. Blueprint silhouette of the whole house (what is still to come).
+        // 1. Blueprint silhouette of the whole building (what is still to come).
         drawIntoCanvas { c ->
             c.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = 0.16f })
-            drawTeaHouse(pal.solid(pal.scaffold), u, glow = 0f)
+            blueprint(u)
             c.restore()
         }
 
-        // 2. The built part, clipped from the bottom up.
-        val clipTop = (BUILD_BOTTOM - (BUILD_BOTTOM - BUILD_TOP) * p) * u
+        // 2. The built part (clipped from the bottom up, or revealed by the drawer itself).
+        val clipTop = (BUILD_BOTTOM - (BUILD_BOTTOM - buildTop) * p) * u
         translate(top = -lift) {
             scale(scaleX = 2f - squash, scaleY = squash, pivot = Offset(50f * u, BUILD_BOTTOM * u)) {
-                clipRect(top = clipTop) {
-                    val flick = flicker?.value ?: 0f
-                    drawTeaHouse(pal, u, glow = light * (0.82f + 0.18f * flick))
-                }
+                if (bricklayer) clipRect(top = clipTop) { drawBuilt(frame) } else drawBuilt(frame)
             }
         }
 
-        // 3. Scaffolding + crane, fading out when the house is done.
+        // 3. Scaffolding + crane, fading out when the building is done.
         val sa = scaffoldAlpha.value
-        if (sa > 0.01f) {
+        if (bricklayer && sa > 0.01f) {
             drawScaffold(pal, u, workY = clipTop / u, alpha = sa)
-            if (p > 0.01f && p < 0.999f) drawFreshCourse(pal, u, edgeY = clipTop / u, alpha = sa)
+            if (p > 0.01f && p < 0.999f) drawFreshCourse(pal, u, edgeY = clipTop / u, top = buildTop, alpha = sa)
         }
 
-        // 4. Smoke from the chimney and steam from the teapot.
-        val s = smoke?.value
-        if (s != null && light > 0f) {
-            drawWisps(pal.smoke, Offset(66.5f * u, (13f * u) - lift), u, s, count = 3, rise = 12f, maxR = 2.8f, alpha = light)
-            drawWisps(pal.smoke, Offset(57.4f * u, (66.6f * u) - lift), u, (s * 1.6f) % 1f, count = 2, rise = 6f, maxR = 1.3f, alpha = light * 0.8f)
-        }
+        // 4. Smoke, petals, sparkles.
+        if (drawAmbient != null && smoke != null && light > 0f) drawAmbient(frame, lift)
     }
+}
+
+/**
+ * Uzbek choyxona that rises from the ground as [progress] (0..1) grows.
+ * Below 1 it shows scaffolding and a crane; at 1 they fade away, the house gives a small
+ * spring hop, then the windows glow and smoke/steam drift up (light, endless).
+ *
+ * @param animateEntrance build up from 0 on first composition; false renders the target
+ *   state immediately (previews, live-updating callers).
+ * @param reduceMotion accessibility switch: no build tween, no completion hop, no smoke/steam
+ *   or window flicker; the house just shows its current state. The caller decides the value
+ *   (there is no common-code API for the platform "reduce motion" setting yet).
+ */
+@Composable
+fun TeaHouse(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    animateEntrance: Boolean = true,
+    reduceMotion: Boolean = false
+) {
+    val pal = mahallaPalette()
+    BuildingScene(
+        progress, modifier, contentDescription, animateEntrance, reduceMotion,
+        label = "teahouse", pal = pal,
+        blueprint = { u -> drawTeaHouse(pal.solid(pal.scaffold), u, glow = 0f) },
+        drawBuilt = { f -> drawTeaHouse(pal, f.u, glow = f.light * (0.82f + 0.18f * f.flick)) },
+        drawAmbient = { f, lift ->
+            val u = f.u
+            drawWisps(pal.smoke, Offset(66.5f * u, (13f * u) - lift), u, f.phase, count = 3, rise = 12f, maxR = 2.8f, alpha = f.light)
+            drawWisps(pal.smoke, Offset(57.4f * u, (66.6f * u) - lift), u, (f.phase * 1.6f) % 1f, count = 2, rise = 6f, maxR = 1.3f, alpha = f.light * 0.8f)
+        }
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
 // Drawing
 // ---------------------------------------------------------------------------------------------
 
-private fun DrawScope.box(color: Color, l: Float, t: Float, r: Float, b: Float, u: Float, radius: Float = 1.5f) {
+internal fun DrawScope.box(color: Color, l: Float, t: Float, r: Float, b: Float, u: Float, radius: Float = 1.5f) {
     drawRoundRect(color, Offset(l * u, t * u), Size((r - l) * u, (b - t) * u), CornerRadius(radius * u))
 }
 
 /** Uniform soft shadow: the same rounded box, nudged down. */
-private fun DrawScope.shadowBox(pal: TeaHousePalette, l: Float, t: Float, r: Float, b: Float, u: Float, radius: Float = 1.5f) {
+internal fun DrawScope.shadowBox(pal: MahallaPalette, l: Float, t: Float, r: Float, b: Float, u: Float, radius: Float = 1.5f) {
     if (pal.shadow.alpha > 0f) box(pal.shadow, l, t + 1.3f, r, b + 1.3f, u, radius)
 }
 
-private fun archPath(l: Float, t: Float, r: Float, b: Float, u: Float): Path {
+internal fun archPath(l: Float, t: Float, r: Float, b: Float, u: Float): Path {
     val rad = (r - l) / 2f
     return Path().apply {
         moveTo(l * u, b * u)
@@ -278,7 +369,7 @@ private fun archPath(l: Float, t: Float, r: Float, b: Float, u: Float): Path {
     }
 }
 
-private fun DrawScope.drawTeaHouse(pal: TeaHousePalette, u: Float, glow: Float) {
+private fun DrawScope.drawTeaHouse(pal: MahallaPalette, u: Float, glow: Float) {
     // Raised clay platform (supa).
     shadowBox(pal, 6f, 74f, 94f, 82f, u, 2f)
     box(pal.clay, 6f, 74f, 94f, 82f, u, 2f)
@@ -395,9 +486,9 @@ private fun DrawScope.drawTeaHouse(pal: TeaHousePalette, u: Float, glow: Float) 
  * bricks of the current row are down follows the fractional course, so slow progress (a long
  * focus session) visibly adds a brick every few seconds.
  */
-private fun DrawScope.drawFreshCourse(pal: TeaHousePalette, u: Float, edgeY: Float, alpha: Float) {
+private fun DrawScope.drawFreshCourse(pal: MahallaPalette, u: Float, edgeY: Float, top: Float, alpha: Float) {
     val rowH = 2.2f
-    val total = BUILD_BOTTOM - BUILD_TOP
+    val total = BUILD_BOTTOM - top
     val course = (BUILD_BOTTOM - edgeY) / rowH
     val frac = course - course.toInt()
     val brickW = 3.8f
@@ -405,7 +496,7 @@ private fun DrawScope.drawFreshCourse(pal: TeaHousePalette, u: Float, edgeY: Flo
     val left = 8f
     val count = ((92f - left) / (brickW + gap)).toInt()
     val laid = (frac * count).toInt() + 1
-    if (edgeY - rowH < BUILD_TOP - 1f || edgeY > BUILD_BOTTOM || total <= 0f) return
+    if (edgeY - rowH < top - 1f || edgeY > BUILD_BOTTOM || total <= 0f) return
     val brick = lerp(pal.roof, Color.White, 0.18f).copy(alpha = 0.95f * alpha)
     val offset = if (course.toInt() % 2 == 0) 0f else brickW / 2f
     for (i in 0 until laid.coerceAtMost(count)) {
@@ -414,7 +505,7 @@ private fun DrawScope.drawFreshCourse(pal: TeaHousePalette, u: Float, edgeY: Flo
     }
 }
 
-private fun DrawScope.drawScaffold(pal: TeaHousePalette, u: Float, workY: Float, alpha: Float) {
+private fun DrawScope.drawScaffold(pal: MahallaPalette, u: Float, workY: Float, alpha: Float) {
     val c = pal.scaffold.copy(alpha = pal.scaffold.alpha * alpha)
     val thin = 0.55f * u
     val top = (workY - 3f).coerceAtLeast(14f)
@@ -446,7 +537,7 @@ private fun DrawScope.drawScaffold(pal: TeaHousePalette, u: Float, workY: Float,
     box(k, 56.6f, hookY, 59.4f, hookY + 2.2f, u, 0.6f)
 }
 
-private fun DrawScope.drawWisps(
+internal fun DrawScope.drawWisps(
     color: Color, origin: Offset, u: Float, phase: Float,
     count: Int, rise: Float, maxR: Float, alpha: Float
 ) {

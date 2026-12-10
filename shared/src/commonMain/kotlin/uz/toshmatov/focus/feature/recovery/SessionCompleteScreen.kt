@@ -31,11 +31,13 @@ import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.FocusCard
-import uz.toshmatov.focus.core.design.components.TeaHouse
+import uz.toshmatov.focus.core.design.components.MahallaBuilding
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.icon.icon
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.buildingDescription
+import uz.toshmatov.focus.domain.model.BuildingType
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusSession
 import uz.toshmatov.focus.domain.model.SessionStatus
@@ -64,6 +66,7 @@ fun SessionCompleteScreen(
         else (focusedMs!!.toFloat() / it.plannedDurationMs).coerceIn(0f, 0.98f)
     } ?: 1f
     val endedEarly = session?.status == SessionStatus.ENDED_EARLY
+    val buildingType = BuildingType.forMinutes(((session?.plannedDurationMs ?: 25 * 60_000L) / 60_000L).toInt())
 
     Column(
         modifier = Modifier
@@ -85,9 +88,10 @@ fun SessionCompleteScreen(
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                TeaHouse(
+                MahallaBuilding(
+                    type = buildingType,
                     progress = buildProgress,
-                    contentDescription = strings.teaHouseDesc
+                    contentDescription = strings.buildingDescription(buildingType)
                 )
             }
 

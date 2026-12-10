@@ -37,10 +37,12 @@ import uz.toshmatov.focus.core.design.components.CalmTextButton
 import uz.toshmatov.focus.core.design.components.FocusBackButton
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusDialog
-import uz.toshmatov.focus.core.design.components.TeaHouse
+import uz.toshmatov.focus.core.design.components.MahallaBuilding
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.theme.WarningAmber
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.buildingDescription
+import uz.toshmatov.focus.domain.model.BuildingType
 import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.domain.model.TimingConfidence
 import uz.toshmatov.focus.feature.focus.mvi.ActiveTimerEffect
@@ -189,9 +191,12 @@ fun ActiveTimerScreen(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
-                TeaHouse(
+                MahallaBuilding(
+                    type = BuildingType.forMinutes((session.plannedDurationMs / 60_000L).toInt()),
                     progress = progress,
-                    contentDescription = strings.teaHouseDesc
+                    contentDescription = strings.buildingDescription(
+                        BuildingType.forMinutes((session.plannedDurationMs / 60_000L).toInt())
+                    )
                 )
             }
 

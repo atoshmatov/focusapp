@@ -1,6 +1,7 @@
 package uz.toshmatov.focus.core.localization
 
 import androidx.compose.runtime.compositionLocalOf
+import uz.toshmatov.focus.domain.model.BuildingType
 
 data class FocusStrings(
     // Bottom Navigation
@@ -216,6 +217,16 @@ data class FocusStrings(
     val growthRestBody: String,
     val growthDesc: String,
     val teaHouseDesc: String,
+    // Mahalla buildings (one per focus-length tier)
+    val buildingHouse: String,
+    val buildingTeaHouse: String,
+    val buildingBazaar: String,
+    val buildingGarden: String,
+    val buildingDome: String,
+    val buildingHouseDesc: String,
+    val buildingBazaarDesc: String,
+    val buildingGardenDesc: String,
+    val buildingDomeDesc: String,
     val teaHousePausedTitle: String,
     val teaHousePausedBody: String,
     /** Contains the {n} placeholder (minutes left). */
@@ -429,6 +440,15 @@ val UzbekStrings = FocusStrings(
     growthRestBody = "Hech narsa yo'qolmadi. Tayyor bo'lganingizda davom etamiz.",
     growthDesc = "O'sib borayotgan ko'chat",
     teaHouseDesc = "Choyxona: fokus vaqtingiz bilan qurilayotgan bino",
+    buildingHouse = "Hovli uy",
+    buildingTeaHouse = "Choyxona",
+    buildingBazaar = "Bozor rastasi",
+    buildingGarden = "Bog'",
+    buildingDome = "Gumbaz va minora",
+    buildingHouseDesc = "Hovli uy: fokus vaqtingiz bilan qurilayotgan bino",
+    buildingBazaarDesc = "Bozor rastasi: fokus vaqtingiz bilan qurilayotgan bino",
+    buildingGardenDesc = "Bog': fokus vaqtingiz bilan o'sayotgan daraxt",
+    buildingDomeDesc = "Gumbaz va minora: fokus vaqtingiz bilan qurilayotgan bino",
     teaHousePausedTitle = "Choyxona kutib turibdi",
     teaHousePausedBody = "Qurilish to'xtab turibdi, keyin davom ettiramiz.",
     teaReadyInMinutes = "Yana ~{n} daqiqada tayyor",
@@ -641,6 +661,15 @@ val RussianStrings = FocusStrings(
     growthRestBody = "Ничего не потеряно. Продолжим, когда будете готовы.",
     growthDesc = "Растущий росток",
     teaHouseDesc = "Чайхана, которая строится вашим фокусом",
+    buildingHouse = "Дом с двором",
+    buildingTeaHouse = "Чайхана",
+    buildingBazaar = "Базарный ряд",
+    buildingGarden = "Сад",
+    buildingDome = "Купол и минарет",
+    buildingHouseDesc = "Дом с двором, который строится вашим фокусом",
+    buildingBazaarDesc = "Базарный ряд, который строится вашим фокусом",
+    buildingGardenDesc = "Сад, в котором растёт дерево вашего фокуса",
+    buildingDomeDesc = "Купол и минарет, которые строятся вашим фокусом",
     teaHousePausedTitle = "Чайхана подождёт",
     teaHousePausedBody = "Стройка на паузе, продолжим позже.",
     teaReadyInMinutes = "Будет готово через ~{n} мин",
@@ -853,6 +882,15 @@ val EnglishStrings = FocusStrings(
     growthRestBody = "Nothing is lost. We continue when you are ready.",
     growthDesc = "Growing sprout",
     teaHouseDesc = "A teahouse built by your focus time",
+    buildingHouse = "Courtyard house",
+    buildingTeaHouse = "Teahouse",
+    buildingBazaar = "Market row",
+    buildingGarden = "Garden",
+    buildingDome = "Dome and minaret",
+    buildingHouseDesc = "A courtyard house built by your focus time",
+    buildingBazaarDesc = "A market row built by your focus time",
+    buildingGardenDesc = "A garden tree grown by your focus time",
+    buildingDomeDesc = "A dome and minaret built by your focus time",
     teaHousePausedTitle = "The teahouse will wait",
     teaHousePausedBody = "Construction is paused, we'll pick it up later.",
     teaReadyInMinutes = "Ready in ~{n} min",
@@ -876,3 +914,19 @@ fun getStrings(language: AppLanguage): FocusStrings = when (language) {
 }
 
 val LocalStrings = compositionLocalOf { UzbekStrings }
+
+fun FocusStrings.buildingName(type: BuildingType): String = when (type) {
+    BuildingType.HOUSE -> buildingHouse
+    BuildingType.TEA_HOUSE -> buildingTeaHouse
+    BuildingType.BAZAAR -> buildingBazaar
+    BuildingType.GARDEN -> buildingGarden
+    BuildingType.DOME -> buildingDome
+}
+
+fun FocusStrings.buildingDescription(type: BuildingType): String = when (type) {
+    BuildingType.HOUSE -> buildingHouseDesc
+    BuildingType.TEA_HOUSE -> teaHouseDesc
+    BuildingType.BAZAAR -> buildingBazaarDesc
+    BuildingType.GARDEN -> buildingGardenDesc
+    BuildingType.DOME -> buildingDomeDesc
+}

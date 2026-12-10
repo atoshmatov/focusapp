@@ -32,11 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.FocusCard
-import uz.toshmatov.focus.core.design.components.TeaHouse
+import uz.toshmatov.focus.core.design.components.MahallaBuilding
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.icon.icon
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.domain.model.BuildingType
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusPreset
 
@@ -47,7 +48,9 @@ fun DailyGoalStreakCard(
     goalMinutes: Int,
     streakDays: Int,
     modifier: Modifier = Modifier,
-    reduceMotion: Boolean = false
+    reduceMotion: Boolean = false,
+    /** Planned session length; picks which mahalla building the card shows. */
+    plannedMinutes: Int = 25
 ) {
     val scheme = MaterialTheme.colorScheme
     val strings = LocalStrings.current
@@ -63,14 +66,15 @@ fun DailyGoalStreakCard(
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Tea house builds up with today's progress toward the daily goal (static, no entrance).
+            // The building (picked by the planned length) builds up with today's progress toward the daily goal (static, no entrance).
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
                     .background(scheme.primaryContainer)
                     .padding(horizontal = 6.dp, vertical = 4.dp)
             ) {
-                TeaHouse(
+                MahallaBuilding(
+                    type = BuildingType.forMinutes(plannedMinutes),
                     progress = progress,
                     modifier = Modifier.height(56.dp),
                     animateEntrance = false,

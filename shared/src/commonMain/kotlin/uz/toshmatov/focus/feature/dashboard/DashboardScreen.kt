@@ -125,7 +125,8 @@ fun DashboardScreen(
             DailyGoalStreakCard(
                 todayMinutes = state.todayFocusMinutes,
                 goalMinutes = state.dailyGoalMinutes,
-                streakDays = state.streakDays
+                streakDays = state.streakDays,
+                plannedMinutes = plannedMinutes
             )
 
             Spacer(modifier = Modifier.height(6.dp))
