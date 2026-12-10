@@ -84,10 +84,15 @@ fun AppBlockingScreen(
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Count only apps present in the available list, so it never exceeds the total.
+            val selectedInstalledCount = state.availableDeviceApps.count { app ->
+                config.selectedApps.any { it.packageName == app.packageName }
+            }
+
             // 1. Master Protection Switch Card
             MasterProtectionCard(
                 isEnabled = config.isEnabled,
-                blockedAppsCount = config.selectedApps.size,
+                blockedAppsCount = selectedInstalledCount,
                 onToggleProtection = { onIntent(AppBlockingIntent.ToggleProtection(it)) }
             )
 
@@ -126,7 +131,7 @@ fun AppBlockingScreen(
                         modifier = Modifier.padding(start = 4.dp)
                     )
                     Text(
-                        text = "${config.selectedApps.size} / ${state.availableDeviceApps.size} ${strings.blockedAppsCount}",
+                        text = "$selectedInstalledCount / ${state.availableDeviceApps.size} ${strings.blockedAppsCount}",
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = scheme.onSurfaceVariant,
                             fontSize = 12.sp
