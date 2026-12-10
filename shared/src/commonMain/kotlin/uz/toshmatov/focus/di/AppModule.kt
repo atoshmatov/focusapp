@@ -44,7 +44,14 @@ val appModule = module {
     single<AppBlockingManager> { createPlatformAppBlockingManager() }
     single<NotificationScheduler> { createPlatformNotificationScheduler() }
     single<ReminderReliability> { createPlatformReminderReliability() }
-    single { ReminderOnboarding(scheduler = get(), reliability = get(), storage = createPlatformKeyValueStorage()) }
+    single {
+        ReminderOnboarding(
+            scheduler = get(),
+            reliability = get(),
+            storage = createPlatformKeyValueStorage(),
+            onPermissionGranted = { get<ReminderCoordinator>().refresh() }
+        )
+    }
     single {
         ReminderCoordinator(
             taskRepository = get(),

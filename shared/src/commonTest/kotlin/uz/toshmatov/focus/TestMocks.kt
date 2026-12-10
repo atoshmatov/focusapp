@@ -56,6 +56,8 @@ class FakeNotificationScheduler : NotificationScheduler {
     }
 
     override suspend fun requestPermission(): Boolean = true
+    var permission = uz.toshmatov.focus.platform.NotificationPermissionStatus.GRANTED
+    override suspend fun permissionStatus() = permission
 
     val reminders = mutableMapOf<String, uz.toshmatov.focus.domain.reminder.ReminderSpec>()
     override fun scheduleReminder(spec: uz.toshmatov.focus.domain.reminder.ReminderSpec) { reminders[spec.key] = spec }

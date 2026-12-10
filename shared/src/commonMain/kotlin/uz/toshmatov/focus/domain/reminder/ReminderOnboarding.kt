@@ -14,13 +14,15 @@ import uz.toshmatov.focus.platform.ReminderReliability
 class ReminderOnboarding(
     private val scheduler: NotificationScheduler,
     private val reliability: ReminderReliability,
-    private val storage: PlatformKeyValueStorage
+    private val storage: PlatformKeyValueStorage,
+    /** Called when the permission was granted just now, so already-saved reminders get armed. */
+    private val onPermissionGranted: () -> Unit = {}
 ) {
     private val _hintVisible = MutableStateFlow(false)
     val hintVisible: StateFlow<Boolean> = _hintVisible.asStateFlow()
 
     suspend fun onReminderSet() {
-        runCatching { scheduler.requestPermission() }
+        if (runCatching { scheduler.requestPermission() }.getOrDefault(false)) onPermissionGranted()
         if (storage.getBoolean(KEY_HINT_SHOWN, false)) return
         if (reliability.isBatteryOptimized() || reliability.isExactAlarmMissing()) {
             storage.putBoolean(KEY_HINT_SHOWN, true)

@@ -47,6 +47,8 @@ import uz.toshmatov.focus.domain.model.UserPreferences
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.reminder.LaunchRequests
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
 import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
 import uz.toshmatov.focus.domain.usecase.TimerEngine
@@ -101,6 +103,8 @@ fun FocusMainApp(
     LaunchedEffect(Unit) {
         reminderCoordinator.start(this)
     }
+    // Notifications may have been switched on in system Settings meanwhile: re-arm on every return to foreground.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reminderCoordinator.refresh() }
 
     // A tapped task reminder asks for the dashboard (the focus start screen); the dashboard picks the task up.
     val pendingTaskId by LaunchRequests.pendingTaskId.collectAsState()
