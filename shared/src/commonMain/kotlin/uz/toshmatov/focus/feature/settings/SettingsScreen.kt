@@ -3,6 +3,12 @@ package uz.toshmatov.focus.feature.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -142,12 +148,18 @@ fun SettingsScreen(
                 onSelectLanguage = { onIntent(SettingsIntent.SelectLanguage(it)) }
             )
 
-            if (preferences.languageCode == AppLanguage.UZ.code) {
-                Spacer(modifier = Modifier.height(12.dp))
-                UzbekAlphabetSelector(
-                    newAlphabet = preferences.uzbekNewAlphabet,
-                    onSelect = { onIntent(SettingsIntent.SetUzbekNewAlphabet(it)) }
-                )
+            AnimatedVisibility(
+                visible = preferences.languageCode == AppLanguage.UZ.code,
+                enter = expandVertically(tween(280)) + fadeIn(tween(280)),
+                exit = shrinkVertically(tween(250)) + fadeOut(tween(200))
+            ) {
+                Column {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    UzbekAlphabetSelector(
+                        newAlphabet = preferences.uzbekNewAlphabet,
+                        onSelect = { onIntent(SettingsIntent.SetUzbekNewAlphabet(it)) }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
