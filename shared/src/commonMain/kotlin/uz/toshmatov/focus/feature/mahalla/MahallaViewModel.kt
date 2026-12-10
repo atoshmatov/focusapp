@@ -18,9 +18,11 @@ class MahallaViewModel(
                 sessionRepository.observeSessionHistory(),
                 habitRepository.observeCompletions()
             ) { history, completions ->
-                buildMahalla(history) to buildTrees(completions)
-            }.collect { (buildings, trees) ->
-                updateState { copy(buildings = buildings, trees = trees) }
+                val buildings = buildMahalla(history)
+                val trees = buildTrees(completions)
+                MahallaUiState(buildings, trees, layoutMahalla(buildings, trees))
+            }.collect { next ->
+                updateState { next }
             }
         }
     }

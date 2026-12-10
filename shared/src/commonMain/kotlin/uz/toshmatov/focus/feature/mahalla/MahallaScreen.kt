@@ -4,10 +4,7 @@ import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,26 +16,22 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.datetime.TimeZone
@@ -49,7 +42,6 @@ import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.components.MahallaBuilding
-import uz.toshmatov.focus.core.design.components.MahallaTree
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.buildingName
@@ -75,47 +67,52 @@ fun MahallaScreen(
     val scheme = MaterialTheme.colorScheme
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val isEmpty = state.buildings.isEmpty() && state.trees.isEmpty()
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = state.map.buildings.firstOrNull { it.item.sessionId == selectedId }
 
     Box(modifier = modifier.fillMaxSize().background(scheme.background)) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp,
-                top = topInset + 54.dp + 10.dp,
-                bottom = bottomInset + 24.dp
-            ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(top = topInset + 54.dp + 10.dp, bottom = bottomInset + 16.dp)
         ) {
-            if (state.buildings.isEmpty() && state.trees.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    FocusEmptyState(
-                        icon = FocusIcons.Leaf,
-                        title = strings.mahallaEmptyTitle,
-                        subtitle = strings.mahallaEmptyBody
-                    )
-                }
-            } else {
-                item(span = { GridItemSpan(maxLineSpan) }) { MahallaSummary(state) }
-                items(state.buildings, key = { it.sessionId }) { MahallaBuildingCard(it) }
-                if (state.trees.isNotEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) { MahallaGrove(state.trees) }
-                }
+            if (!isEmpty) {
+                Box(Modifier.padding(horizontal = 20.dp)) { MahallaSummary(state) }
+                Spacer(Modifier.height(12.dp))
             }
+            MahallaMapView(
+                map = state.map,
+                selectedId = selected?.item?.sessionId,
+                onSelect = { selectedId = it },
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+                overlay = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        MapOverlaySlot(visible = isEmpty) {
+                            FocusEmptyState(
+                                icon = FocusIcons.Leaf,
+                                title = strings.mahallaEmptyTitle,
+                                subtitle = strings.mahallaEmptyBody,
+                                verticalPadding = 16.dp
+                            )
+                        }
+                        MapOverlaySlot(visible = !isEmpty && selected == null) { MapHint(strings.mahalla.mapHint) }
+                        MapOverlaySlot(visible = selected != null) {
+                            // Keep the last card while it slides out.
+                            val shown = remember { mutableStateOf<PlacedBuilding?>(null) }
+                            if (selected != null) shown.value = selected
+                            shown.value?.let { MahallaBuildingDetail(it, onClose = { selectedId = null }) }
+                        }
+                    }
+                }
+            )
         }
 
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to scheme.background,
-                        0.80f to scheme.background.copy(alpha = 0.96f),
-                        1f to scheme.background.copy(alpha = 0.85f)
-                    )
-                )
+                .background(scheme.background)
                 .padding(top = topInset)
                 .padding(horizontal = 20.dp, vertical = 6.dp)
         ) {
@@ -184,38 +181,6 @@ private fun MahallaSummary(state: MahallaUiState) {
     }
 }
 
-/** Habit trees: small, below the buildings (one per habit done on a day). */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MahallaGrove(trees: List<MahallaTreeItem>) {
-    val strings = LocalStrings.current
-    val scheme = MaterialTheme.colorScheme
-    FocusCard(contentPadding = 12.dp) {
-        Text(
-            text = "${strings.mahallaTreesLabel}: ${trees.size}",
-            style = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant)
-        )
-        Spacer(Modifier.height(8.dp))
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(scheme.primaryContainer.copy(alpha = 0.6f))
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            trees.forEach { tree ->
-                MahallaTree(
-                    pomegranate = tree.isPomegranate,
-                    modifier = Modifier.width(34.dp),
-                    contentDescription = strings.mahallaTreeDescription
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun SummaryStat(label: String, value: String, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -233,61 +198,7 @@ private fun SummaryStat(label: String, value: String, modifier: Modifier = Modif
     }
 }
 
-@Composable
-private fun MahallaBuildingCard(item: MahallaBuildingItem) {
-    val strings = LocalStrings.current
-    val scheme = MaterialTheme.colorScheme
-    val name = strings.buildingName(item.type)
-    val date = remember(item.startedAtUtc) { formatDay(item.startedAtUtc) }
-    val detail = "$date  •  ${item.focusMinutes} ${strings.minutesShort}"
-
-    FocusCard(contentPadding = 10.dp) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(scheme.primaryContainer)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            // Static render (no entrance, no ambient loops): cheap with many cards, LazyGrid draws only visible ones.
-            MahallaBuilding(
-                type = item.type,
-                progress = item.progress,
-                modifier = Modifier.fillMaxWidth(),
-                contentDescription = name,
-                animateEntrance = false,
-                reduceMotion = true
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = name,
-            style = FocusTextStyles.BuildingName.copy(fontSize = 15.sp, color = scheme.onSurface),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = detail,
-            style = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (!item.isComplete) {
-            Text(
-                text = strings.mahallaPausedConstruction,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    fontSize = 11.sp
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-private fun formatDay(utcMs: Long): String {
+internal fun formatDay(utcMs: Long): String {
     val d = Instant.fromEpochMilliseconds(utcMs).toLocalDateTime(TimeZone.currentSystemDefault())
     return "${d.day.toString().padStart(2, '0')}.${(d.month.ordinal + 1).toString().padStart(2, '0')}"
 }

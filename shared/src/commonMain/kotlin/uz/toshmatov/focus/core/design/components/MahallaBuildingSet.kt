@@ -1,6 +1,7 @@
 package uz.toshmatov.focus.core.design.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import uz.toshmatov.focus.domain.model.BuildingType
 import kotlin.math.PI
@@ -37,14 +39,16 @@ fun MahallaBuilding(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     animateEntrance: Boolean = true,
-    reduceMotion: Boolean = false
+    reduceMotion: Boolean = false,
+    look: BuildingLook = BuildingLook.Default
 ) {
+    val m = if (look.mirrored) modifier.graphicsLayer { scaleX = -1f } else modifier
     when (type) {
-        BuildingType.HOUSE -> CourtyardHouse(progress, modifier, contentDescription, animateEntrance, reduceMotion)
-        BuildingType.TEA_HOUSE -> TeaHouse(progress, modifier, contentDescription, animateEntrance, reduceMotion)
-        BuildingType.BAZAAR -> BazaarRow(progress, modifier, contentDescription, animateEntrance, reduceMotion)
-        BuildingType.GARDEN -> PomegranateGarden(progress, modifier, contentDescription, animateEntrance, reduceMotion)
-        BuildingType.DOME -> DomeAndMinaret(progress, modifier, contentDescription, animateEntrance, reduceMotion)
+        BuildingType.HOUSE -> CourtyardHouse(progress, m, contentDescription, animateEntrance, reduceMotion, look)
+        BuildingType.TEA_HOUSE -> TeaHouse(progress, m, contentDescription, animateEntrance, reduceMotion, look)
+        BuildingType.BAZAAR -> BazaarRow(progress, m, contentDescription, animateEntrance, reduceMotion, look)
+        BuildingType.GARDEN -> PomegranateGarden(progress, m, contentDescription, animateEntrance, reduceMotion, look)
+        BuildingType.DOME -> DomeAndMinaret(progress, m, contentDescription, animateEntrance, reduceMotion, look)
     }
 }
 
@@ -109,14 +113,17 @@ internal fun CourtyardHouse(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     animateEntrance: Boolean = true,
-    reduceMotion: Boolean = false
+    reduceMotion: Boolean = false,
+    look: BuildingLook = BuildingLook.Default
 ) {
-    val pal = mahallaPalette()
+    val base = mahallaPalette()
+    val pal = remember(base, look) { base.with(look) }
     BuildingScene(
         progress, modifier, contentDescription, animateEntrance, reduceMotion,
         label = "house", pal = pal, buildTop = HOUSE_TOP,
-        blueprint = { u -> drawHouse(pal.solid(pal.scaffold), u, glow = 0f) },
-        drawBuilt = { f -> drawHouse(pal, f.u, glow = f.light * (0.82f + 0.18f * f.flick)) },
+        blueprint = { u -> drawHouse(pal.solid(pal.scaffold), u, glow = 0f, look) },
+        drawBuilt = { f -> drawHouse(pal, f.u, glow = f.light * (0.82f + 0.18f * f.flick), look) },
+        decor = { f -> drawDecor(pal, look, HouseSpots, f.u, f.light) },
         drawAmbient = { f, lift ->
             // Smoke from the tandir chimney on the roof.
             drawWisps(pal.smoke, Offset(81.5f * f.u, 31f * f.u - lift), f.u, f.phase, count = 3, rise = 13f, maxR = 2.9f, alpha = f.light)
@@ -124,7 +131,13 @@ internal fun CourtyardHouse(
     )
 }
 
-private fun DrawScope.drawHouse(pal: MahallaPalette, u: Float, glow: Float) {
+private val HouseSpots = DecorSpots(
+    groundY = 77f,
+    flowerXs = listOf(7f, 29f, 36.5f, 47.5f, 64f, 88f),
+    flagLeft = Offset(33f, 42f), flagRight = Offset(93f, 42f)
+)
+
+private fun DrawScope.drawHouse(pal: MahallaPalette, u: Float, glow: Float, look: BuildingLook) {
     // Packed-earth yard.
     shadowBox(pal, 4f, 77f, 96f, 82f, u, 2f)
     box(pal.clay, 4f, 77f, 96f, 82f, u, 2f)
@@ -185,11 +198,22 @@ private fun DrawScope.drawHouse(pal: MahallaPalette, u: Float, glow: Float) {
     drawLine(lerp(pal.woodDark, pal.glow, glow), Offset(55.5f * u, 60f * u), Offset(55.5f * u, 77.5f * u), 0.8f * u)
     listOf(53.8f, 57.2f).forEach { drawCircle(pal.gold, 0.5f * u, Offset(it * u, 69f * u)) }
 
-    // Strings of dried red peppers on the right wall.
-    drawLine(pal.woodDark, Offset(82f * u, 52f * u), Offset(82f * u, 67f * u), 0.35f * u)
-    listOf(55.5f to 0.7f, 59f to -0.7f, 62.5f to 0.7f, 66f to -0.5f).forEach { (y, dxx) ->
-        drawCircle(pal.fruit, 1.3f * u, Offset((82f + dxx) * u, y * u))
-        drawCircle(Color.White.copy(alpha = 0.35f), 0.4f * u, Offset((81.6f + dxx) * u, (y - 0.5f) * u))
+    if (look.windows == 0) {
+        // Strings of dried red peppers on the right wall.
+        drawLine(pal.woodDark, Offset(82f * u, 52f * u), Offset(82f * u, 67f * u), 0.35f * u)
+        listOf(55.5f to 0.7f, 59f to -0.7f, 62.5f to 0.7f, 66f to -0.5f).forEach { (y, dxx) ->
+            drawCircle(pal.fruit, 1.3f * u, Offset((82f + dxx) * u, y * u))
+            drawCircle(Color.White.copy(alpha = 0.35f), 0.4f * u, Offset((81.6f + dxx) * u, (y - 0.5f) * u))
+        }
+    } else {
+        // One or two square windows with wooden shutters instead.
+        val xs = if (look.windows == 1) listOf(79.5f) else listOf(76f, 84.5f)
+        xs.forEach { x ->
+            box(pal.woodDark, x, 56f, x + 6f, 63.5f, u, 0.6f)
+            box(lerp(pal.glassOff, pal.glow, glow), x + 0.8f, 56.8f, x + 5.2f, 62.7f, u, 0.4f)
+            drawLine(pal.woodDark, Offset((x + 3f) * u, 56.8f * u), Offset((x + 3f) * u, 62.7f * u), 0.45f * u)
+            box(pal.wood, x - 0.6f, 63.2f, x + 6.6f, 64.4f, u, 0.4f)
+        }
     }
 
     // Courtyard wall + gate on the left, a green branch looking over it.
@@ -221,19 +245,28 @@ internal fun BazaarRow(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     animateEntrance: Boolean = true,
-    reduceMotion: Boolean = false
+    reduceMotion: Boolean = false,
+    look: BuildingLook = BuildingLook.Default
 ) {
-    val pal = mahallaPalette()
+    val base = mahallaPalette()
+    val pal = remember(base, look) { base.with(look) }
     BuildingScene(
         progress, modifier, contentDescription, animateEntrance, reduceMotion,
         label = "bazaar", pal = pal, buildTop = BAZAAR_TOP,
-        blueprint = { u -> drawBazaar(pal.solid(pal.scaffold), u, glow = 0f, sway = 0f) },
+        blueprint = { u -> drawBazaar(pal.solid(pal.scaffold), u, glow = 0f, sway = 0f, goodsShift = look.windows) },
         // The awnings and bunting sway a little, the lamps glow; both only once finished.
-        drawBuilt = { f -> drawBazaar(pal, f.u, glow = f.light * (0.82f + 0.18f * f.flick), sway = f.sway * f.light) }
+        drawBuilt = { f -> drawBazaar(pal, f.u, glow = f.light * (0.82f + 0.18f * f.flick), sway = f.sway * f.light, goodsShift = look.windows) },
+        decor = { f -> drawDecor(pal, look, BazaarSpots, f.u, f.light) }
     )
 }
 
-private fun DrawScope.drawBazaar(pal: MahallaPalette, u: Float, glow: Float, sway: Float) {
+private val BazaarSpots = DecorSpots(
+    groundY = 76.5f,
+    flowerXs = listOf(9f, 22f, 32f, 45f, 55f, 91f),
+    flagLeft = Offset(4f, 24f), flagRight = Offset(96f, 24f)
+)
+
+private fun DrawScope.drawBazaar(pal: MahallaPalette, u: Float, glow: Float, sway: Float, goodsShift: Int) {
     val tents = listOf(pal.tentA, pal.tentB, pal.tentC, pal.tentD)
 
     // Raised clay floor.
@@ -266,7 +299,7 @@ private fun DrawScope.drawBazaar(pal: MahallaPalette, u: Float, glow: Float, swa
             drawLine(pal.woodDark.copy(alpha = 0.55f), Offset(x * u, 65f * u), Offset(x * u, 76f * u), 0.5f * u)
         }
         val top = 61.8f
-        when (i) {
+        when ((i + goodsShift) % 4) {
             0 -> { // apples
                 fun apple(x: Float, y: Float, c: Color) {
                     drawCircle(c, 1.95f * u, Offset(x * u, y * u))
@@ -387,14 +420,17 @@ internal fun PomegranateGarden(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     animateEntrance: Boolean = true,
-    reduceMotion: Boolean = false
+    reduceMotion: Boolean = false,
+    look: BuildingLook = BuildingLook.Default
 ) {
-    val pal = mahallaPalette()
+    val base = mahallaPalette()
+    val pal = remember(base, look) { base.with(look) }
     BuildingScene(
         progress, modifier, contentDescription, animateEntrance, reduceMotion,
         label = "garden", pal = pal, buildTop = GARDEN_TOP, bricklayer = false,
         blueprint = { u -> drawGarden(pal.solid(pal.scaffold), u, p = 1f) },
         drawBuilt = { f -> drawGarden(pal, f.u, p = f.p) },
+        decor = { f -> if (f.p >= 0.2f) drawDecor(pal, look, GardenSpots, f.u, f.light) },
         drawAmbient = { f, lift ->
             val u = f.u
             // Petals and leaves drifting down from the crown.
@@ -418,6 +454,12 @@ internal fun PomegranateGarden(
         }
     )
 }
+
+private val GardenSpots = DecorSpots(
+    groundY = 79f,
+    flowerXs = listOf(8f, 14f, 24f, 41f, 59f, 92f),
+    flagLeft = null, flagRight = null
+)
 
 private fun DrawScope.drawGarden(pal: MahallaPalette, u: Float, p: Float) {
     // Ground, pond and bench appear first; the tree then grows out of the ground.
@@ -516,14 +558,17 @@ internal fun DomeAndMinaret(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     animateEntrance: Boolean = true,
-    reduceMotion: Boolean = false
+    reduceMotion: Boolean = false,
+    look: BuildingLook = BuildingLook.Default
 ) {
-    val pal = mahallaPalette()
+    val base = mahallaPalette()
+    val pal = remember(base, look) { base.with(look) }
     BuildingScene(
         progress, modifier, contentDescription, animateEntrance, reduceMotion,
         label = "dome", pal = pal, buildTop = DOME_TOP,
         blueprint = { u -> drawDome(pal.solid(pal.scaffold), u, glow = 0f) },
         drawBuilt = { f -> drawDome(pal, f.u, glow = f.light * (0.82f + 0.18f * f.flick)) },
+        decor = { f -> drawDecor(pal, look, DomeSpots, f.u, f.light) },
         drawAmbient = { f, lift ->
             val u = f.u
             // A soft band of light slides over the dome once per loop.
@@ -550,6 +595,12 @@ internal fun DomeAndMinaret(
         }
     )
 }
+
+private val DomeSpots = DecorSpots(
+    groundY = 77f,
+    flowerXs = listOf(10f, 22f, 48f, 60f, 66f, 92f),
+    flagLeft = Offset(10.5f, 54.5f), flagRight = Offset(59.5f, 54.5f)
+)
 
 private fun DrawScope.drawDome(pal: MahallaPalette, u: Float, glow: Float) {
     val cx = DOME_CX

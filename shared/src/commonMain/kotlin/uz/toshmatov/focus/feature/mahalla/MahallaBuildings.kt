@@ -67,7 +67,9 @@ fun buildTrees(completions: List<HabitCompletion>): List<MahallaTreeItem> =
 
 data class MahallaUiState(
     val buildings: List<MahallaBuildingItem> = emptyList(),
-    val trees: List<MahallaTreeItem> = emptyList()
+    val trees: List<MahallaTreeItem> = emptyList(),
+    /** Street map of the buildings and trees; positions are stable as the mahalla grows. */
+    val map: MahallaMapLayout = layoutMahalla(buildings, trees)
 ) : UiState {
     val treeCount: Int get() = trees.size
     private val completed get() = buildings.filter { it.isComplete }
