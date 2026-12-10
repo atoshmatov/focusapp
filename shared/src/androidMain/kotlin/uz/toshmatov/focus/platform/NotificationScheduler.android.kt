@@ -24,7 +24,7 @@ class AndroidNotificationScheduler : NotificationScheduler {
                     channelName,
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Diqqat seansi yakunlanganda to'liq ekranli uyg'otuvchi bildirishnoma"
+                    description = "Diqqat seansi yakunlanganda toʻliq ekranli uygʻotuvchi bildirishnoma"
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 500, 250, 500)
                     lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC

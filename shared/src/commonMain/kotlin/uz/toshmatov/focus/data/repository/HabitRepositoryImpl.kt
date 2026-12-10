@@ -64,7 +64,7 @@ class HabitRepositoryImpl(
         ),
         HabitItem(
             id = "habit-3",
-            title = "Xorijiy til (Lug'at)",
+            title = "Xorijiy til (Lugʻat)",
             type = uz.toshmatov.focus.domain.model.HabitType.FOCUS,
             durationMinutes = 25,
             scheduledTime = "20:00",

@@ -69,7 +69,7 @@ fun NotificationTestBanner(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "FocusFlow: Kitob mutolaasi vaqti bo'ldi!",
+                        text = "FocusFlow: Kitob mutolaasi vaqti boʻldi!",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = scheme.onPrimary
