@@ -5,6 +5,7 @@ import uz.toshmatov.focus.core.mvi.UiIntent
 import uz.toshmatov.focus.core.mvi.UiState
 import uz.toshmatov.focus.domain.model.BuildingType
 import uz.toshmatov.focus.domain.model.FocusSession
+import uz.toshmatov.focus.domain.model.HabitCompletion
 import uz.toshmatov.focus.domain.model.SessionPhase
 import uz.toshmatov.focus.domain.model.SessionStatus
 
@@ -50,9 +51,25 @@ fun buildMahalla(sessions: List<FocusSession>): List<MahallaBuildingItem> =
 private fun FocusSession.ranAtLeastMinBuildingTime(): Boolean =
     calculateElapsedMs(endedAtUtc ?: startedAtUtc) >= MIN_EARLY_BUILDING_MINUTES * 60_000L
 
+/** One small tree in the mahalla: a habit done on a day. */
+data class MahallaTreeItem(val habitId: String, val date: String) {
+    val key: String get() = "$habitId|$date"
+    /** Stable pick between the two tree kinds so a tree never changes look between launches. */
+    val isPomegranate: Boolean get() = key.sumOf { it.code } % 2 == 0
+}
+
+/** Completion log -> trees: one per unique (habit, day) pair, newest day first. Repeats never add a tree. */
+fun buildTrees(completions: List<HabitCompletion>): List<MahallaTreeItem> =
+    completions
+        .distinct()
+        .sortedWith(compareByDescending<HabitCompletion> { it.date }.thenBy { it.habitId })
+        .map { MahallaTreeItem(it.habitId, it.date) }
+
 data class MahallaUiState(
-    val buildings: List<MahallaBuildingItem> = emptyList()
+    val buildings: List<MahallaBuildingItem> = emptyList(),
+    val trees: List<MahallaTreeItem> = emptyList()
 ) : UiState {
+    val treeCount: Int get() = trees.size
     private val completed get() = buildings.filter { it.isComplete }
     val completedCount: Int get() = completed.size
     val totalFocusMinutes: Int get() = buildings.sumOf { it.focusMinutes }

@@ -177,6 +177,14 @@ fun TaskListScreen(
             onDurationChange = { onIntent(TasksIntent.UpdateNewTaskDuration(it)) },
             note = state.newTaskNote,
             onNoteChange = { onIntent(TasksIntent.UpdateNewTaskNote(it)) },
+            reminderEnabled = state.newReminderEnabled,
+            onReminderEnabledChange = { onIntent(TasksIntent.SetReminderEnabled(it)) },
+            reminderTime = state.newReminderTime,
+            onReminderTimeChange = { onIntent(TasksIntent.SetReminderTime(it)) },
+            reminderRepeat = state.newReminderRepeat,
+            onReminderRepeatChange = { onIntent(TasksIntent.SetReminderRepeat(it)) },
+            reminderDays = state.newReminderDays,
+            onReminderDayToggle = { onIntent(TasksIntent.ToggleReminderDay(it)) },
             onSave = { onIntent(TasksIntent.SaveNewTask) },
             onDismiss = { onIntent(TasksIntent.CloseAddTaskSheet) }
         )

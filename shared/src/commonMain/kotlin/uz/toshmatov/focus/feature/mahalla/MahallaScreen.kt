@@ -4,6 +4,8 @@ import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -47,6 +49,7 @@ import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.components.MahallaBuilding
+import uz.toshmatov.focus.core.design.components.MahallaTree
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.buildingName
@@ -85,7 +88,7 @@ fun MahallaScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (state.buildings.isEmpty()) {
+            if (state.buildings.isEmpty() && state.trees.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     FocusEmptyState(
                         icon = FocusIcons.Leaf,
@@ -96,6 +99,9 @@ fun MahallaScreen(
             } else {
                 item(span = { GridItemSpan(maxLineSpan) }) { MahallaSummary(state) }
                 items(state.buildings, key = { it.sessionId }) { MahallaBuildingCard(it) }
+                if (state.trees.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { MahallaGrove(state.trees) }
+                }
             }
         }
 
@@ -123,6 +129,16 @@ private fun MahallaSummary(state: MahallaUiState) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
     FocusCard(contentPadding = 14.dp) {
+        Text(
+            text = strings.mahallaCountSummary
+                .replace("{b}", "${state.buildings.count { it.isComplete }}")
+                .replace("{t}", "${state.treeCount}"),
+            style = MaterialTheme.typography.titleSmall.copy(
+                color = scheme.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+        )
+        Spacer(Modifier.height(10.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             SummaryStat(strings.mahallaBuildingsLabel, "${state.completedCount}", Modifier.weight(1f))
             SummaryStat(
@@ -163,6 +179,38 @@ private fun MahallaSummary(state: MahallaUiState) {
                         )
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Habit trees: small, below the buildings (one per habit done on a day). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MahallaGrove(trees: List<MahallaTreeItem>) {
+    val strings = LocalStrings.current
+    val scheme = MaterialTheme.colorScheme
+    FocusCard(contentPadding = 12.dp) {
+        Text(
+            text = "${strings.mahallaTreesLabel}: ${trees.size}",
+            style = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant)
+        )
+        Spacer(Modifier.height(8.dp))
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(scheme.primaryContainer.copy(alpha = 0.6f))
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            trees.forEach { tree ->
+                MahallaTree(
+                    pomegranate = tree.isPomegranate,
+                    modifier = Modifier.width(34.dp),
+                    contentDescription = strings.mahallaTreeDescription
+                )
             }
         }
     }

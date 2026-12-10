@@ -28,7 +28,9 @@ import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.domain.model.ReminderRepeat
 import uz.toshmatov.focus.domain.model.TaskItem
+import uz.toshmatov.focus.platform.createPlatformClock
 
 @Composable
 fun TaskItemCard(
@@ -101,6 +103,18 @@ fun TaskItemCard(
                             fontWeight = FontWeight.Medium
                         )
                     )
+                    if (task.reminderTime != null && !task.isCompleted && task.hasUpcomingReminder()) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(FocusIcons.Bell, null, tint = scheme.primary, modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = task.reminderTime,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = scheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
                     if (task.completedSessionsCount > 0) {
                         Text(
                             text = " • ${task.completedSessionsCount} pomodoro",
@@ -170,3 +184,8 @@ fun TaskItemCard(
         }
     }
 }
+
+/** A repeating reminder always has a next time; a ONCE reminder only until it has fired. */
+private fun TaskItem.hasUpcomingReminder(): Boolean =
+    reminderRepeat != ReminderRepeat.ONCE ||
+        (reminderOnceAtUtc ?: 0L) > createPlatformClock().currentTimeUtcMillis()

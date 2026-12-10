@@ -28,7 +28,12 @@ import uz.toshmatov.focus.feature.settings.SettingsViewModel
 import uz.toshmatov.focus.feature.tasks.TasksViewModel
 import uz.toshmatov.focus.platform.AppBlockingManager
 import uz.toshmatov.focus.platform.NotificationScheduler
+import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
+import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
 import uz.toshmatov.focus.platform.PlatformClock
+import uz.toshmatov.focus.platform.ReminderReliability
+import uz.toshmatov.focus.platform.createPlatformKeyValueStorage
+import uz.toshmatov.focus.platform.createPlatformReminderReliability
 import uz.toshmatov.focus.platform.createPlatformAppBlockingManager
 import uz.toshmatov.focus.platform.createPlatformClock
 import uz.toshmatov.focus.platform.createPlatformNotificationScheduler
@@ -38,6 +43,17 @@ val appModule = module {
     single<PlatformClock> { createPlatformClock() }
     single<AppBlockingManager> { createPlatformAppBlockingManager() }
     single<NotificationScheduler> { createPlatformNotificationScheduler() }
+    single<ReminderReliability> { createPlatformReminderReliability() }
+    single { ReminderOnboarding(scheduler = get(), reliability = get(), storage = createPlatformKeyValueStorage()) }
+    single {
+        ReminderCoordinator(
+            taskRepository = get(),
+            habitRepository = get(),
+            preferencesRepository = get(),
+            scheduler = get(),
+            clock = get()
+        )
+    }
 
     // Repositories
     single<SessionRepository> { SessionRepositoryImpl() }
@@ -54,7 +70,9 @@ val appModule = module {
             blockingManager = get(),
             notificationScheduler = get(),
             clock = get(),
-            taskRepository = get()
+            taskRepository = get(),
+            habitRepository = get(),
+            preferencesRepository = get()
         )
     }
     single {
@@ -85,7 +103,8 @@ val appModule = module {
             habitRepository = get(),
             appBlockingRepository = get(),
             statsUseCase = get(),
-            preferencesRepository = get()
+            preferencesRepository = get(),
+            reminderOnboarding = get()
         )
     }
     viewModel {
@@ -96,7 +115,8 @@ val appModule = module {
     }
     viewModel {
         TasksViewModel(
-            manageTasksUseCase = get()
+            manageTasksUseCase = get(),
+            reminderOnboarding = get()
         )
     }
     viewModel {
@@ -110,7 +130,7 @@ val appModule = module {
         )
     }
     viewModel {
-        MahallaViewModel(sessionRepository = get())
+        MahallaViewModel(sessionRepository = get(), habitRepository = get())
     }
     viewModel {
         SettingsViewModel(

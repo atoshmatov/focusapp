@@ -6,6 +6,9 @@ import android.content.SharedPreferences
 object AndroidPlatformContext {
     var appContext: Context? = null
 
+    /** Set by MainActivity: shows the POST_NOTIFICATIONS system dialog and returns the answer. */
+    var notificationPermissionRequester: (suspend () -> Boolean)? = null
+
     fun init(context: Context) {
         appContext = context.applicationContext
     }

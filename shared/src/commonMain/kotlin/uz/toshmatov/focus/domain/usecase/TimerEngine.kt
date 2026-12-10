@@ -11,7 +11,11 @@ import uz.toshmatov.focus.domain.model.FocusSession
 import uz.toshmatov.focus.domain.model.SessionPhase
 import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.domain.model.TimingConfidence
+import uz.toshmatov.focus.core.localization.AppLanguage
+import uz.toshmatov.focus.core.localization.getStrings
 import uz.toshmatov.focus.domain.repository.AppBlockingRepository
+import uz.toshmatov.focus.domain.repository.HabitRepository
+import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
 import uz.toshmatov.focus.platform.AppBlockingManager
@@ -24,8 +28,16 @@ class TimerEngine(
     private val blockingManager: AppBlockingManager,
     private val notificationScheduler: NotificationScheduler,
     val clock: PlatformClock,
-    private val taskRepository: TaskRepository
+    private val taskRepository: TaskRepository,
+    private val habitRepository: HabitRepository? = null,
+    private val preferencesRepository: PreferencesRepository? = null
 ) {
+    /** Notification text in the user's language (falls back to Uzbek, the app default). */
+    private suspend fun notificationStrings() = runCatching {
+        val prefs = preferencesRepository?.getPreferences()
+        getStrings(AppLanguage.entries.find { it.code == prefs?.languageCode } ?: AppLanguage.UZ, prefs?.uzbekNewAlphabet ?: false)
+    }.getOrElse { getStrings(AppLanguage.UZ) }
+
     /** Serializes completion so concurrent callers cannot both see the session as RUNNING. */
     private val completeMutex = Mutex()
 
@@ -40,6 +52,7 @@ class TimerEngine(
         durationMinutes: Int = preset.defaultMinutes,
         taskId: String? = null,
         taskTitle: String? = null,
+        habitId: String? = null,
         energyBefore: EnergyLevel? = null
     ): FocusSession {
         val nowUtc = clock.currentTimeUtcMillis()
@@ -55,6 +68,7 @@ class TimerEngine(
             id = sessionId,
             taskId = taskId,
             taskTitleSnapshot = taskTitle,
+            habitId = habitId,
             preset = preset,
             status = SessionStatus.RUNNING,
             phase = SessionPhase.FOCUS,
@@ -74,8 +88,8 @@ class TimerEngine(
         // 2. Schedule notification for session deadline
         notificationScheduler.scheduleSessionCompletion(
             sessionId = session.id,
-            title = "Focus Session Complete",
-            body = "Great work! Your planned focus time is complete.",
+            title = notificationStrings().notifSessionTitle,
+            body = notificationStrings().notifSessionBody,
             triggerAfterMs = durationMs
         )
 
@@ -133,8 +147,8 @@ class TimerEngine(
         if (remainingMs > 0) {
             notificationScheduler.scheduleSessionCompletion(
                 sessionId = session.id,
-                title = "Focus Session Complete",
-                body = "Great work! Your planned focus time is complete.",
+                title = notificationStrings().notifSessionTitle,
+                body = notificationStrings().notifSessionBody,
                 triggerAfterMs = remainingMs
             )
         }
@@ -164,6 +178,7 @@ class TimerEngine(
         blockingManager.stopBlocking()
 
         session.taskId?.let { taskRepository.incrementSessionCount(it) }
+        session.habitId?.let { habitRepository?.incrementHabitStreak(it) }
 
         updated
     }

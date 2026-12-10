@@ -56,4 +56,19 @@ class FakeNotificationScheduler : NotificationScheduler {
     }
 
     override suspend fun requestPermission(): Boolean = true
+
+    val reminders = mutableMapOf<String, uz.toshmatov.focus.domain.reminder.ReminderSpec>()
+    override fun scheduleReminder(spec: uz.toshmatov.focus.domain.reminder.ReminderSpec) { reminders[spec.key] = spec }
+    override fun cancelReminder(key: String) { reminders.remove(key) }
+    override fun scheduledReminderKeys(): Set<String> = reminders.keys.toSet()
+}
+
+class FakeKeyValueStorage : uz.toshmatov.focus.platform.PlatformKeyValueStorage {
+    private val map = mutableMapOf<String, Any>()
+    override fun getString(key: String) = map[key] as? String
+    override fun putString(key: String, value: String) { map[key] = value }
+    override fun getBoolean(key: String, default: Boolean) = map[key] as? Boolean ?: default
+    override fun putBoolean(key: String, value: Boolean) { map[key] = value }
+    override fun remove(key: String) { map.remove(key) }
+    override fun clear() = map.clear()
 }

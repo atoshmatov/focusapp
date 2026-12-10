@@ -37,6 +37,7 @@ import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
 import uz.toshmatov.focus.feature.settings.component.ClearDataConfirmDialog
 import uz.toshmatov.focus.feature.settings.component.DailyGoalSelectorCard
 import uz.toshmatov.focus.feature.settings.component.LanguageSelectorRow
+import uz.toshmatov.focus.feature.settings.component.ReminderReliabilityCard
 import uz.toshmatov.focus.feature.settings.component.SettingsSectionHeader
 import uz.toshmatov.focus.feature.settings.component.SettingsSwitchRow
 import uz.toshmatov.focus.feature.settings.component.ThemeMockupCard
@@ -202,6 +203,9 @@ fun SettingsScreen(
                     onCheckedChange = { onIntent(SettingsIntent.ToggleHaptics(it)) }
                 )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            ReminderReliabilityCard()
 
             Spacer(modifier = Modifier.height(24.dp))
 

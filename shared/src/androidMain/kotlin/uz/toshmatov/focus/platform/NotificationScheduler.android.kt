@@ -87,9 +87,78 @@ class AndroidNotificationScheduler : NotificationScheduler {
         }
     }
 
+    /** Android 13+: asks for POST_NOTIFICATIONS through the activity (see MainActivity); older versions need nothing. */
     override suspend fun requestPermission(): Boolean {
-        return true
+        val context = AndroidPlatformContext.appContext ?: return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        if (context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return true
+        return AndroidPlatformContext.notificationPermissionRequester?.invoke() ?: false
+    }
+
+    override fun scheduleReminder(spec: uz.toshmatov.focus.domain.reminder.ReminderSpec) {
+        val context = AndroidPlatformContext.appContext ?: return
+        ReminderAlarms.schedule(context, spec)
+    }
+
+    override fun cancelReminder(key: String) {
+        val context = AndroidPlatformContext.appContext ?: return
+        ReminderAlarms.cancel(context, key)
+    }
+
+    override fun scheduledReminderKeys(): Set<String> {
+        val context = AndroidPlatformContext.appContext ?: return emptySet()
+        return ReminderAlarms.keys(context)
+    }
+}
+
+class AndroidReminderReliability : ReminderReliability {
+    override val isApplicable: Boolean = true
+
+    override fun isBatteryOptimized(): Boolean {
+        val context = AndroidPlatformContext.appContext ?: return false
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager ?: return false
+        return !pm.isIgnoringBatteryOptimizations(context.packageName)
+    }
+
+    override fun isExactAlarmMissing(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val context = AndroidPlatformContext.appContext ?: return false
+        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        return !am.canScheduleExactAlarms()
+    }
+
+    private fun start(intent: Intent): Boolean = try {
+        val context = AndroidPlatformContext.appContext ?: return false
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    @android.annotation.SuppressLint("BatteryLife")
+    override fun openBatterySettings() {
+        val context = AndroidPlatformContext.appContext ?: return
+        val direct = Intent(
+            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            android.net.Uri.parse("package:${context.packageName}")
+        )
+        if (!start(direct)) start(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    }
+
+    override fun openExactAlarmSettings() {
+        val context = AndroidPlatformContext.appContext ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        start(
+            Intent(
+                android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                android.net.Uri.parse("package:${context.packageName}")
+            )
+        )
     }
 }
 
 actual fun createPlatformNotificationScheduler(): NotificationScheduler = AndroidNotificationScheduler()
+
+actual fun createPlatformReminderReliability(): ReminderReliability = AndroidReminderReliability()

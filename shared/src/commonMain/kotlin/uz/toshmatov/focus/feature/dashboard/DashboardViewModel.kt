@@ -19,6 +19,8 @@ import uz.toshmatov.focus.domain.repository.HabitRepository
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
+import uz.toshmatov.focus.domain.reminder.LaunchRequests
+import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
 import uz.toshmatov.focus.domain.usecase.StatsUseCase
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardEffect
@@ -32,13 +34,15 @@ class DashboardViewModel(
     private val habitRepository: HabitRepository,
     private val appBlockingRepository: AppBlockingRepository,
     private val statsUseCase: StatsUseCase,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val reminderOnboarding: ReminderOnboarding
 ) : MviViewModel<DashboardUiState, DashboardIntent, DashboardEffect>(DashboardUiState()) {
 
     private var tickerJob: Job? = null
 
     init {
         observeData()
+        observeLaunchRequests()
         viewModelScope.launch {
             preferencesRepository.observePreferences().collect { prefs ->
                 updateState { copy(dailyGoalMinutes = prefs.dailyGoalMinutes, hapticsEnabled = prefs.hapticsEnabled) }
@@ -72,6 +76,18 @@ class DashboardViewModel(
                     break
                 }
                 delay(1000L)
+            }
+        }
+    }
+
+    /** A tapped task reminder opens the dashboard with that task already selected for focus. */
+    private fun observeLaunchRequests() {
+        viewModelScope.launch {
+            LaunchRequests.pendingTaskId.collect { id ->
+                if (id == null) return@collect
+                val task = taskRepository.getTaskById(id)
+                if (task != null && !task.isCompleted) onIntent(DashboardIntent.SelectTask(task))
+                LaunchRequests.pendingTaskId.value = null
             }
         }
     }
@@ -208,7 +224,8 @@ class DashboardViewModel(
                     val session = timerEngine.startSession(
                         preset = FocusPreset.CUSTOM,
                         durationMinutes = habit.durationMinutes,
-                        taskTitle = habit.title
+                        taskTitle = habit.title,
+                        habitId = habit.id
                     )
                     updateState { copy(activeSession = session) }
                     startTicker()
@@ -239,6 +256,7 @@ class DashboardViewModel(
                         iconType = intent.iconType
                     )
                     habitRepository.saveHabit(newHabit)
+                    reminderOnboarding.onReminderSet()
                     updateState { copy(isAddHabitSheetOpen = false) }
                 }
             }

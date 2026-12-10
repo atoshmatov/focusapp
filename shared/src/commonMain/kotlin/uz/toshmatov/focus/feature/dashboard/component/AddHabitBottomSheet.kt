@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.FocusBottomSheet
 import uz.toshmatov.focus.core.design.components.FocusTextField
+import uz.toshmatov.focus.core.design.components.TimeChipRow
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
@@ -59,7 +60,6 @@ fun AddHabitBottomSheet(
         "sparkle" to FocusIcons.Sparkle
     )
 
-    val timeOptions = listOf("07:00", "08:30", "09:00", "14:00", "18:00", "20:00", "21:30")
     val durationOptions = listOf(15, 20, 25, 30, 45)
 
     FocusBottomSheet(
@@ -199,39 +199,7 @@ fun AddHabitBottomSheet(
                 )
             )
             Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                timeOptions.forEach { t ->
-                    val isSelected = scheduledTime == t
-                    val shape = RoundedCornerShape(10.dp)
-                    Box(
-                        modifier = Modifier
-                            .height(36.dp)
-                            .clip(shape)
-                            .background(if (isSelected) scheme.primary else scheme.surfaceVariant.copy(alpha = 0.35f))
-                            .border(1.dp, if (isSelected) scheme.primary else scheme.outline, shape)
-                            .softClickable(
-                                onClick = { scheduledTime = t },
-                                shape = shape,
-                                pressedScale = 0.92f
-                            )
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = t,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) scheme.onPrimary else scheme.onSurface
-                            )
-                        )
-                    }
-                }
-            }
+            TimeChipRow(selected = scheduledTime, onSelect = { scheduledTime = it })
 
             Spacer(Modifier.height(16.dp))
 

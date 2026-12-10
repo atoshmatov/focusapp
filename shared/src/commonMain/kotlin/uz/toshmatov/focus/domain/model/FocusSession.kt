@@ -7,6 +7,8 @@ data class FocusSession(
     val id: String,
     val taskId: String? = null,
     val taskTitleSnapshot: String? = null,
+    /** Set when the session was started from a FOCUS habit; completing it marks that habit done. */
+    val habitId: String? = null,
     val preset: FocusPreset = FocusPreset.CLASSIC_POMODORO,
     val status: SessionStatus = SessionStatus.READY,
     val phase: SessionPhase = SessionPhase.FOCUS,

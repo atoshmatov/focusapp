@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +46,12 @@ import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.domain.model.UserPreferences
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
+import uz.toshmatov.focus.domain.reminder.LaunchRequests
+import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
+import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
 import uz.toshmatov.focus.domain.usecase.TimerEngine
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import uz.toshmatov.focus.feature.analytics.AnalyticsRoute
 import uz.toshmatov.focus.feature.blocking.AppBlockingRoute
 import uz.toshmatov.focus.feature.dashboard.DashboardRoute
@@ -63,7 +69,9 @@ import uz.toshmatov.focus.platform.SystemBarsEffect
 fun FocusMainApp(
     timerEngine: TimerEngine = koinInject(),
     preferencesRepository: PreferencesRepository = koinInject(),
-    sessionRepository: SessionRepository = koinInject()
+    sessionRepository: SessionRepository = koinInject(),
+    reminderCoordinator: ReminderCoordinator = koinInject(),
+    reminderOnboarding: ReminderOnboarding = koinInject()
 ) {
     val scope = rememberCoroutineScope()
     val preferences by preferencesRepository.observePreferences().collectAsState(initial = UserPreferences())
@@ -89,6 +97,18 @@ fun FocusMainApp(
         timerEngine.reconcileActiveSession()
     }
 
+    // Keep platform alarms equal to tasks/habits for as long as the app UI lives.
+    LaunchedEffect(Unit) {
+        reminderCoordinator.start(this)
+    }
+
+    // A tapped task reminder asks for the dashboard (the focus start screen); the dashboard picks the task up.
+    val pendingTaskId by LaunchRequests.pendingTaskId.collectAsState()
+    LaunchedEffect(pendingTaskId) {
+        if (pendingTaskId != null) currentRoute = Screen.Dashboard.route
+    }
+    val hintVisible by reminderOnboarding.hintVisible.collectAsState()
+
     val isDarkTheme = preferences.darkTheme ?: isSystemInDarkTheme()
     val currentLanguage = AppLanguage.entries.find { it.code == preferences.languageCode } ?: AppLanguage.UZ
     val currentStrings = getStrings(currentLanguage, preferences.uzbekNewAlphabet)
@@ -101,6 +121,22 @@ fun FocusMainApp(
 
     CompositionLocalProvider(LocalStrings provides currentStrings) {
         FocusTheme(darkTheme = isDarkTheme) {
+            if (hintVisible) {
+                AlertDialog(
+                    onDismissRequest = reminderOnboarding::dismissHint,
+                    title = { Text(currentStrings.reliabilityTitle) },
+                    text = { Text(currentStrings.reliabilityHintBody) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            reminderOnboarding.dismissHint()
+                            currentRoute = Screen.Settings.route
+                        }) { Text(currentStrings.reliabilityHintOpen) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = reminderOnboarding::dismissHint) { Text(currentStrings.reliabilityHintLater) }
+                    }
+                )
+            }
             val showBottomNav = currentRoute in listOf(
                 Screen.Dashboard.route,
                 Screen.TaskList.route,

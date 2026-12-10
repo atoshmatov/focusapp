@@ -1,6 +1,7 @@
 package uz.toshmatov.focus.feature.tasks.mvi
 
 import uz.toshmatov.focus.core.mvi.UiState
+import uz.toshmatov.focus.domain.model.ReminderRepeat
 import uz.toshmatov.focus.domain.model.TaskItem
 
 data class TasksUiState(
@@ -11,5 +12,9 @@ data class TasksUiState(
     val newTaskTitle: String = "",
     val newTaskDuration: Int = 25,
     val newTaskNote: String = "",
+    val newReminderEnabled: Boolean = false,
+    val newReminderTime: String = "09:00",
+    val newReminderRepeat: ReminderRepeat = ReminderRepeat.ONCE,
+    val newReminderDays: List<Int> = listOf(1, 2, 3, 4, 5),
     val isLoading: Boolean = false
 ) : UiState

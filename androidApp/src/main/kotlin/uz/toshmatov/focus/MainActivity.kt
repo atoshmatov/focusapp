@@ -8,17 +8,49 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.CompletableDeferred
+import uz.toshmatov.focus.domain.reminder.LaunchRequests
 
 class MainActivity : ComponentActivity() {
+    private var permissionResult: CompletableDeferred<Boolean>? = null
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            permissionResult?.complete(granted)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         configureLockScreenFlags()
         uz.toshmatov.focus.platform.AndroidPlatformContext.init(this)
+        uz.toshmatov.focus.platform.AndroidPlatformContext.notificationPermissionRequester = {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                true
+            } else {
+                CompletableDeferred<Boolean>().also {
+                    permissionResult = it
+                    notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }.await()
+            }
+        }
+        handleReminderIntent(intent)
         super.onCreate(savedInstanceState)
 
         setContent {
             App()
         }
+    }
+
+    // singleTask: a notification tap while the app is open arrives here.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleReminderIntent(intent)
+    }
+
+    private fun handleReminderIntent(intent: Intent?) {
+        intent?.getStringExtra("extra_task_id")?.let { LaunchRequests.pendingTaskId.value = it }
     }
 
     private fun configureLockScreenFlags() {

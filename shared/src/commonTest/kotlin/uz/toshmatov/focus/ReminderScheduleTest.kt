@@ -1,0 +1,75 @@
+package uz.toshmatov.focus
+
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import uz.toshmatov.focus.core.localization.EnglishStrings
+import uz.toshmatov.focus.data.repository.HabitRepositoryImpl
+import uz.toshmatov.focus.data.repository.PreferencesRepositoryImpl
+import uz.toshmatov.focus.data.repository.TaskRepositoryImpl
+import uz.toshmatov.focus.domain.model.HabitItem
+import uz.toshmatov.focus.domain.model.ReminderRepeat
+import uz.toshmatov.focus.domain.model.TaskItem
+import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
+import uz.toshmatov.focus.domain.reminder.desiredReminders
+import uz.toshmatov.focus.domain.reminder.nextReminderTriggerUtc
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ReminderScheduleTest {
+    private val utc = TimeZone.UTC
+    private fun at(y: Int, mo: Int, d: Int, h: Int, mi: Int) =
+        LocalDateTime(y, mo, d, h, mi).toInstant(utc).toEpochMilliseconds()
+
+    // 2026-12-10 is a Thursday.
+    private val now = at(2026, 12, 10, 12, 0)
+
+    @Test
+    fun dailyIsTodayIfAheadElseTomorrow() {
+        assertEquals(at(2026, 12, 10, 18, 0), nextReminderTriggerUtc("18:00", ReminderRepeat.DAILY, emptyList(), null, now, utc))
+        assertEquals(at(2026, 12, 11, 9, 0), nextReminderTriggerUtc("09:00", ReminderRepeat.DAILY, emptyList(), null, now, utc))
+    }
+
+    @Test
+    fun weeklyPicksNextChosenWeekday() {
+        // Mon(1) and Sat(6): from Thursday noon the next is Saturday.
+        assertEquals(at(2026, 12, 12, 9, 0), nextReminderTriggerUtc("09:00", ReminderRepeat.WEEKLY, listOf(1, 6), null, now, utc))
+        // Only Thursday, time already passed today: next Thursday.
+        assertEquals(at(2026, 12, 17, 9, 0), nextReminderTriggerUtc("09:00", ReminderRepeat.WEEKLY, listOf(4), null, now, utc))
+        assertNull(nextReminderTriggerUtc("09:00", ReminderRepeat.WEEKLY, emptyList(), null, now, utc))
+    }
+
+    @Test
+    fun onceFiresOnlyWhileInFuture() {
+        val t = at(2026, 12, 10, 13, 0)
+        assertEquals(t, nextReminderTriggerUtc("13:00", ReminderRepeat.ONCE, emptyList(), t, now, utc))
+        assertNull(nextReminderTriggerUtc("13:00", ReminderRepeat.ONCE, emptyList(), t, t + 1, utc))
+    }
+
+    @Test
+    fun taskAndHabitKeysNeverCollideAndDoneTasksDrop() {
+        val task = TaskItem(id = "1", title = "T", createdAtUtc = 0, reminderTime = "23:00", reminderRepeat = ReminderRepeat.DAILY)
+        val habit = HabitItem(id = "1", title = "H")
+        val done = task.copy(id = "2", isCompleted = true)
+        val noReminder = task.copy(id = "3", reminderTime = null)
+        val keys = desiredReminders(listOf(task, done, noReminder), listOf(habit), EnglishStrings, now).keys
+        assertEquals(setOf("task:1", "habit:1"), keys)
+    }
+
+    @Test
+    fun syncCancelsRemovedAndKeepsLive() {
+        val scheduler = FakeNotificationScheduler()
+        val coordinator = ReminderCoordinator(
+            TaskRepositoryImpl(FakeKeyValueStorage()),
+            HabitRepositoryImpl(FakeKeyValueStorage(), FakePlatformClock()),
+            PreferencesRepositoryImpl(FakeKeyValueStorage()), scheduler, FakePlatformClock()
+        )
+        val task = TaskItem(id = "1", title = "T", createdAtUtc = 0, reminderTime = "23:00", reminderRepeat = ReminderRepeat.DAILY)
+        coordinator.sync(desiredReminders(listOf(task), emptyList(), EnglishStrings, now))
+        assertTrue("task:1" in scheduler.reminders)
+        coordinator.sync(desiredReminders(listOf(task.copy(isCompleted = true)), emptyList(), EnglishStrings, now))
+        assertTrue(scheduler.reminders.isEmpty())
+    }
+}

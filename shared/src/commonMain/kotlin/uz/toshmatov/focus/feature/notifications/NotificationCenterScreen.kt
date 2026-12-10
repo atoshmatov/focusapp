@@ -84,13 +84,11 @@ fun NotificationCenterRoute(
         )
     }
 
-    val taskReminders = tasks.filter { !it.isCompleted }.mapIndexed { index, task ->
-        val hour = (9 + index * 2) % 24
-        val timeStr = "${hour.toString().padStart(2, '0')}:00"
+    val taskReminders = tasks.filter { !it.isCompleted && it.reminderTime != null }.map { task ->
         ScheduledReminderItem(
             id = task.id,
             title = task.title,
-            time = timeStr,
+            time = task.reminderTime.orEmpty(),
             subtitle = "${task.durationMinutes} ${strings.minutesShort} • ${strings.tasksTitle}",
             isHabit = false,
             isEnabled = enabledMap[task.id] ?: true
