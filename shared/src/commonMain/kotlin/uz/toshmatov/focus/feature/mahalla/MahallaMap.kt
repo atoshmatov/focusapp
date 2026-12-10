@@ -17,7 +17,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.mutableFloatStateOf
@@ -222,14 +221,10 @@ internal fun MahallaMapView(
         Box(
             Modifier
                 .fillMaxSize()
-                .pinchZoom { factor, focal ->
-                    zoomTo(currentZoom * factor, focal.x, focal.y)
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = { p ->
-                        zoomTo(MapZoom.doubleTap(currentZoom), p.x, p.y)
-                    })
-                }
+                .mapGestures(
+                    onZoom = { factor, focal -> zoomTo(currentZoom * factor, focal.x, focal.y) },
+                    onDoubleTap = { p -> zoomTo(MapZoom.doubleTap(currentZoom), p.x, p.y) }
+                )
                 .verticalScroll(vScroll)
                 .horizontalScroll(hScroll)
         ) {
@@ -337,23 +332,50 @@ private fun ZoomControls(zoom: Float, onZoomIn: () -> Unit, onZoomOut: () -> Uni
 }
 
 /**
- * Two-finger pinch: reports the zoom factor and the centroid (px in this node) each time the fingers move.
- * Single-finger events are left alone so scrolling and taps keep working; pinch events are consumed.
+ * Gestures observed on the Initial pass, so they work next to the scroll containers and the clickable
+ * children: a two-finger pinch (zoom factor + centroid, consumed) and a double tap (position, not consumed).
+ * Single-finger drags and taps are left to scrolling and tapping.
  */
-private fun Modifier.pinchZoom(onZoom: (factor: Float, focal: Offset) -> Unit): Modifier =
-    pointerInput(Unit) {
-        awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            do {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.changes.count { it.pressed } >= 2) {
-                    val factor = event.calculateZoom()
-                    if (factor != 1f) onZoom(factor, event.calculateCentroid(useCurrent = true))
-                    event.changes.forEach { if (it.positionChanged()) it.consume() }
-                }
-            } while (event.changes.any { it.pressed })
+private fun Modifier.mapGestures(
+    onZoom: (factor: Float, focal: Offset) -> Unit,
+    onDoubleTap: (Offset) -> Unit
+): Modifier = pointerInput(Unit) {
+    var lastTapUp = -1L
+    var lastTapPos = Offset.Zero
+    val slop = viewConfiguration.touchSlop
+    val timeout = viewConfiguration.doubleTapTimeoutMillis
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var pinched = false
+        var moved = false
+        var upTime = down.uptimeMillis
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            upTime = event.changes.first().uptimeMillis
+            if (event.changes.count { it.pressed } >= 2) {
+                pinched = true
+                val factor = event.calculateZoom()
+                if (factor != 1f) onZoom(factor, event.calculateCentroid(useCurrent = true))
+                event.changes.forEach { if (it.positionChanged()) it.consume() }
+            } else if ((event.changes.first().position - down.position).getDistance() > slop) {
+                moved = true
+            }
+        } while (event.changes.any { it.pressed })
+
+        val isTap = !pinched && !moved && upTime - down.uptimeMillis < timeout
+        if (!isTap) {
+            lastTapUp = -1L
+        } else if (lastTapUp >= 0 && down.uptimeMillis - lastTapUp < timeout &&
+            (down.position - lastTapPos).getDistance() < slop * 4
+        ) {
+            lastTapUp = -1L
+            onDoubleTap(down.position)
+        } else {
+            lastTapUp = upTime
+            lastTapPos = down.position
         }
     }
+}
 
 
 @Composable
