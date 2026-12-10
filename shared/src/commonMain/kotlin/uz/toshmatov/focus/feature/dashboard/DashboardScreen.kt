@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
-import uz.toshmatov.focus.core.design.components.CircularTimer
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.components.softClickable
@@ -44,7 +43,7 @@ import uz.toshmatov.focus.core.navigation.Screen
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.feature.dashboard.component.AddHabitBottomSheet
-import uz.toshmatov.focus.feature.dashboard.component.CarouselTimeDialSelector
+import uz.toshmatov.focus.feature.dashboard.component.DurationPickerSection
 import uz.toshmatov.focus.feature.dashboard.component.CustomTimePickerBottomSheet
 import uz.toshmatov.focus.feature.dashboard.component.DashboardControlsRow
 import uz.toshmatov.focus.feature.dashboard.component.DailyGoalStreakCard
@@ -101,7 +100,6 @@ fun DashboardScreen(
         selectedPreset == FocusPreset.CUSTOM -> state.customMinutes
         else -> selectedPreset.defaultMinutes
     }
-    val totalMs = plannedMinutes * 60 * 1000L
 
     val currentStatus = activeSession?.status ?: SessionStatus.READY
     val isRunning = currentStatus == SessionStatus.RUNNING
@@ -123,21 +121,26 @@ fun DashboardScreen(
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Circular Arch-Gauge Timer (Tap to pick custom duration when ready)
-            Box(
-                modifier = Modifier.padding(vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularTimer(
-                    remainingMs = state.remainingMs,
-                    totalDurationMs = totalMs,
-                    status = currentStatus,
-                    size = 265.dp,
-                    strokeWidth = 14.dp,
-                    completedCycles = (currentTask?.completedSessionsCount ?: 0).coerceAtLeast(1),
-                    onTimeClick = { onIntent(DashboardIntent.OpenCustomTimeSheet) }
-                )
-            }
+            // Duration picker: big readout + ruler + quick chips (countdown while a session is active)
+            DurationPickerSection(
+                plannedMinutes = plannedMinutes,
+                remainingMs = state.remainingMs,
+                isEditable = currentStatus == SessionStatus.READY,
+                hapticsEnabled = state.hapticsEnabled,
+                onMinutesChange = { mins ->
+                    val preset = FocusPreset.entries.firstOrNull {
+                        it != FocusPreset.CUSTOM && it.defaultMinutes == mins
+                    }
+                    if (preset != null) {
+                        onIntent(DashboardIntent.SelectPreset(preset))
+                    } else {
+                        onIntent(DashboardIntent.SetCustomDuration(mins))
+                    }
+                },
+                onPresetSelect = { onIntent(DashboardIntent.SelectPreset(it)) },
+                onCustomClick = { onIntent(DashboardIntent.OpenCustomTimeSheet) },
+                onTimerClick = { onIntent(DashboardIntent.NavigateToActiveTimer) }
+            )
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -159,18 +162,6 @@ fun DashboardScreen(
                     onSelect = { onIntent(DashboardIntent.SelectPreset(it)) }
                 )
             }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // Carousel Style Time Control (Soat va Minut)
-            CarouselTimeDialSelector(
-                totalMinutes = plannedMinutes,
-                onDurationChange = { newMins ->
-                    onIntent(DashboardIntent.SetCustomDuration(newMins))
-                },
-                isEnabled = currentStatus == SessionStatus.READY,
-                modifier = Modifier.fillMaxWidth()
-            )
 
             Spacer(modifier = Modifier.height(18.dp))
 

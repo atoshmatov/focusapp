@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import uz.toshmatov.focus.feature.recovery.FocusRecoveryRoute
 import uz.toshmatov.focus.feature.recovery.SessionCompleteScreen
 import uz.toshmatov.focus.feature.settings.SettingsRoute
 import uz.toshmatov.focus.feature.tasks.TaskListRoute
+import uz.toshmatov.focus.platform.PlatformBackHandler
 import uz.toshmatov.focus.platform.SystemBarsEffect
 
 @Composable
@@ -69,8 +71,16 @@ fun FocusMainApp(
     // Active session is cleared once finished, so the completion screen reads the latest finished one.
     val finishedSession = sessionHistory.maxByOrNull { it.startedAtUtc }
 
-    var currentRoute by remember {
+    var currentRoute by rememberSaveable {
         mutableStateOf(Screen.Dashboard.route)
+    }
+
+    // System Back: inner screens return to Dashboard (a running session keeps running);
+    // on Dashboard/Welcome the handler is disabled so Back exits the app as usual.
+    PlatformBackHandler(
+        enabled = currentRoute != Screen.Dashboard.route && currentRoute != Screen.Welcome.route
+    ) {
+        currentRoute = Screen.Dashboard.route
     }
 
     // Reconcile session on launch to maintain accurate state without disruptive screen jumps

@@ -158,9 +158,16 @@ class TimerEngine(
         val session = _currentSession.value ?: sessionRepository.getActiveSession() ?: return null
         val nowUtc = clock.currentTimeUtcMillis()
 
+        // Time spent paused right before ending must not count as focus time.
+        val pendingPauseMs = if (session.status == SessionStatus.PAUSED) {
+            maxOf(0L, nowUtc - (session.pausedAtUtc ?: nowUtc))
+        } else 0L
+
         val updated = session.copy(
             status = SessionStatus.ENDED_EARLY,
             endedAtUtc = nowUtc,
+            accumulatedPausedMs = session.accumulatedPausedMs + pendingPauseMs,
+            pausedAtUtc = null,
             energyAfter = energyAfter
         )
 

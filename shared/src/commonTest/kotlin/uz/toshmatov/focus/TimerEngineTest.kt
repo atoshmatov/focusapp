@@ -182,4 +182,46 @@ class TimerEngineTest {
         val history = sessionRepo.getSessionHistory().map { it.status }
         assertEquals(listOf(SessionStatus.COMPLETED, SessionStatus.ENDED_EARLY).toSet(), history.toSet())
     }
+
+    private fun newEngine(clock: FakePlatformClock, repo: SessionRepositoryImpl) = TimerEngine(
+        sessionRepository = repo,
+        appBlockingRepository = AppBlockingRepositoryImpl(),
+        blockingManager = FakeAppBlockingManager(),
+        notificationScheduler = FakeNotificationScheduler(),
+        clock = clock
+    )
+
+    @Test
+    fun testEndedEarlyCountsOnlyRealElapsedTime() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L)
+        val repo = SessionRepositoryImpl()
+        val engine = newEngine(clock, repo)
+
+        engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
+        clock.advanceTime(2 * 60 * 1000L)
+        val ended = engine.endSessionEarly()
+
+        assertNotNull(ended)
+        assertEquals(SessionStatus.ENDED_EARLY, ended.status)
+        assertEquals(2 * 60 * 1000L, ended.calculateElapsedMs(clock.currentTimeUtcMillis()))
+        // Later "now" must not change the recorded elapsed time.
+        clock.advanceTime(60 * 60 * 1000L)
+        assertEquals(2 * 60 * 1000L, ended.calculateElapsedMs(clock.currentTimeUtcMillis()))
+    }
+
+    @Test
+    fun testEndedEarlyWhilePausedExcludesPausedTime() = runTest {
+        val clock = FakePlatformClock(currentUtc = 1_000_000L)
+        val repo = SessionRepositoryImpl()
+        val engine = newEngine(clock, repo)
+
+        engine.startSession(preset = FocusPreset.CLASSIC_POMODORO, durationMinutes = 25)
+        clock.advanceTime(3 * 60 * 1000L)
+        engine.pauseSession()
+        clock.advanceTime(10 * 60 * 1000L)
+        val ended = engine.endSessionEarly()
+
+        assertNotNull(ended)
+        assertEquals(3 * 60 * 1000L, ended.calculateElapsedMs(clock.currentTimeUtcMillis()))
+    }
 }

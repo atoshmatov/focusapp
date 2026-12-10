@@ -41,7 +41,7 @@ class DashboardViewModel(
         observeData()
         viewModelScope.launch {
             preferencesRepository.observePreferences().collect { prefs ->
-                updateState { copy(dailyGoalMinutes = prefs.dailyGoalMinutes) }
+                updateState { copy(dailyGoalMinutes = prefs.dailyGoalMinutes, hapticsEnabled = prefs.hapticsEnabled) }
             }
         }
     }
@@ -312,10 +312,15 @@ class DashboardViewModel(
                     tickerJob?.cancel()
                     val active = currentState.activeSession
                     if (active != null) {
-                        timerEngine.completeSession()
-                        active.taskId?.let { taskId ->
-                            taskRepository.incrementSessionCount(taskId)
+                        // Manual finish: record the real elapsed time, never the planned length.
+                        val remaining = timerEngine.calculateRemainingMs(active)
+                        if (remaining <= 0L) {
+                            timerEngine.completeSession()
+                            active.taskId?.let { taskRepository.incrementSessionCount(it) }
+                        } else {
+                            timerEngine.endSessionEarly()
                         }
+                        sendEffect(DashboardEffect.NavigateTo(Screen.SessionComplete.route))
                     }
                     val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
                         currentState.customMinutes

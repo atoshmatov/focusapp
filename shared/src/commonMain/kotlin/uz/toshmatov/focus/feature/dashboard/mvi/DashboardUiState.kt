@@ -15,6 +15,7 @@ data class DashboardUiState(
     val remainingMs: Long = 25 * 60 * 1000L,
     val todayFocusMinutes: Int = 0,
     val dailyGoalMinutes: Int = 120,
+    val hapticsEnabled: Boolean = true,
     val streakDays: Int = 0,
     val energyToday: EnergyLevel? = null,
     val currentTask: TaskItem? = null,
