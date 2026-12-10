@@ -3,8 +3,9 @@ package uz.toshmatov.focus.feature.analytics.component
 import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,13 +27,13 @@ fun AnalyticsMetricCard(
     val scheme = MaterialTheme.colorScheme
 
     FocusCard(
-        modifier = modifier.height(116.dp),
+        modifier = modifier.fillMaxHeight().heightIn(min = 116.dp),
         contentPadding = 16.dp,
         backgroundColor = scheme.surface
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
                 text = label.uppercase(),
