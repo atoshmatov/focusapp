@@ -33,6 +33,7 @@ import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.FocusBottomSheet
 import uz.toshmatov.focus.core.design.components.FocusTextField
 import uz.toshmatov.focus.core.design.components.TimeChipRow
+import uz.toshmatov.focus.core.design.components.TimeWheelPicker
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
@@ -200,6 +201,8 @@ fun AddHabitBottomSheet(
             )
             Spacer(Modifier.height(8.dp))
             TimeChipRow(selected = scheduledTime, onSelect = { scheduledTime = it })
+            Spacer(Modifier.height(4.dp))
+            TimeWheelPicker(time = scheduledTime, onTimeChange = { scheduledTime = it })
 
             Spacer(Modifier.height(16.dp))
 

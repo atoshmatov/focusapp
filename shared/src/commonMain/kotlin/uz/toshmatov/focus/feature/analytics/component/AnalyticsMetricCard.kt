@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.FocusCard
@@ -27,13 +28,13 @@ fun AnalyticsMetricCard(
     val scheme = MaterialTheme.colorScheme
 
     FocusCard(
-        modifier = modifier.fillMaxHeight().heightIn(min = 116.dp),
+        modifier = modifier.fillMaxHeight().heightIn(min = 100.dp),
         contentPadding = 16.dp,
         backgroundColor = scheme.surface
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = label.uppercase(),
@@ -41,18 +42,23 @@ fun AnalyticsMetricCard(
                     color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp
-                )
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = value,
                 style = FocusTextStyles.Stat.copy(
                     fontSize = 26.sp,
                     color = valueColor
-                )
+                ),
+                maxLines = 1
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant)
+                style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

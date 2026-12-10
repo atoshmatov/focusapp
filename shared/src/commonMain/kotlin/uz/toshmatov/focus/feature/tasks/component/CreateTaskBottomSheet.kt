@@ -24,7 +24,7 @@ import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.FocusBottomSheet
 import uz.toshmatov.focus.core.design.components.FocusTextField
 import uz.toshmatov.focus.core.design.components.TimeChipRow
-import uz.toshmatov.focus.core.design.components.TimeStepperRow
+import uz.toshmatov.focus.core.design.components.TimeWheelPicker
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.domain.model.ReminderRepeat
 import androidx.compose.foundation.rememberScrollState
@@ -163,7 +163,7 @@ fun CreateTaskBottomSheet(
                 Spacer(Modifier.height(8.dp))
                 TimeChipRow(selected = reminderTime, onSelect = onReminderTimeChange)
                 Spacer(Modifier.height(8.dp))
-                TimeStepperRow(time = reminderTime, onChange = onReminderTimeChange)
+                TimeWheelPicker(time = reminderTime, onTimeChange = onReminderTimeChange)
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = strings.reminderRepeatLabel,
