@@ -7,3 +7,6 @@ class IosPlatform : Platform {
 }
 
 actual fun getPlatform(): Platform = IosPlatform()
+
+
+actual val isIosPlatform: Boolean = true
