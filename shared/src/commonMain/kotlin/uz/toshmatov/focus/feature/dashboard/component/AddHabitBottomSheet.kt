@@ -1,6 +1,13 @@
 package uz.toshmatov.focus.feature.dashboard.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import uz.toshmatov.focus.core.localization.getHabitIconStrings
+import uz.toshmatov.focus.core.localization.LocalLanguageSelection
+import uz.toshmatov.focus.core.design.components.HabitIconPicker
+import uz.toshmatov.focus.core.design.components.FocusBottomSheetDefaults
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -53,13 +60,8 @@ fun AddHabitBottomSheet(
     var scheduledTime by remember { mutableStateOf("09:00") }
     var selectedIcon by remember { mutableStateOf("book") }
 
-    val iconOptions = listOf(
-        "book" to FocusIcons.Book,
-        "code" to FocusIcons.Code,
-        "globe" to FocusIcons.Globe,
-        "heart" to FocusIcons.Heart,
-        "sparkle" to FocusIcons.Sparkle
-    )
+    val language = LocalLanguageSelection.current
+    val iconStrings = remember(language) { getHabitIconStrings(language.language, language.uzbekNewAlphabet) }
 
     val durationOptions = listOf(15, 20, 25, 30, 45)
 
@@ -109,13 +111,7 @@ fun AddHabitBottomSheet(
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "⏱ ${strings.habitFocusType}",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = if (isFocus) scheme.primary else scheme.onSurface
-                        )
-                    )
+                    TypeLabel(FocusIcons.Timer, strings.habitFocusType, if (isFocus) scheme.primary else scheme.onSurface)
                 }
 
                 // Todo Option
@@ -134,13 +130,7 @@ fun AddHabitBottomSheet(
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "✓ ${strings.habitTodoType}",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = if (isTodo) scheme.primary else scheme.onSurface
-                        )
-                    )
+                    TypeLabel(FocusIcons.Check, strings.habitTodoType, if (isTodo) scheme.primary else scheme.onSurface)
                 }
             }
 
@@ -200,15 +190,19 @@ fun AddHabitBottomSheet(
                 )
             )
             Spacer(Modifier.height(8.dp))
-            TimeChipRow(selected = scheduledTime, onSelect = { scheduledTime = it })
+            TimeChipRow(
+                selected = scheduledTime,
+                onSelect = { scheduledTime = it },
+                edgePadding = FocusBottomSheetDefaults.HorizontalPadding
+            )
             Spacer(Modifier.height(4.dp))
             TimeWheelPicker(time = scheduledTime, onTimeChange = { scheduledTime = it })
 
             Spacer(Modifier.height(16.dp))
 
-            // Icon Options
+            // Icon picker: categories + grid (60+ icons), selection ring.
             Text(
-                text = "IKONKA",
+                text = iconStrings.sectionTitle.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurfaceVariant,
@@ -216,34 +210,12 @@ fun AddHabitBottomSheet(
                 )
             )
             Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                iconOptions.forEach { (type, icon) ->
-                    val isSelected = selectedIcon == type
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(if (isSelected) scheme.primary else scheme.surfaceVariant.copy(alpha = 0.35f))
-                            .border(1.dp, if (isSelected) scheme.primary else scheme.outline, CircleShape)
-                            .softClickable(
-                                onClick = { selectedIcon = type },
-                                shape = CircleShape,
-                                pressedScale = 0.90f
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = if (isSelected) scheme.onPrimary else scheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+            HabitIconPicker(
+                selectedId = selectedIcon,
+                onSelect = { selectedIcon = it },
+                strings = iconStrings,
+                edgePadding = FocusBottomSheetDefaults.HorizontalPadding
+            )
 
             Spacer(Modifier.height(24.dp))
 
@@ -257,5 +229,19 @@ fun AddHabitBottomSheet(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+private fun TypeLabel(icon: ImageVector, text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = color,
+            maxLines = 1
+        )
     }
 }

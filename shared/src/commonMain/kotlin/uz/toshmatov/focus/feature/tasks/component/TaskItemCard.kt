@@ -1,5 +1,18 @@
 package uz.toshmatov.focus.feature.tasks.component
 
+import uz.toshmatov.focus.core.design.icon.content
+import uz.toshmatov.focus.core.design.icon.container
+import uz.toshmatov.focus.core.design.icon.HabitTone
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -56,35 +69,11 @@ fun TaskItemCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Checkmark circle toggle button
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(if (task.isCompleted) scheme.primary else scheme.surfaceVariant.copy(alpha = 0.4f))
-                    .border(
-                        width = 1.5.dp,
-                        color = if (task.isCompleted) scheme.primary else scheme.outline,
-                        shape = CircleShape
-                    )
-                    .softClickable(
-                        onClick = onToggleCompletion,
-                        shape = CircleShape,
-                        pressedScale = 0.85f
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (task.isCompleted) {
-                    Icon(
-                        imageVector = FocusIcons.Check,
-                        contentDescription = null,
-                        tint = scheme.onPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
+            // Task checkbox: a rounded *square* (habits use a circle + daily ring), so the two read differently.
+            TaskCheckbox(checked = task.isCompleted, onToggle = onToggleCompletion)
 
-            Spacer(modifier = Modifier.width(14.dp))
+            // The 40dp target already leaves 8dp of air around the 24dp box.
+            Spacer(modifier = Modifier.width(8.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -95,38 +84,32 @@ fun TaskItemCard(
                         textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
                     )
                 )
-                Spacer(Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MetaChip(
+                        icon = FocusIcons.Timer,
                         text = "${task.durationMinutes} ${strings.minutesShort}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = scheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium
-                        )
+                        tone = HabitTone.TEAL,
+                        muted = task.isCompleted
                     )
                     if (task.reminderTime != null && !task.isCompleted && task.hasUpcomingReminder()) {
-                        Spacer(Modifier.width(8.dp))
-                        Icon(FocusIcons.Bell, null, tint = scheme.primary, modifier = Modifier.size(12.dp))
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            text = task.reminderTime,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = scheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
+                        MetaChip(icon = FocusIcons.Bell, text = task.reminderTime, tone = HabitTone.SKY)
                     }
                     if (task.completedSessionsCount > 0) {
-                        Text(
-                            text = " • ${task.completedSessionsCount} pomodoro",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = scheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        MetaChip(
+                            icon = FocusIcons.Check,
+                            text = "${task.completedSessionsCount} pomodoro",
+                            tone = HabitTone.MINT,
+                            muted = task.isCompleted
                         )
                     }
                 }
             }
+
+            Spacer(Modifier.width(8.dp))
 
             if (onEditRequest != null) {
                 Box(
@@ -213,3 +196,66 @@ fun TaskItemCard(
 private fun TaskItem.hasUpcomingReminder(): Boolean =
     reminderRepeat != ReminderRepeat.ONCE ||
         (reminderOnceAtUtc ?: 0L) > createPlatformClock().currentTimeUtcMillis()
+
+@Composable
+private fun TaskCheckbox(checked: Boolean, onToggle: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(8.dp)
+    val fill by animateColorAsState(if (checked) scheme.secondary else Color.Transparent, label = "task-check-fill")
+    val checkScale by animateFloatAsState(
+        if (checked) 1f else 0f,
+        spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
+        label = "task-check"
+    )
+    // 44dp touch target around a 24dp box.
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .softClickable(onClick = onToggle, shape = RoundedCornerShape(12.dp), pressedScale = 0.88f, role = Role.Checkbox),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(shape)
+                .background(fill)
+                .border(1.75.dp, if (checked) scheme.secondary else scheme.outline.copy(alpha = 1f), shape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = FocusIcons.Check,
+                contentDescription = null,
+                tint = scheme.onSecondary,
+                modifier = Modifier
+                    .size(16.dp)
+                    .graphicsLayer {
+                        scaleX = checkScale
+                        scaleY = checkScale
+                        alpha = checkScale.coerceIn(0f, 1f)
+                    }
+            )
+        }
+    }
+}
+
+/** Small tonal chip (duration / reminder / sessions). */
+@Composable
+private fun MetaChip(icon: ImageVector, text: String, tone: HabitTone, muted: Boolean = false) {
+    val alpha = if (muted) 0.55f else 1f
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(tone.container().copy(alpha = tone.container().alpha * alpha))
+            .padding(horizontal = 7.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = tone.content().copy(alpha = alpha), modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp),
+            color = tone.content().copy(alpha = alpha),
+            maxLines = 1
+        )
+    }
+}
