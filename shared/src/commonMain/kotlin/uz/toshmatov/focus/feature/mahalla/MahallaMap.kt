@@ -1,6 +1,29 @@
 package uz.toshmatov.focus.feature.mahalla
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.MutatorMutex
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.unit.Velocity
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -12,18 +35,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.semantics.Role
@@ -42,9 +61,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +71,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,7 +95,6 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.MahallaBuilding
 import uz.toshmatov.focus.core.design.components.MahallaPalette
@@ -150,7 +165,7 @@ private fun mapColors(pal: MahallaPalette): MapColors {
 
 /**
  * The mahalla as a small street map: blocks, roads, tree-lined verges with an ariq, a plot per building.
- * Scrolls in both directions when it is larger than the viewport and centres on the newest building.
+ * Pans freely in 2D with fling, pinch-zooms around the fingers and centres on the newest building.
  * Tapping a building shows its card; everything on the map is drawn statically (no ambient loops).
  */
 @Composable
@@ -183,60 +198,40 @@ internal fun MahallaMapView(
         val emptyLift = if (map.buildings.isEmpty()) min(viewH * 0.16f, (canvasH - map.height) / 2f) else 0f
         val oy = (canvasH - map.height) / 2f - map.minY - emptyLift
 
-        val hScroll = rememberScrollState()
-        val vScroll = rememberScrollState()
         val density = LocalDensity.current.density
-        var zoom by remember { mutableFloatStateOf(MapZoom.DEFAULT) }
-        // Scroll offset to apply once the zoomed content has been laid out (scroll ranges grow with the zoom).
-        var pendingScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-        val currentZoom by rememberUpdatedState(zoom)
+        val viewport = remember { MapViewportState() }
+        // Sizes in px for the pan bounds; plain fields, so updating them never recomposes anything.
+        viewport.contentW = canvasW * density
+        viewport.contentH = canvasH * density
+        viewport.viewW = constraints.maxWidth.toFloat()
+        viewport.viewH = constraints.maxHeight.toFloat()
+        val scope = rememberCoroutineScope()
 
-        /** Zooms to [target] keeping the content under the focal point ([fx], [fy] in viewport px) in place. */
-        fun zoomTo(target: Float, fx: Float, fy: Float) {
-            val old = currentZoom
-            val new = MapZoom.clamp(target)
-            if (new == old) return
-            val sx = MapZoom.scrollForZoom(hScroll.value.toFloat(), fx, old, new)
-            val sy = MapZoom.scrollForZoom(vScroll.value.toFloat(), fy, old, new)
-            zoom = new
-            pendingScroll = sx.roundToInt() to sy.roundToInt()
-        }
-        LaunchedEffect(pendingScroll) {
-            val target = pendingScroll ?: return@LaunchedEffect
-            withFrameNanos { } // the new content size is laid out by the next frame
-            hScroll.scrollTo(target.first)
-            vScroll.scrollTo(target.second)
-        }
         // Newest building (or the first block) in the middle of the viewport.
         val focus = map.buildings.maxByOrNull { it.item.startedAtUtc }
         val focusX = focus?.x ?: (map.blocks.first().left + BLOCK_W / 2f)
         val focusY = focus?.let { it.baseY - 40f } ?: (map.blocks.first().top + BLOCK_H / 2f)
-        LaunchedEffect(focus?.item?.sessionId, canvasW, canvasH) {
-            withFrameNanos { } // let the scroll ranges settle after layout
-            hScroll.scrollTo((((focusX + ox) - viewW / 2f) * density).roundToInt())
-            vScroll.scrollTo((((focusY + oy) - viewH / 2f) * density).roundToInt())
+        LaunchedEffect(focus?.item?.sessionId, canvasW, canvasH, viewW, viewH) {
+            viewport.centreOn((focusX + ox) * density, (focusY + oy) * density)
         }
 
         val noRipple = remember { MutableInteractionSource() }
         Box(
             Modifier
                 .fillMaxSize()
-                .mapGestures(
-                    onZoom = { factor, focal -> zoomTo(currentZoom * factor, focal.x, focal.y) },
-                    onDoubleTap = { p -> zoomTo(MapZoom.doubleTap(currentZoom), p.x, p.y) }
-                )
-                .verticalScroll(vScroll)
-                .horizontalScroll(hScroll)
+                .mapGestures(viewport)
         ) {
-            // Layout size follows the zoom (so the scroll ranges do); the content itself is scaled from its top-left.
-            Box(Modifier.size((canvasW * zoom).dp, (canvasH * zoom).dp)) {
+            // The map keeps its own size; pan and zoom are a single graphics-layer transform (no relayout per frame).
             Box(
                 Modifier
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .size(canvasW.dp, canvasH.dp)
+                    .requiredSize(canvasW.dp, canvasH.dp)
                     .graphicsLayer {
-                        scaleX = zoom
-                        scaleY = zoom
+                        val t = viewport.transform
+                        scaleX = t.scale
+                        scaleY = t.scale
+                        translationX = t.offsetX
+                        translationY = t.offsetY
                         transformOrigin = TransformOrigin(0f, 0f)
                     }
                     .clickable(interactionSource = noRipple, indication = null) { onSelect(null) }
@@ -285,13 +280,15 @@ internal fun MahallaMapView(
                     }
                 }
             }
-            }
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(10.dp)) { overlay() }
+        val canZoomIn by remember { derivedStateOf { viewport.transform.scale < MapZoom.MAX - 0.001f } }
+        val canZoomOut by remember { derivedStateOf { viewport.transform.scale > MapZoom.MIN + 0.001f } }
         ZoomControls(
-            zoom = zoom,
-            onZoomIn = { zoomTo(MapZoom.step(currentZoom, true), viewW * density / 2f, viewH * density / 2f) },
-            onZoomOut = { zoomTo(MapZoom.step(currentZoom, false), viewW * density / 2f, viewH * density / 2f) },
+            canZoomIn = canZoomIn,
+            canZoomOut = canZoomOut,
+            onZoomIn = { scope.launch { viewport.zoomStep(zoomIn = true) } },
+            onZoomOut = { scope.launch { viewport.zoomStep(zoomIn = false) } },
             modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
         )
     }
@@ -299,13 +296,19 @@ internal fun MahallaMapView(
 
 /** Small +/- buttons in the corner of the map (for accessibility, emulators and one-handed use). */
 @Composable
-private fun ZoomControls(zoom: Float, onZoomIn: () -> Unit, onZoomOut: () -> Unit, modifier: Modifier = Modifier) {
+private fun ZoomControls(
+    canZoomIn: Boolean,
+    canZoomOut: Boolean,
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            Triple(FocusIcons.Add, strings.mahalla.zoomIn, onZoomIn) to (zoom < MapZoom.MAX),
-            Triple(FocusIcons.Minus, strings.mahalla.zoomOut, onZoomOut) to (zoom > MapZoom.MIN)
+            Triple(FocusIcons.Add, strings.mahalla.zoomIn, onZoomIn) to canZoomIn,
+            Triple(FocusIcons.Minus, strings.mahalla.zoomOut, onZoomOut) to canZoomOut
         ).forEach { (spec, enabled) ->
             val (icon, label, click) = spec
             Box(
@@ -332,51 +335,164 @@ private fun ZoomControls(zoom: Float, onZoomIn: () -> Unit, onZoomOut: () -> Uni
 }
 
 /**
- * Gestures observed on the Initial pass, so they work next to the scroll containers and the clickable
- * children: a two-finger pinch (zoom factor + centroid, consumed) and a double tap (position, not consumed).
- * Single-finger drags and taps are left to scrolling and tapping.
+ * Pan and zoom of the map, held as one [MapTransform] so a pinch, a drag, a fling and the zoom buttons
+ * all move the same value. Animations run under a [MutatorMutex]: a new touch cancels a running fling or zoom.
+ * Only the graphics layer reads [transform], so moving the map never recomposes it.
  */
-private fun Modifier.mapGestures(
-    onZoom: (factor: Float, focal: Offset) -> Unit,
-    onDoubleTap: (Offset) -> Unit
-): Modifier = pointerInput(Unit) {
-    var lastTapUp = -1L
-    var lastTapPos = Offset.Zero
-    val slop = viewConfiguration.touchSlop
-    val timeout = viewConfiguration.doubleTapTimeoutMillis
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        var pinched = false
-        var moved = false
-        var upTime = down.uptimeMillis
-        do {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            upTime = event.changes.first().uptimeMillis
-            if (event.changes.count { it.pressed } >= 2) {
-                pinched = true
-                val factor = event.calculateZoom()
-                if (factor != 1f) onZoom(factor, event.calculateCentroid(useCurrent = true))
-                event.changes.forEach { if (it.positionChanged()) it.consume() }
-            } else if ((event.changes.first().position - down.position).getDistance() > slop) {
-                moved = true
-            }
-        } while (event.changes.any { it.pressed })
+@Stable
+internal class MapViewportState {
+    var transform by mutableStateOf(MapTransform())
+        private set
 
-        val isTap = !pinched && !moved && upTime - down.uptimeMillis < timeout
-        if (!isTap) {
-            lastTapUp = -1L
-        } else if (lastTapUp >= 0 && down.uptimeMillis - lastTapUp < timeout &&
-            (down.position - lastTapPos).getDistance() < slop * 4
-        ) {
-            lastTapUp = -1L
-            onDoubleTap(down.position)
+    // Map and viewport sizes in px; written from layout, read when bounding the offset.
+    var contentW = 0f
+    var contentH = 0f
+    var viewW = 0f
+    var viewH = 0f
+
+    private val mutex = MutatorMutex()
+
+    private fun bounded(t: MapTransform) = MapZoom.bounded(t, contentW, contentH, viewW, viewH)
+
+    /** Cancels a running fling or zoom animation (a finger is down again). */
+    suspend fun stop() = mutex.mutate(MutatePriority.UserInput) {}
+
+    /** One gesture frame: zoom by [zoom] around [focal] and move by [pan] (px). */
+    fun onGesture(focal: Offset, pan: Offset, zoom: Float) {
+        transform = bounded(MapZoom.gesture(transform, focal.x, focal.y, pan.x, pan.y, zoom))
+    }
+
+    /** End of a gesture: spring back from a pinch past the limits, otherwise glide on with the finger's [velocity]. */
+    suspend fun settle(velocity: Velocity, focal: Offset) {
+        val s = transform.scale
+        if (s < MapZoom.MIN || s > MapZoom.MAX) {
+            animateZoomTo(s, focal.x, focal.y, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
         } else {
-            lastTapUp = upTime
-            lastTapPos = down.position
+            fling(velocity)
         }
+    }
+
+    private suspend fun fling(velocity: Velocity) = mutex.mutate {
+        if (abs(velocity.x) + abs(velocity.y) < MIN_FLING_VELOCITY) return@mutate
+        var last = Offset.Zero
+        AnimationState(Offset.VectorConverter, Offset.Zero, Offset(velocity.x, velocity.y))
+            .animateDecay(exponentialDecay(frictionMultiplier = 1.4f)) {
+                val delta = value - last
+                last = value
+                if (delta != Offset.Zero) {
+                    val before = transform
+                    transform = bounded(before.copy(offsetX = before.offsetX + delta.x, offsetY = before.offsetY + delta.y))
+                    if (transform == before) cancelAnimation() // stopped against the map edge
+                }
+            }
+    }
+
+    /** Animates the zoom to [target] (clamped) keeping the content under ([fx], [fy]) in place. */
+    suspend fun animateZoomTo(
+        target: Float,
+        fx: Float,
+        fy: Float,
+        spec: AnimationSpec<Float> = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+    ) = mutex.mutate {
+        val start = transform
+        val goal = MapZoom.clamp(target)
+        if (goal == start.scale) return@mutate
+        animate(start.scale, goal, animationSpec = spec) { s, _ ->
+            transform = bounded(MapZoom.zoomAbout(start, s, fx, fy))
+        }
+    }
+
+    suspend fun zoomStep(zoomIn: Boolean) =
+        animateZoomTo(MapZoom.step(transform.scale, zoomIn), viewW / 2f, viewH / 2f)
+
+    /** Puts the content point ([cx], [cy]) (unscaled px) in the middle of the viewport. */
+    suspend fun centreOn(cx: Float, cy: Float) = mutex.mutate {
+        transform = bounded(MapZoom.centredOn(cx, cy, transform.scale, viewW, viewH))
+    }
+
+    private companion object {
+        const val MIN_FLING_VELOCITY = 50f
     }
 }
 
+/**
+ * Map-style gestures on the Main pass (after the children, so a tap still reaches a building):
+ * free 2D drag with fling, two-finger pinch with simultaneous pan around the fingers' centroid,
+ * and double tap to zoom at the tapped point. Movement is only taken past the touch slop, and once
+ * taken it is consumed, which cancels the children's pending taps (tap and drag never both fire).
+ */
+private fun Modifier.mapGestures(viewport: MapViewportState): Modifier = pointerInput(viewport) {
+    coroutineScope {
+        var lastTapUp = -1L
+        var lastTapPos = Offset.Zero
+        val slop = viewConfiguration.touchSlop
+        val timeout = viewConfiguration.doubleTapTimeoutMillis
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            launch(start = CoroutineStart.UNDISPATCHED) { viewport.stop() }
+            val tracker = VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
+            var pointers = 1
+            var transforming = false
+            var multiTouch = false
+            var zoomSum = 1f
+            var panSum = Offset.Zero
+            var lastFocal = down.position
+            var upTime = down.uptimeMillis
+            do {
+                val event = awaitPointerEvent()
+                upTime = event.changes.first().uptimeMillis
+                val pressed = event.changes.count { it.pressed }
+                if (pressed >= 2) multiTouch = true
+                val zoom = event.calculateZoom()
+                val pan = event.calculatePan()
+                if (!transforming) {
+                    zoomSum *= zoom
+                    panSum += pan
+                    val zoomMotion = abs(1f - zoomSum) * event.calculateCentroidSize(useCurrent = false)
+                    transforming = zoomMotion > slop || panSum.getDistance() > slop
+                }
+                if (transforming) {
+                    val focal = event.calculateCentroid(useCurrent = false)
+                    if (focal.isSpecified && (zoom != 1f || pan != Offset.Zero)) viewport.onGesture(focal, pan, zoom)
+                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                }
+                if (pressed > 0) {
+                    // A finger added or lifted moves the centroid in one jump: restart the velocity sample.
+                    if (pressed != pointers) {
+                        tracker.resetTracking()
+                        pointers = pressed
+                    }
+                    val centroid = event.calculateCentroid(useCurrent = true)
+                    if (centroid.isSpecified) {
+                        tracker.addPosition(upTime, centroid)
+                        lastFocal = centroid
+                    }
+                }
+            } while (event.changes.any { it.pressed })
+
+            if (transforming) {
+                lastTapUp = -1L
+                val velocity = tracker.calculateVelocity()
+                launch { viewport.settle(velocity, lastFocal) }
+                return@awaitEachGesture
+            }
+            val isTap = !multiTouch && upTime - down.uptimeMillis < timeout
+            if (!isTap) {
+                lastTapUp = -1L
+            } else if (lastTapUp >= 0 && down.uptimeMillis - lastTapUp < timeout &&
+                (down.position - lastTapPos).getDistance() < slop * 4
+            ) {
+                lastTapUp = -1L
+                val p = down.position
+                launch { viewport.animateZoomTo(MapZoom.doubleTap(viewport.transform.scale), p.x, p.y) }
+            } else {
+                lastTapUp = upTime
+                lastTapPos = down.position
+            }
+        }
+    }
+}
 
 @Composable
 private fun MapBuilding(
