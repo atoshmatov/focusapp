@@ -14,22 +14,28 @@ class TimeWheelPickerTest {
     }
 
     @Test
-    fun lastRowIs2355() {
-        assertEquals(23 to 11, timeToWheelIndices("23:55"))
-        assertEquals("23:55", wheelIndicesToTime(23, 11))
-        assertEquals(12, minuteWheelCount())
+    fun everyMinuteAndEveryHourIsARow() {
+        assertEquals(60, minuteWheelCount())
+        assertEquals(23 to 59, timeToWheelIndices("23:59"))
+        assertEquals("23:59", wheelIndicesToTime(23, 59))
     }
 
     @Test
-    fun regularTimeRoundTrips() {
-        assertEquals(8 to 6, timeToWheelIndices("08:30"))
-        assertEquals("08:30", wheelIndicesToTime(8, 6))
+    fun anyMinuteRoundTripsExactly() {
+        assertEquals(7 to 42, timeToWheelIndices("07:42"))
+        assertEquals("07:42", wheelIndicesToTime(7, 42))
+        assertEquals(9 to 3, timeToWheelIndices("09:03"))
+        for (h in 0..23) for (m in 0..59) {
+            val t = wheelIndicesToTime(h, m)
+            val (hi, mi) = timeToWheelIndices(t)
+            assertEquals(t, wheelIndicesToTime(hi, mi))
+        }
     }
 
     @Test
-    fun offGridMinutesRoundToNearestAndClamp() {
-        assertEquals(9 to 1, timeToWheelIndices("09:03"))
-        assertEquals(23 to 11, timeToWheelIndices("23:58"))
+    fun chipTimesMapToTheirRows() {
+        assertEquals(7 to 0, timeToWheelIndices("07:00"))
+        assertEquals(8 to 30, timeToWheelIndices("08:30"))
     }
 
     @Test
@@ -38,8 +44,9 @@ class TimeWheelPickerTest {
     }
 
     @Test
-    fun outOfRangeIndicesAreClamped() {
-        assertEquals("23:55", wheelIndicesToTime(99, 99))
+    fun outOfRangeValuesAreClamped() {
+        assertEquals(23 to 59, timeToWheelIndices("25:75"))
+        assertEquals("23:59", wheelIndicesToTime(99, 99))
         assertEquals("00:00", wheelIndicesToTime(-1, -1))
     }
 }
