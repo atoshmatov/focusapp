@@ -42,14 +42,13 @@ fun FocusCard(
                 ambientColor = scheme.primary.copy(alpha = 0.08f),
                 spotColor = scheme.primary.copy(alpha = 0.12f)
             )
-            .clip(shape)
-            .background(backgroundColor)
-            .border(1.dp, borderColor, shape)
             .softClickable(
                 onClick = onClick,
                 shape = shape,
                 pressedScale = 0.98f
             )
+            .background(backgroundColor)
+            .border(1.dp, borderColor, shape)
     } else {
         modifier
             .shadow(

@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,15 +40,15 @@ fun CalmSecondaryButton(
     Box(
         modifier = modifier
             .height(52.dp)
-            .clip(shape)
-            .background(containerColor)
-            .border(1.dp, scheme.outline, shape)
             .softClickable(
                 onClick = onClick,
                 shape = shape,
                 pressedScale = 0.96f,
-                enabled = enabled
+                enabled = enabled,
+                role = Role.Button
             )
+            .background(containerColor)
+            .border(1.dp, scheme.outline, shape)
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center
     ) {
