@@ -37,7 +37,12 @@ data class ReminderSpec(
     /** ISO weekdays 1..7 (WEEKLY only). */
     val days: List<Int> = emptyList(),
     /** Exact instant for ONCE. */
-    val onceAtUtc: Long? = null
+    val onceAtUtc: Long? = null,
+    /**
+     * The reminder must not fire before this instant (null = no limit). A daily habit already done today gets the
+     * start of tomorrow here, so today's occurrence is skipped and tomorrow's still fires.
+     */
+    val notBeforeUtc: Long? = null
 )
 
 fun parseTime(time: String): Pair<Int, Int>? {
@@ -51,7 +56,7 @@ fun parseTime(time: String): Pair<Int, Int>? {
 
 /** The next instant strictly after [nowUtc] this reminder should fire, or null if it never fires again. */
 fun nextReminderTriggerUtc(spec: ReminderSpec, nowUtc: Long, zone: TimeZone = TimeZone.currentSystemDefault()): Long? =
-    nextReminderTriggerUtc(spec.time, spec.repeat, spec.days, spec.onceAtUtc, nowUtc, zone)
+    nextReminderTriggerUtc(spec.time, spec.repeat, spec.days, spec.onceAtUtc, spec.notBeforeUtc?.let { maxOf(nowUtc, it - 1) } ?: nowUtc, zone)
 
 fun nextReminderTriggerUtc(
     time: String,
