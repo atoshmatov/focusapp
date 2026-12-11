@@ -45,34 +45,32 @@ private val WheelItemHeight = 40.dp
 private const val VisibleRows = 3
 private val WheelWidth = 72.dp
 
-const val WheelMinuteStep = 5
 private const val HoursCount = 24
+private const val MinutesCount = 60
 
-/** Number of rows on the minute wheel for [step] (12 for a 5 minute step). */
-fun minuteWheelCount(step: Int = WheelMinuteStep): Int = 60 / step
+/** Number of rows on the minute wheel: every minute, 00-59. */
+fun minuteWheelCount(): Int = MinutesCount
 
 /**
- * "HH:mm" -> (hour index, minute index). The hour index is the hour itself (0..23); the minute index is
- * minutes / [step], rounded to the nearest row and clamped to the last row (23:58 -> 23:55, never 24:00).
- * Unparseable input falls back to 09:00.
+ * "HH:mm" -> (hour index, minute index); both indices are the values themselves (0..23, 0..59), so any
+ * minute (07:42) is shown and kept exactly. Out-of-range parts are clamped; unparseable input falls back to 09:00.
  */
-fun timeToWheelIndices(time: String, step: Int = WheelMinuteStep): Pair<Int, Int> {
+fun timeToWheelIndices(time: String): Pair<Int, Int> {
     val parts = time.split(":")
     val hour = (parts.getOrNull(0)?.toIntOrNull() ?: 9).coerceIn(0, HoursCount - 1)
-    val minute = (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)
-    val minuteIndex = (minute.toFloat() / step).roundToInt().coerceIn(0, minuteWheelCount(step) - 1)
-    return hour to minuteIndex
+    val minute = (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, MinutesCount - 1)
+    return hour to minute
 }
 
 /** (hour index, minute index) -> zero padded "HH:mm"; out-of-range indices are clamped. */
-fun wheelIndicesToTime(hourIndex: Int, minuteIndex: Int, step: Int = WheelMinuteStep): String {
+fun wheelIndicesToTime(hourIndex: Int, minuteIndex: Int): String {
     val h = hourIndex.coerceIn(0, HoursCount - 1)
-    val m = minuteIndex.coerceIn(0, minuteWheelCount(step) - 1) * step
+    val m = minuteIndex.coerceIn(0, MinutesCount - 1)
     return "${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}"
 }
 
 /**
- * Two vertical snap wheels (hours 00-23, minutes in 5 minute steps) for a "HH:mm" value. The row in the
+ * Two vertical snap wheels (hours 00-23, minutes 00-59, one row per minute) for a "HH:mm" value. The row in the
  * middle is the selection. [time] is the source of truth: when it changes from outside (a preset chip) the
  * wheels animate to it; when the user scrolls, [onTimeChange] fires for every row crossed (with a light haptic).
  */
@@ -127,8 +125,7 @@ fun TimeWheelPicker(
                 onIndexChange = { idx ->
                     if (currentHaptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     currentOnChange(wheelIndicesToTime(timeToWheelIndices(currentTime).first, idx))
-                },
-                label = { (it * WheelMinuteStep).toString().padStart(2, '0') }
+                }
             )
         }
     }
