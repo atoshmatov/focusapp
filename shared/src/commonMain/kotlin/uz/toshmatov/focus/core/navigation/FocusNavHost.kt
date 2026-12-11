@@ -38,6 +38,8 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import uz.toshmatov.focus.core.design.theme.FocusTheme
 import uz.toshmatov.focus.core.localization.AppLanguage
+import uz.toshmatov.focus.core.localization.LanguageSelection
+import uz.toshmatov.focus.core.localization.LocalLanguageSelection
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.getStrings
 import uz.toshmatov.focus.domain.model.FocusPreset
@@ -154,7 +156,10 @@ fun FocusMainApp(
         followSystem = preferences.darkTheme == null
     )
 
-    CompositionLocalProvider(LocalStrings provides currentStrings) {
+    CompositionLocalProvider(
+        LocalStrings provides currentStrings,
+        LocalLanguageSelection provides LanguageSelection(currentLanguage, preferences.uzbekNewAlphabet)
+    ) {
         FocusTheme(darkTheme = isDarkTheme) {
             if (hintVisible) {
                 AlertDialog(
