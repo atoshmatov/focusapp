@@ -1,6 +1,7 @@
 package uz.toshmatov.focus.core.design.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,10 +9,15 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +49,7 @@ fun FocusBottomSheet(
     onDismiss: () -> Unit,
     title: String? = null,
     skipPartiallyExpanded: Boolean = true,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -69,21 +76,23 @@ fun FocusBottomSheet(
                 )
             }
         },
-        contentWindowInsets = { WindowInsets.navigationBars }
+        // Insets are applied once, below, as ime U navigationBars (the keyboard already covers the nav bar).
+        contentWindowInsets = { WindowInsets(0) }
     ) {
         BoxWithConstraints {
             val cap = if (constraints.hasBoundedHeight) maxHeight * 0.88f else Dp.Unspecified
+            val hPad = FocusBottomSheetDefaults.HorizontalPadding
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = cap)
-                    .padding(horizontal = FocusBottomSheetDefaults.HorizontalPadding)
-                    .padding(bottom = 24.dp)
+                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
             ) {
                 if (title != null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = hPad)
                             .padding(bottom = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -114,7 +123,33 @@ fun FocusBottomSheet(
                         }
                     }
                 }
-                content()
+                if (footer == null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = hPad)
+                            .padding(bottom = 24.dp)
+                    ) { content() }
+                } else {
+                    // Scrolling body + sticky footer: the footer is never part of the scroll area, so it
+                    // can't be pushed out of view by tall content or the keyboard.
+                    Column(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = hPad)
+                            .padding(bottom = 12.dp)
+                    ) { content() }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(scheme.surface)
+                            .padding(horizontal = hPad)
+                            .padding(top = 10.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) { footer() }
+                }
             }
         }
     }
