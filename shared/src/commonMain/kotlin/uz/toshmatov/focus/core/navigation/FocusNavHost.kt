@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
@@ -241,8 +242,10 @@ fun FocusMainApp(
                 }
 
                 // Top subtle gradient scrim (lets scrolled content pass behind status bar cleanly)
+                // (Not over the full-screen mahalla map, which draws its own glass top bar.)
                 val topScrimColor = MaterialTheme.colorScheme.background
-                Box(
+                val rootEntry by rootNav.currentBackStackEntryAsState()
+                if (rootEntry?.destination?.route != Screen.Mahalla.route) Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.TopCenter)

@@ -90,6 +90,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.floor
@@ -182,6 +183,9 @@ internal fun MahallaMapView(
     modifier: Modifier = Modifier,
     /** A building type previewed from the plan sheet: drawn as a ghost on the next plot (nothing is saved). */
     preview: BuildingType? = null,
+    /** Space the map's overlays keep clear of: the status bar + top bar, and the navigation bar. */
+    topInset: Dp = 0.dp,
+    bottomInset: Dp = 0.dp,
     overlay: @Composable () -> Unit = {},
     topStart: @Composable () -> Unit = {}
 ) {
@@ -189,14 +193,9 @@ internal fun MahallaMapView(
     val scheme = MaterialTheme.colorScheme
     val pal = mahallaPalette()
     val colors = mapColors(pal)
-    val shape = RoundedCornerShape(24.dp)
 
-    BoxWithConstraints(
-        modifier
-            .clip(shape)
-            .border(1.dp, scheme.outline.copy(alpha = 0.6f), shape)
-            .background(colors.field)
-    ) {
+    // Full-bleed: no card, border or radius; the ground colour runs under the system bars.
+    BoxWithConstraints(modifier.background(colors.field)) {
         val viewW = maxWidth.value
         val viewH = maxHeight.value
         // Canvas is at least the viewport even fully zoomed out; the map sits in its centre, the street grid fills the rest.
@@ -221,7 +220,8 @@ internal fun MahallaMapView(
         val focusX = focus?.x ?: (map.blocks.first().left + BLOCK_W / 2f)
         val focusY = focus?.let { it.baseY - 40f } ?: (map.blocks.first().top + BLOCK_H / 2f)
         LaunchedEffect(focus?.item?.sessionId, canvasW, canvasH, viewW, viewH) {
-            viewport.centreOn((focusX + ox) * density, (focusY + oy) * density)
+            // Centre in the part of the screen the top bar does not cover.
+            viewport.centreOn((focusX + ox) * density, (focusY + oy) * density - topInset.value * density / 2f / viewport.transform.scale)
         }
         // Previewing a type from the plan: bring the next plot into view.
         LaunchedEffect(preview) {
@@ -316,8 +316,8 @@ internal fun MahallaMapView(
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).padding(10.dp)) { overlay() }
-        Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { topStart() }
+        Box(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = bottomInset + 12.dp)) { overlay() }
+        Box(Modifier.align(Alignment.TopStart).padding(start = 12.dp, end = 72.dp, top = topInset + 8.dp)) { topStart() }
         val canZoomIn by remember { derivedStateOf { viewport.transform.scale < MapZoom.MAX - 0.001f } }
         val canZoomOut by remember { derivedStateOf { viewport.transform.scale > MapZoom.MIN + 0.001f } }
         ZoomControls(
@@ -325,7 +325,7 @@ internal fun MahallaMapView(
             canZoomOut = canZoomOut,
             onZoomIn = { scope.launch { viewport.zoomStep(zoomIn = true) } },
             onZoomOut = { scope.launch { viewport.zoomStep(zoomIn = false) } },
-            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = topInset + 8.dp)
         )
     }
 }

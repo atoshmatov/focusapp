@@ -2,11 +2,11 @@ package uz.toshmatov.focus.feature.mahalla
 
 import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -38,10 +39,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 import org.koin.compose.viewmodel.koinViewModel
-import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTopBar
-import uz.toshmatov.focus.core.design.components.MahallaBuilding
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.buildingName
@@ -75,31 +74,41 @@ fun MahallaScreen(
     val preview = previewName?.let { name -> BuildingType.entries.firstOrNull { it.name == name } }
     val selected = state.map.buildings.firstOrNull { it.item.sessionId == selectedId }.takeIf { preview == null }
 
+    val barHeight = topInset + MapTopBarHeight
     Box(modifier = modifier.fillMaxSize().background(scheme.background)) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(top = topInset + 54.dp + 10.dp, bottom = bottomInset + 16.dp)
-        ) {
-            if (!isEmpty) {
-                Box(Modifier.padding(horizontal = 20.dp)) { MahallaSummary(state) }
-                Spacer(Modifier.height(12.dp))
-            }
-            MahallaMapView(
-                map = state.map,
-                selectedId = selected?.item?.sessionId,
-                onSelect = { selectedId = it },
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
-                preview = preview,
-                topStart = { PlanButton(onClick = { planOpen = true }) },
-                overlay = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        MapOverlaySlot(visible = preview != null) {
-                            val shown = remember { mutableStateOf<BuildingType?>(null) }
-                            if (preview != null) shown.value = preview
-                            shown.value?.let { PreviewBanner(it, onClose = { previewName = null }) }
-                        }
-                        MapOverlaySlot(visible = isEmpty && preview == null) {
+        // The map is the whole screen: it runs under the status bar, the top bar and the navigation bar.
+        MahallaMapView(
+            map = state.map,
+            selectedId = selected?.item?.sessionId,
+            onSelect = { selectedId = it },
+            modifier = Modifier.fillMaxSize(),
+            preview = preview,
+            topInset = barHeight,
+            bottomInset = bottomInset,
+            topStart = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!isEmpty) MahallaSummary(state)
+                    PlanButton(onClick = { planOpen = true })
+                }
+            },
+            overlay = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    MapOverlaySlot(visible = preview != null) {
+                        val shown = remember { mutableStateOf<BuildingType?>(null) }
+                        if (preview != null) shown.value = preview
+                        shown.value?.let { PreviewBanner(it, onClose = { previewName = null }) }
+                    }
+                    MapOverlaySlot(visible = isEmpty && preview == null) {
+                        // Glass backing so the text stays readable over roads and fields.
+                        val glass = RoundedCornerShape(24.dp)
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(glass)
+                                .background(scheme.surface.copy(alpha = 0.86f))
+                                .border(1.dp, scheme.outline.copy(alpha = 0.35f), glass)
+                                .padding(horizontal = 12.dp)
+                        ) {
                             FocusEmptyState(
                                 icon = FocusIcons.Leaf,
                                 title = strings.mahallaEmptyTitle,
@@ -107,23 +116,36 @@ fun MahallaScreen(
                                 verticalPadding = 16.dp
                             )
                         }
-                        MapOverlaySlot(visible = !isEmpty && selected == null && preview == null) { MapHint(strings.mahalla.mapHint) }
-                        MapOverlaySlot(visible = selected != null) {
-                            // Keep the last card while it slides out.
-                            val shown = remember { mutableStateOf<PlacedBuilding?>(null) }
-                            if (selected != null) shown.value = selected
-                            shown.value?.let { MahallaBuildingDetail(it, onClose = { selectedId = null }) }
-                        }
+                    }
+                    MapOverlaySlot(visible = !isEmpty && selected == null && preview == null) { MapHint(strings.mahalla.mapHint) }
+                    MapOverlaySlot(visible = selected != null) {
+                        // Keep the last card while it slides out.
+                        val shown = remember { mutableStateOf<PlacedBuilding?>(null) }
+                        if (selected != null) shown.value = selected
+                        shown.value?.let { MahallaBuildingDetail(it, onClose = { selectedId = null }) }
                     }
                 }
-            )
-        }
+            }
+        )
 
+        // Glass top bar: transparent over the map, with a soft fade so the title stays readable.
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(scheme.background)
+                .height(barHeight + 12.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to scheme.background.copy(alpha = 0.78f),
+                        0.7f to scheme.background.copy(alpha = 0.45f),
+                        1f to Color.Transparent
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
                 .padding(top = topInset)
                 .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
         ) {
@@ -144,63 +166,26 @@ fun MahallaScreen(
     }
 }
 
+/** Height of the pinned top bar below the status bar (bar 48 + 2 * 6 padding). */
+private val MapTopBarHeight = 60.dp
+
+/** Compact glass chip over the map: finished buildings, trees and focus minutes. */
 @Composable
 private fun MahallaSummary(state: MahallaUiState) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
-    FocusCard(contentPadding = 14.dp) {
-        Text(
-            text = strings.mahallaCountSummary
-                .replace("{b}", "${state.buildings.count { it.isComplete }}")
-                .replace("{t}", "${state.treeCount}"),
-            style = MaterialTheme.typography.titleSmall.copy(
-                color = scheme.onSurface,
-                fontWeight = FontWeight.Bold
-            )
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            SummaryStat(strings.mahallaBuildingsLabel, "${state.completedCount}", Modifier.weight(1f))
-            SummaryStat(
-                strings.mahallaFocusLabel,
-                "${state.totalFocusMinutes} ${strings.minutesShort}",
-                Modifier.weight(1f)
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            BuildingType.entries.forEach { type ->
-                val n = state.countOf(type)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 2.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(scheme.primaryContainer.copy(alpha = if (n > 0) 1f else 0.45f))
-                        .padding(vertical = 6.dp)
-                        .clearAndSetSemantics { contentDescription = "${strings.buildingName(type)}: $n" },
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    MahallaBuilding(
-                        type = type,
-                        progress = 1f,
-                        modifier = Modifier.width(36.dp),
-                        animateEntrance = false,
-                        reduceMotion = true
-                    )
-                    Text(
-                        text = "$n",
-                        style = FocusTextStyles.Stat.copy(
-                            fontSize = 13.sp,
-                            color = if (n > 0) scheme.onSurface else scheme.onSurfaceVariant
-                        )
-                    )
-                }
-            }
-        }
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(scheme.surface.copy(alpha = 0.82f))
+            .border(1.dp, scheme.outline.copy(alpha = 0.35f), shape)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        SummaryStat(strings.mahallaBuildingsLabel, "${state.buildings.count { it.isComplete }}")
+        SummaryStat(strings.mahallaTreesLabel, "${state.treeCount}")
+        SummaryStat(strings.mahallaFocusLabel, "${state.totalFocusMinutes} ${strings.minutesShort}")
     }
 }
 
@@ -210,13 +195,13 @@ private fun SummaryStat(label: String, value: String, modifier: Modifier = Modif
     Column(modifier = modifier) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant)
+            style = MaterialTheme.typography.labelSmall.copy(color = scheme.onSurfaceVariant),
+            maxLines = 1
         )
         Text(
             text = value,
-            style = FocusTextStyles.Stat.copy(
-                color = scheme.primary
-            )
+            style = FocusTextStyles.Stat.copy(fontSize = 15.sp, color = scheme.primary),
+            maxLines = 1
         )
     }
 }
