@@ -35,6 +35,9 @@ object MapSpec {
     const val SPRITE_H = SPRITE_W * 0.9f
     const val TREE_W = 22f
     const val TREE_H = TREE_W * 70f / 60f
+
+    /** Plots announced ahead on the map ("1", "2", "3"): where the next buildings will rise. */
+    const val PLAN_AHEAD = 3
 }
 
 data class BlockCell(val bx: Int, val by: Int) {
@@ -58,6 +61,12 @@ data class MahallaMapLayout(
     val trees: List<PlacedTree>,
     /** Where the next building will rise. */
     val nextPlot: Plot,
+    /** The next [MapSpec.PLAN_AHEAD] plots in build order; the first is [nextPlot]. */
+    val upcoming: List<Plot> = listOf(nextPlot),
+    /** Walls, lamps, wells... unlocked so far (see [DecorRules]). */
+    val decor: List<PlacedDecor> = emptyList(),
+    /** What the unlock rules were computed from (current streak is filled in by the caller). */
+    val progress: DecorProgress = DecorProgress(0),
     /** World bounds including the outer roads. */
     val minX: Float, val minY: Float, val maxX: Float, val maxY: Float
 ) {
@@ -92,20 +101,17 @@ internal fun spiralCells(count: Int): List<BlockCell> {
 
 private fun cellSeed(c: BlockCell): Int = stableSeed("block:${c.bx}:${c.by}")
 
-/** Fisher-Yates with a seeded generator: same permutation of 0 until n for the same cell, always. */
-private fun shuffled(n: Int, seed: Int): List<Int> {
-    val a = (0 until n).toMutableList()
-    val r = SeededRandom(seed)
-    for (i in n - 1 downTo 1) {
-        val j = r.nextInt(i + 1)
-        val t = a[i]; a[i] = a[j]; a[j] = t
-    }
-    return a
-}
+private fun shuffled(n: Int, seed: Int): List<Int> = seededShuffle(n, seed)
+
+/**
+ * Build order inside a block: the k-th building of the block takes plot slot `result[k]`
+ * (slot = row * 2 + col). Same order for the same block, always.
+ */
+fun lotOrderInBlock(cell: BlockCell): List<Int> = shuffled(MapSpec.LOTS_PER_BLOCK, cellSeed(cell))
 
 internal fun plotOf(index: Int, cells: List<BlockCell>): Plot {
     val cell = cells[index / MapSpec.LOTS_PER_BLOCK]
-    val slot = shuffled(MapSpec.LOTS_PER_BLOCK, cellSeed(cell))[index % MapSpec.LOTS_PER_BLOCK]
+    val slot = lotOrderInBlock(cell)[index % MapSpec.LOTS_PER_BLOCK]
     val col = slot % 2
     val row = slot / 2
     return Plot(
@@ -128,11 +134,15 @@ private fun chronologicalTrees(trees: List<MahallaTreeItem>): List<MahallaTreeIt
 fun layoutMahalla(buildings: List<MahallaBuildingItem>, trees: List<MahallaTreeItem>): MahallaMapLayout {
     val ordered = chronological(buildings)
     val orderedTrees = chronologicalTrees(trees)
-    // One extra plot for the next building, so it always has a place on the map.
-    val blockCount = max(
-        (ordered.size + 1 + MapSpec.LOTS_PER_BLOCK - 1) / MapSpec.LOTS_PER_BLOCK,
-        (orderedTrees.size + MapSpec.TREES_PER_BLOCK - 1) / MapSpec.TREES_PER_BLOCK
-    ).coerceAtLeast(1)
+    val progress = DecorProgress(buildings = ordered.size, streakRuns = streakRuns(orderedTrees.map { it.date }))
+    val decorCounts = unlockedCounts(progress)
+    // Room for the planned plots too, so the next buildings always have a place on the map.
+    val blockCount = maxOf(
+        (ordered.size + MapSpec.PLAN_AHEAD + MapSpec.LOTS_PER_BLOCK - 1) / MapSpec.LOTS_PER_BLOCK,
+        (orderedTrees.size + MapSpec.TREES_PER_BLOCK - 1) / MapSpec.TREES_PER_BLOCK,
+        blocksNeededForDecor(decorCounts),
+        1
+    )
     val cells = spiralCells(blockCount)
 
     val placed = ordered.mapIndexed { i, item ->
@@ -168,6 +178,9 @@ fun layoutMahalla(buildings: List<MahallaBuildingItem>, trees: List<MahallaTreeI
         buildings = placed,
         trees = placedTrees,
         nextPlot = plotOf(ordered.size, cells),
+        upcoming = (0 until MapSpec.PLAN_AHEAD).map { plotOf(ordered.size + it, cells) },
+        decor = layoutDecor(decorCounts, cells),
+        progress = progress,
         minX = minBx * MapSpec.PITCH_X - MapSpec.ROAD,
         minY = minBy * MapSpec.PITCH_Y - MapSpec.ROAD,
         maxX = maxBx * MapSpec.PITCH_X + MapSpec.BLOCK_W + MapSpec.ROAD,
