@@ -17,4 +17,10 @@ object LaunchRequests {
         pendingTaskId.value = taskId
         openRequests.value += 1
     }
+
+    /** A habit reminder was tapped: habits live on the dashboard too, so only the open request is needed. */
+    @Suppress("UNUSED_PARAMETER")
+    fun openHabit(habitId: String) {
+        openRequests.value += 1
+    }
 }

@@ -1,6 +1,14 @@
 package uz.toshmatov.focus.platform
 
 import kotlinx.coroutines.CompletableDeferred
+import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarUnitDay
+import platform.Foundation.NSCalendarUnitHour
+import platform.Foundation.NSCalendarUnitMinute
+import platform.Foundation.NSCalendarUnitMonth
+import platform.Foundation.NSCalendarUnitYear
+import platform.Foundation.NSDate
+import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSURL
@@ -16,6 +24,10 @@ import platform.UserNotifications.UNNotificationPresentationOptionBanner
 import platform.UserNotifications.UNNotificationPresentationOptionList
 import platform.UserNotifications.UNNotificationPresentationOptionSound
 import platform.UserNotifications.UNNotificationPresentationOptions
+import platform.UserNotifications.UNNotificationResponse
+import platform.UserNotifications.UNNotificationDefaultActionIdentifier
+import uz.toshmatov.focus.domain.reminder.LaunchRequests
+import uz.toshmatov.focus.domain.reminder.ReminderKind
 import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
 import platform.darwin.NSObject
 import uz.toshmatov.focus.domain.model.ReminderRepeat
@@ -43,10 +55,45 @@ private class ForegroundPresenter : NSObject(), UNUserNotificationCenterDelegate
             UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound
         )
     }
+
+    /** Notification tapped (also on a cold start, where iOS delivers this right after launch): open the task/habit. */
+    override fun userNotificationCenter(
+        center: UNUserNotificationCenter,
+        didReceiveNotificationResponse: UNNotificationResponse,
+        withCompletionHandler: () -> Unit
+    ) {
+        if (didReceiveNotificationResponse.actionIdentifier == UNNotificationDefaultActionIdentifier) {
+            val request = didReceiveNotificationResponse.notification.request
+            val info = request.content.userInfo
+            val kind = info["kind"] as? String
+            val refId = info["refId"] as? String
+            if (kind != null && refId != null) {
+                dispatchLaunch(kind, refId)
+            } else {
+                // Fallback: identifiers are "task:<id>", "habit:<id>", optionally with a "#..." slot suffix.
+                val key = request.identifier.substringBefore('#')
+                ReminderKind.entries.firstOrNull { key.startsWith("${it.prefix}:") }
+                    ?.let { dispatchLaunch(it.name, key.removePrefix("${it.prefix}:")) }
+            }
+        }
+        withCompletionHandler()
+    }
+
+    private fun dispatchLaunch(kind: String, refId: String) {
+        if (kind == ReminderKind.TASK.name) LaunchRequests.openTask(refId) else LaunchRequests.openHabit(refId)
+    }
 }
 
 // UNUserNotificationCenter keeps its delegate weakly, so hold it for the process lifetime.
 private val foregroundPresenter = ForegroundPresenter()
+
+/**
+ * Must run at app start (from Swift `iOSApp.init`), before the UI exists: for a tap that launches the app, iOS
+ * delivers the response only to a delegate that is already set when launching finishes.
+ */
+fun installNotificationDelegate() {
+    UNUserNotificationCenter.currentNotificationCenter().delegate = foregroundPresenter
+}
 
 class IosNotificationScheduler : NotificationScheduler {
     init {
