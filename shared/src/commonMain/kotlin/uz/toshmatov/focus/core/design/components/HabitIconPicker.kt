@@ -79,7 +79,8 @@ fun HabitIconPicker(
     onSelect: (String) -> Unit,
     strings: HabitIconStrings,
     modifier: Modifier = Modifier,
-    tabsContentPadding: PaddingValues = PaddingValues(0.dp),
+    /** Parent's horizontal padding: the tab row bleeds through it and re-applies it inside (no edge clipping). */
+    edgePadding: androidx.compose.ui.unit.Dp = 0.dp,
     gridHorizontalPadding: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     val selectedIcon = HabitIcons.resolve(selectedId)
@@ -97,8 +98,10 @@ fun HabitIconPicker(
     Column(modifier = modifier.fillMaxWidth()) {
         LazyRow(
             state = tabState,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = tabsContentPadding,
+            modifier = Modifier
+                .fillMaxWidth()
+                .bleedHorizontally(edgePadding),
+            contentPadding = PaddingValues(horizontal = edgePadding),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(categories, key = { it.name }) { cat ->

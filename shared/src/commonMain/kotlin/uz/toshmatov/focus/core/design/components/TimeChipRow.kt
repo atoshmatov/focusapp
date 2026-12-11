@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Default "HH:mm" choices for reminders (habits and tasks share them). */
@@ -29,13 +30,22 @@ fun TimeChipRow(
     selected: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
-    options: List<String> = ReminderTimeOptions
+    options: List<String> = ReminderTimeOptions,
+    /**
+     * The parent's horizontal padding. The row bleeds through it and re-applies it as *inner* padding,
+     * so chips scroll to the very edge (soft fade) instead of being cut at the padding line.
+     */
+    edgePadding: Dp = 0.dp
 ) {
     val scheme = MaterialTheme.colorScheme
+    val scroll = rememberScrollState()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+            .bleedHorizontally(edgePadding)
+            .horizontalEdgeFade(scroll)
+            .horizontalScroll(scroll)
+            .padding(horizontal = edgePadding, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         options.forEach { t ->

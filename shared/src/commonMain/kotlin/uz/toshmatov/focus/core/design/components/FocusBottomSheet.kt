@@ -77,7 +77,7 @@ fun FocusBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = cap)
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = FocusBottomSheetDefaults.HorizontalPadding)
                     .padding(bottom = 24.dp)
             ) {
                 if (title != null) {
@@ -118,4 +118,9 @@ fun FocusBottomSheet(
             }
         }
     }
+}
+
+object FocusBottomSheetDefaults {
+    /** Inner horizontal padding of every sheet; horizontal scrollers bleed through it (see bleedHorizontally). */
+    val HorizontalPadding = 24.dp
 }
