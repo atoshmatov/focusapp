@@ -232,9 +232,11 @@ fun DashboardScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (state.habits.isEmpty()) {
                     FocusEmptyState(
-                        icon = FocusIcons.Flame,
+                        icon = FocusIcons.CalendarCheck,
                         title = strings.noHabitsYet,
                         subtitle = strings.noHabitsSubtitle,
+                        actionLabel = "+ ${strings.addHabit}",
+                        onActionClick = { onIntent(DashboardIntent.OpenAddHabitSheet) },
                         verticalPadding = 20.dp
                     )
                 } else {
@@ -247,11 +249,14 @@ fun DashboardScreen(
                         )
                     }
                 }
-                AddHabitRow(
-                    title = strings.addHabit,
-                    subtitle = flowStrings.addHabitSubtitle,
-                    onClick = { onIntent(DashboardIntent.OpenAddHabitSheet) }
-                )
+                // With no habits the empty state itself carries the add action; otherwise a compact row.
+                if (state.habits.isNotEmpty()) {
+                    AddHabitRow(
+                        title = strings.addHabit,
+                        subtitle = flowStrings.addHabitSubtitle,
+                        onClick = { onIntent(DashboardIntent.OpenAddHabitSheet) }
+                    )
+                }
             }
         } // End scrollable Column
 
