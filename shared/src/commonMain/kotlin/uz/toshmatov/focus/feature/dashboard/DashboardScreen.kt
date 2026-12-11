@@ -26,6 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import uz.toshmatov.focus.core.localization.LocalLanguageSelection
+import uz.toshmatov.focus.core.localization.getHabitFlowStrings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTopBar
+import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
@@ -43,6 +47,8 @@ import uz.toshmatov.focus.core.navigation.Screen
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.feature.dashboard.component.AddHabitBottomSheet
+import uz.toshmatov.focus.feature.dashboard.component.AddHabitRow
+import uz.toshmatov.focus.feature.dashboard.component.HabitProgressChip
 import uz.toshmatov.focus.feature.dashboard.component.DurationPickerSection
 import uz.toshmatov.focus.feature.dashboard.component.CustomTimePickerBottomSheet
 import uz.toshmatov.focus.feature.dashboard.component.DashboardControlsRow
@@ -97,6 +103,8 @@ fun DashboardScreen(
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
+    val language = LocalLanguageSelection.current
+    val flowStrings = remember(language) { getHabitFlowStrings(language.language, language.uzbekNewAlphabet) }
     val scrollState = rememberScrollState()
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
@@ -125,7 +133,7 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(top = topInset + 54.dp, bottom = 135.dp),
+                .padding(top = topInset + FocusTopBarContentOffset, bottom = 135.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(10.dp))
@@ -202,44 +210,19 @@ fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = FocusIcons.Flame,
-                        contentDescription = null,
-                        tint = scheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = strings.dailyHabits.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = scheme.onSurfaceVariant.copy(alpha = 0.85f),
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.1.sp
-                        )
-                    )
-                }
-
-                // + Yangi odat qo'shish tugmasi
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(scheme.primaryContainer)
-                        .border(1.dp, scheme.primary.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                        .softClickable(
-                            onClick = { onIntent(DashboardIntent.OpenAddHabitSheet) },
-                            shape = RoundedCornerShape(8.dp),
-                            pressedScale = 0.90f
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "+ ${strings.addHabit}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.primary,
-                            fontSize = 11.sp
-                        )
+                Text(
+                    text = strings.dailyHabits.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = scheme.onSurfaceVariant.copy(alpha = 0.85f),
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+                if (state.habits.isNotEmpty()) {
+                    HabitProgressChip(
+                        done = state.habits.count { it.isCompletedToday },
+                        total = state.habits.size
                     )
                 }
             }
@@ -252,8 +235,6 @@ fun DashboardScreen(
                         icon = FocusIcons.Flame,
                         title = strings.noHabitsYet,
                         subtitle = strings.noHabitsSubtitle,
-                        actionLabel = "+ ${strings.addHabit}",
-                        onActionClick = { onIntent(DashboardIntent.OpenAddHabitSheet) },
                         verticalPadding = 20.dp
                     )
                 } else {
@@ -266,6 +247,11 @@ fun DashboardScreen(
                         )
                     }
                 }
+                AddHabitRow(
+                    title = strings.addHabit,
+                    subtitle = flowStrings.addHabitSubtitle,
+                    onClick = { onIntent(DashboardIntent.OpenAddHabitSheet) }
+                )
             }
         } // End scrollable Column
 
@@ -291,14 +277,15 @@ fun DashboardScreen(
     // Modal BottomSheet for Adding Custom Habit
     if (state.isAddHabitSheetOpen) {
         AddHabitBottomSheet(
-            onSave = { title, type, duration, time, icon ->
+            onSave = { title, type, duration, time, icon, startNow ->
                 onIntent(
                     DashboardIntent.CreateCustomHabit(
                         title = title,
                         type = type,
                         durationMinutes = duration,
                         scheduledTime = time,
-                        iconType = icon
+                        iconType = icon,
+                        startNow = startNow
                     )
                 )
             },

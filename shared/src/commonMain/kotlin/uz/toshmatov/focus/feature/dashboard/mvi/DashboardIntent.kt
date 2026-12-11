@@ -20,7 +20,8 @@ sealed interface DashboardIntent : UiIntent {
         val type: HabitType,
         val durationMinutes: Int,
         val scheduledTime: String,
-        val iconType: String
+        val iconType: String,
+        val startNow: Boolean = false
     ) : DashboardIntent
     data class DeleteHabit(val habitId: String) : DashboardIntent
     data class SelectTask(val task: TaskItem) : DashboardIntent

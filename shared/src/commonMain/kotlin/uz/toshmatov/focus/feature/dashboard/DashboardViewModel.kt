@@ -50,6 +50,25 @@ class DashboardViewModel(
         }
     }
 
+    private suspend fun startHabitFocus(habit: HabitItem) {
+        updateState {
+            copy(
+                selectedPreset = FocusPreset.CUSTOM,
+                customMinutes = habit.durationMinutes,
+                remainingMs = habit.durationMinutes * 60 * 1000L
+            )
+        }
+        val session = timerEngine.startSession(
+            preset = FocusPreset.CUSTOM,
+            durationMinutes = habit.durationMinutes,
+            taskTitle = habit.title,
+            habitId = habit.id
+        )
+        updateState { copy(activeSession = session) }
+        startTicker()
+        sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
+    }
+
     private fun startTicker() {
         tickerJob?.cancel()
         tickerJob = viewModelScope.launch {
@@ -212,25 +231,7 @@ class DashboardViewModel(
                 }
             }
             is DashboardIntent.StartHabitFocus -> {
-                viewModelScope.launch {
-                    val habit = intent.habit
-                    updateState {
-                        copy(
-                            selectedPreset = FocusPreset.CUSTOM,
-                            customMinutes = habit.durationMinutes,
-                            remainingMs = habit.durationMinutes * 60 * 1000L
-                        )
-                    }
-                    val session = timerEngine.startSession(
-                        preset = FocusPreset.CUSTOM,
-                        durationMinutes = habit.durationMinutes,
-                        taskTitle = habit.title,
-                        habitId = habit.id
-                    )
-                    updateState { copy(activeSession = session) }
-                    startTicker()
-                    sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
-                }
+                viewModelScope.launch { startHabitFocus(intent.habit) }
             }
             is DashboardIntent.ToggleHabitDone -> {
                 viewModelScope.launch {
@@ -258,6 +259,7 @@ class DashboardViewModel(
                     habitRepository.saveHabit(newHabit)
                     reminderOnboarding.onReminderSet()
                     updateState { copy(isAddHabitSheetOpen = false) }
+                    if (intent.startNow && newHabit.type == HabitType.FOCUS) startHabitFocus(newHabit)
                 }
             }
             is DashboardIntent.DeleteHabit -> {
