@@ -1,72 +1,78 @@
 package uz.toshmatov.focus.core.navigation
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
+import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import uz.toshmatov.focus.core.design.components.CalmBottomNavBar
 import uz.toshmatov.focus.core.design.theme.FocusTheme
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.getStrings
 import uz.toshmatov.focus.domain.model.FocusPreset
-import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.domain.model.UserPreferences
-import uz.toshmatov.focus.domain.repository.PreferencesRepository
-import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.reminder.LaunchRequests
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
 import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
+import uz.toshmatov.focus.domain.repository.PreferencesRepository
+import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.usecase.TimerEngine
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
-import uz.toshmatov.focus.feature.analytics.AnalyticsRoute
-import uz.toshmatov.focus.feature.blocking.AppBlockingRoute
-import uz.toshmatov.focus.feature.dashboard.DashboardRoute
 import uz.toshmatov.focus.feature.focus.ActiveTimerRoute
 import uz.toshmatov.focus.feature.mahalla.MahallaRoute
+import uz.toshmatov.focus.feature.notifications.NotificationCenterRoute
 import uz.toshmatov.focus.feature.onboarding.WelcomeScreen
 import uz.toshmatov.focus.feature.recovery.FocusRecoveryRoute
 import uz.toshmatov.focus.feature.recovery.SessionCompleteScreen
-import uz.toshmatov.focus.feature.settings.SettingsRoute
-import uz.toshmatov.focus.feature.tasks.TaskListRoute
-import uz.toshmatov.focus.platform.PlatformBackHandler
 import uz.toshmatov.focus.platform.SystemBarsEffect
 
+/**
+ * Root of the app UI. Navigation structure:
+ *
+ * ```
+ * root NavHost
+ * └── main_graph
+ *     ├── home            HomeScreen: bottom bar + its own NavHost
+ *     │   └── home_graph  dashboard · task_list · app_blocking · analytics · settings
+ *     ├── welcome
+ *     ├── active_timer
+ *     ├── focus_recovery
+ *     ├── session_complete
+ *     ├── mahalla
+ *     └── notifications
+ * ```
+ * The bottom bar exists only inside `home`, so it is never shown on (or hidden from) any other screen.
+ */
 @Composable
 fun FocusMainApp(
     timerEngine: TimerEngine = koinInject(),
@@ -82,16 +88,38 @@ fun FocusMainApp(
     // Active session is cleared once finished, so the completion screen reads the latest finished one.
     val finishedSession = sessionHistory.maxByOrNull { it.startedAtUtc }
 
-    var currentRoute by rememberSaveable {
-        mutableStateOf(Screen.Dashboard.route)
+    val rootNav = rememberNavController()
+    // A tab asked for from outside Home; Home selects it and clears it.
+    var pendingTab by rememberSaveable { mutableStateOf<String?>(null) }
+
+    /** Back to Home (whatever is on top of it goes) with [tab] selected. */
+    fun showTab(tab: String) {
+        pendingTab = tab
+        val homeInStack = rootNav.currentBackStack.value.any { it.destination.route == Screen.Home.route }
+        if (homeInStack) {
+            rootNav.popBackStack(Screen.Home.route, inclusive = false)
+        } else {
+            rootNav.navigate(Screen.Home.route) { popUpTo(Screen.MainGraph.route) }
+        }
     }
 
-    // System Back: inner screens return to Dashboard (a running session keeps running);
-    // on Dashboard/Welcome the handler is disabled so Back exits the app as usual.
-    PlatformBackHandler(
-        enabled = currentRoute != Screen.Dashboard.route && currentRoute != Screen.Welcome.route
-    ) {
-        currentRoute = Screen.Dashboard.route
+    /**
+     * Single entry point for every navigation request. Tabs go to Home; Welcome replaces the whole main graph
+     * content; any other screen sits directly on Home, so Back from it returns to the tabs and one flow screen
+     * replaces another (timer -> session complete) instead of stacking up.
+     */
+    fun open(route: String) {
+        when {
+            NavigationItem.isTab(route) -> showTab(route)
+            route == Screen.Welcome.route -> rootNav.navigate(route) {
+                popUpTo(Screen.MainGraph.route)
+                launchSingleTop = true
+            }
+            else -> rootNav.navigate(route) {
+                popUpTo(Screen.Home.route)
+                launchSingleTop = true
+            }
+        }
     }
 
     // Reconcile session on launch to maintain accurate state without disruptive screen jumps
@@ -107,9 +135,12 @@ fun FocusMainApp(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reminderCoordinator.refresh() }
 
     // A tapped task reminder asks for the dashboard (the focus start screen); the dashboard picks the task up.
-    val pendingTaskId by LaunchRequests.pendingTaskId.collectAsState()
-    LaunchedEffect(pendingTaskId) {
-        if (pendingTaskId != null) currentRoute = Screen.Dashboard.route
+    // (Each tap once: the handled count survives recreation, so a rotation does not jump back to Dashboard.)
+    val openRequests by LaunchRequests.openRequests.collectAsState()
+    var handledOpenRequests by rememberSaveable { mutableLongStateOf(0L) }
+    LaunchedEffect(openRequests) {
+        if (openRequests > handledOpenRequests) showTab(Screen.Dashboard.route)
+        handledOpenRequests = openRequests
     }
     val hintVisible by reminderOnboarding.hintVisible.collectAsState()
 
@@ -133,7 +164,7 @@ fun FocusMainApp(
                     confirmButton = {
                         TextButton(onClick = {
                             reminderOnboarding.dismissHint()
-                            currentRoute = Screen.Settings.route
+                            showTab(Screen.Settings.route)
                         }) { Text(currentStrings.reliabilityHintOpen) }
                     },
                     dismissButton = {
@@ -141,134 +172,71 @@ fun FocusMainApp(
                     }
                 )
             }
-            val showBottomNav = currentRoute in listOf(
-                Screen.Dashboard.route,
-                Screen.TaskList.route,
-                Screen.AppBlocking.route,
-                Screen.Analytics.route,
-                Screen.Settings.route
-            )
-
-            val navLabels = mapOf(
-                NavigationItem.DASHBOARD to currentStrings.navFocus,
-                NavigationItem.TASKS to currentStrings.navTasks,
-                NavigationItem.BLOCKING to currentStrings.navShield,
-                NavigationItem.ANALYTICS to currentStrings.navStats,
-                NavigationItem.SETTINGS to currentStrings.navSettings
-            )
-
-            val scheme = MaterialTheme.colorScheme
-            val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val bottomKeepClear = if (showBottomNav) navInset + 62.dp + 16.dp else navInset
-
-            // Root container with true edge-to-edge fullscreen
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(scheme.background)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
-                // Content Layer - Fullscreen edge-to-edge without status bar clip
-                Box(modifier = Modifier.fillMaxSize()) {
-                    AnimatedContent(
-                        targetState = currentRoute,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "screenTransition"
-                    ) { route ->
-                        when (route) {
-                            Screen.Welcome.route -> {
-                                WelcomeScreen(
-                                    onContinue = {
-                                        scope.launch {
-                                            preferencesRepository.setOnboardingCompleted(true)
-                                            currentRoute = Screen.Dashboard.route
-                                        }
+                // Main graph: Home (tabs + bottom bar) and the full-screen destinations around it.
+                NavHost(
+                    navController = rootNav,
+                    startDestination = Screen.MainGraph.route,
+                    modifier = Modifier.fillMaxSize(),
+                    enterTransition = { fadeIn() },
+                    exitTransition = { fadeOut() }
+                ) {
+                    navigation(startDestination = Screen.Home.route, route = Screen.MainGraph.route) {
+                        composable(Screen.Home.route) {
+                            HomeScreen(
+                                tabRequest = pendingTab,
+                                onTabRequestHandled = { pendingTab = null },
+                                onOpen = ::open
+                            )
+                        }
+                        composable(Screen.Welcome.route) {
+                            WelcomeScreen(
+                                onContinue = {
+                                    scope.launch {
+                                        preferencesRepository.setOnboardingCompleted(true)
+                                        showTab(Screen.Dashboard.route)
                                     }
-                                )
-                            }
-
-                            Screen.Dashboard.route -> {
-                                DashboardRoute(
-                                    onNavigate = { currentRoute = it }
-                                )
-                            }
-
-                            Screen.ActiveTimer.route -> {
-                                ActiveTimerRoute(
-                                    onNavigate = { currentRoute = it }
-                                )
-                            }
-
-                            Screen.FocusRecovery.route -> {
-                                FocusRecoveryRoute(
-                                    onNavigate = { currentRoute = it }
-                                )
-                            }
-
-                            Screen.SessionComplete.route -> {
-                                SessionCompleteScreen(
-                                    session = activeSession ?: finishedSession,
-                                    onSaveEnergyAndFinish = { energy ->
-                                        if (energy != null && finishedSession != null) {
-                                            sessionRepository.saveSession(finishedSession.copy(energyAfter = energy))
-                                        }
-                                        currentRoute = Screen.Dashboard.route
-                                    },
-                                    onStartBreak = {
-                                        scope.launch {
-                                            timerEngine.startSession(
-                                                preset = FocusPreset.CUSTOM,
-                                                durationMinutes = 5,
-                                                taskTitle = currentStrings.calmBreakTaskTitle
-                                            )
-                                            currentRoute = Screen.ActiveTimer.route
-                                        }
+                                }
+                            )
+                        }
+                        composable(Screen.ActiveTimer.route) { ActiveTimerRoute(onNavigate = ::open) }
+                        composable(Screen.FocusRecovery.route) { FocusRecoveryRoute(onNavigate = ::open) }
+                        composable(Screen.SessionComplete.route) {
+                            SessionCompleteScreen(
+                                session = activeSession ?: finishedSession,
+                                onSaveEnergyAndFinish = { energy ->
+                                    if (energy != null && finishedSession != null) {
+                                        sessionRepository.saveSession(finishedSession.copy(energyAfter = energy))
                                     }
-                                )
-                            }
-
-                            Screen.TaskList.route -> {
-                                TaskListRoute()
-                            }
-
-                            Screen.AppBlocking.route -> {
-                                AppBlockingRoute()
-                            }
-
-                            Screen.Analytics.route -> {
-                                AnalyticsRoute(
-                                    onOpenMahalla = { currentRoute = Screen.Mahalla.route }
-                                )
-                            }
-
-                            Screen.Mahalla.route -> {
-                                MahallaRoute(
-                                    onBack = { currentRoute = Screen.Dashboard.route }
-                                )
-                            }
-
-                            Screen.Settings.route -> {
-                                SettingsRoute(
-                                    onNavigate = { currentRoute = it }
-                                )
-                            }
-
-                            Screen.NotificationCenter.route -> {
-                                uz.toshmatov.focus.feature.notifications.NotificationCenterRoute(
-                                    onBack = { currentRoute = Screen.Dashboard.route }
-                                )
-                            }
-
-                            else -> {
-                                DashboardRoute(
-                                    onNavigate = { currentRoute = it }
-                                )
-                            }
+                                    showTab(Screen.Dashboard.route)
+                                },
+                                onStartBreak = {
+                                    scope.launch {
+                                        timerEngine.startSession(
+                                            preset = FocusPreset.CUSTOM,
+                                            durationMinutes = 5,
+                                            taskTitle = currentStrings.calmBreakTaskTitle
+                                        )
+                                        open(Screen.ActiveTimer.route)
+                                    }
+                                }
+                            )
+                        }
+                        composable(Screen.Mahalla.route) {
+                            MahallaRoute(onBack = dropUnlessResumed { rootNav.popBackStack() })
+                        }
+                        composable(Screen.NotificationCenter.route) {
+                            NotificationCenterRoute(onBack = dropUnlessResumed { rootNav.popBackStack() })
                         }
                     }
                 }
 
                 // Top subtle gradient scrim (lets scrolled content pass behind status bar cleanly)
-                val topScrimColor = scheme.background
+                val topScrimColor = MaterialTheme.colorScheme.background
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -282,34 +250,6 @@ fun FocusMainApp(
                             )
                         )
                 )
-
-                // Bottom gradient veil behind the floating pill navigation bar
-                if (showBottomNav) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(bottomKeepClear)
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to Color.Transparent,
-                                    0.45f to scheme.background.copy(alpha = 0.85f),
-                                    1f to scheme.background.copy(alpha = 0.98f)
-                                )
-                            )
-                    )
-
-                    // Floating pill bottom navigation resting naturally at navigation boundary
-                    CalmBottomNavBar(
-                        currentRoute = currentRoute,
-                        onNavigate = { currentRoute = it },
-                        labels = navLabels,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = navInset, start = 14.dp, end = 14.dp)
-                            .fillMaxWidth()
-                    )
-                }
             }
         }
     }

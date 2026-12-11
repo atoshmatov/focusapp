@@ -1,6 +1,13 @@
 package uz.toshmatov.focus.core.navigation
 
 sealed class Screen(val route: String) {
+    /** Root graph: the Home container plus every full-screen destination (no bottom bar there). */
+    data object MainGraph : Screen("main_graph")
+    /** Destination in [MainGraph] that hosts the bottom bar and the nested [HomeGraph]. */
+    data object Home : Screen("home")
+    /** Nested graph inside [Home]: exactly the bottom-bar tabs, starting at [Dashboard]. */
+    data object HomeGraph : Screen("home_graph")
+
     data object Welcome : Screen("welcome")
     data object Dashboard : Screen("dashboard")
     data object FocusSetup : Screen("focus_setup")

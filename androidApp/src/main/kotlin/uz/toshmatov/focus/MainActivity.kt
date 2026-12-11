@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleReminderIntent(intent: Intent?) {
-        intent?.getStringExtra("extra_task_id")?.let { LaunchRequests.pendingTaskId.value = it }
+        intent?.getStringExtra("extra_task_id")?.let(LaunchRequests::openTask)
     }
 
     private fun configureLockScreenFlags() {
