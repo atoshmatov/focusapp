@@ -69,7 +69,11 @@ fun MahallaScreen(
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val isEmpty = state.buildings.isEmpty() && state.trees.isEmpty()
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selected = state.map.buildings.firstOrNull { it.item.sessionId == selectedId }
+    // Plan sheet and the "preview a type on plot 1" mode: view-only, never saved anywhere.
+    var planOpen by rememberSaveable { mutableStateOf(false) }
+    var previewName by rememberSaveable { mutableStateOf<String?>(null) }
+    val preview = previewName?.let { name -> BuildingType.entries.firstOrNull { it.name == name } }
+    val selected = state.map.buildings.firstOrNull { it.item.sessionId == selectedId }.takeIf { preview == null }
 
     Box(modifier = modifier.fillMaxSize().background(scheme.background)) {
         Column(
@@ -86,9 +90,16 @@ fun MahallaScreen(
                 selectedId = selected?.item?.sessionId,
                 onSelect = { selectedId = it },
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+                preview = preview,
+                topStart = { PlanButton(onClick = { planOpen = true }) },
                 overlay = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        MapOverlaySlot(visible = isEmpty) {
+                        MapOverlaySlot(visible = preview != null) {
+                            val shown = remember { mutableStateOf<BuildingType?>(null) }
+                            if (preview != null) shown.value = preview
+                            shown.value?.let { PreviewBanner(it, onClose = { previewName = null }) }
+                        }
+                        MapOverlaySlot(visible = isEmpty && preview == null) {
                             FocusEmptyState(
                                 icon = FocusIcons.Leaf,
                                 title = strings.mahallaEmptyTitle,
@@ -96,7 +107,7 @@ fun MahallaScreen(
                                 verticalPadding = 16.dp
                             )
                         }
-                        MapOverlaySlot(visible = !isEmpty && selected == null) { MapHint(strings.mahalla.mapHint) }
+                        MapOverlaySlot(visible = !isEmpty && selected == null && preview == null) { MapHint(strings.mahalla.mapHint) }
                         MapOverlaySlot(visible = selected != null) {
                             // Keep the last card while it slides out.
                             val shown = remember { mutableStateOf<PlacedBuilding?>(null) }
@@ -118,6 +129,18 @@ fun MahallaScreen(
         ) {
             FocusTopBar(title = strings.mahallaTitle, onBack = onBack)
         }
+    }
+
+    if (planOpen) {
+        MahallaPlanSheet(
+            state = state,
+            onDismiss = { planOpen = false },
+            onPreview = { type ->
+                selectedId = null
+                previewName = type.name
+                planOpen = false
+            }
+        )
     }
 }
 
