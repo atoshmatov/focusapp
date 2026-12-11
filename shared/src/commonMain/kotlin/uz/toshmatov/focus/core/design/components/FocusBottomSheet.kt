@@ -30,6 +30,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -131,24 +138,35 @@ fun FocusBottomSheet(
                             .padding(bottom = 24.dp)
                     ) { content() }
                 } else {
-                    // Scrolling body + sticky footer: the footer is never part of the scroll area, so it
-                    // can't be pushed out of view by tall content or the keyboard.
-                    Column(
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = hPad)
-                            .padding(bottom = 12.dp)
-                    ) { content() }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(scheme.surface)
-                            .padding(horizontal = hPad)
-                            .padding(top = 10.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) { footer() }
+                    // Floating footer: content scrolls underneath it (a short fade keeps the buttons legible)
+                    // and gets bottom space equal to the footer height, so the last field can still be reached.
+                    val density = LocalDensity.current
+                    var footerHeight by remember { mutableStateOf(0.dp) }
+                    Box(modifier = Modifier.weight(1f, fill = false).fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = hPad)
+                                .padding(bottom = footerHeight + 8.dp)
+                        ) { content() }
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .onSizeChanged { footerHeight = with(density) { it.height.toDp() } }
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to scheme.surface.copy(alpha = 0f),
+                                        0.28f to scheme.surface.copy(alpha = 0.92f),
+                                        1f to scheme.surface
+                                    )
+                                )
+                                .padding(horizontal = hPad)
+                                .padding(top = 28.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) { footer() }
+                    }
                 }
             }
         }
