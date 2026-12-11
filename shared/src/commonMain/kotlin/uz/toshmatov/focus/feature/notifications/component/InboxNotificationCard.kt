@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -106,6 +107,8 @@ fun InboxNotificationCard(
             customActions = listOf(CustomAccessibilityAction(strings.dismiss) { onDismiss(); true })
         },
         backgroundContent = {
+            // Only while swiping: translucent (glass / read) cards must not show the trash through them at rest.
+            if (swipe.dismissDirection != SwipeToDismissBoxValue.EndToStart) return@SwipeToDismissBox
             val progress = if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) swipe.progress else 0f
             val iconScale by animateFloatAsState(if (progress > 0.35f) 1.1f else 0.85f, label = "dismiss-icon")
             Box(
@@ -145,7 +148,7 @@ private fun CardBody(
     val accent = tone.content()
     val unread = !item.isRead
     val androidFill by animateColorAsState(
-        if (unread) scheme.surface else scheme.surfaceVariant.copy(alpha = 0.45f),
+        if (unread) scheme.surface else scheme.surfaceVariant.copy(alpha = 0.45f).compositeOver(scheme.background),
         label = "inbox-fill"
     )
 

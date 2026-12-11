@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -137,7 +138,10 @@ fun Modifier.glassSurface(
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val fill = if (dark) scheme.surfaceVariant.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.68f)
+    // Without a real backdrop blur, a translucent fill only reveals the drop shadow underneath (a dark
+    // inner rectangle). Pre-blend the tint over the screen background so the glass stays clean.
+    val fill = (if (dark) scheme.surfaceVariant.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.68f))
+        .compositeOver(scheme.background)
     val sheen = Brush.verticalGradient(
         0f to Color.White.copy(alpha = if (dark) 0.10f else 0.55f),
         0.55f to Color.White.copy(alpha = 0f),
