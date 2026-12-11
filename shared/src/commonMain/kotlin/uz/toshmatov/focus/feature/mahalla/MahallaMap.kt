@@ -101,6 +101,12 @@ import uz.toshmatov.focus.core.design.components.MahallaPalette
 import uz.toshmatov.focus.core.design.components.MahallaTree
 import uz.toshmatov.focus.core.design.components.SeededRandom
 import uz.toshmatov.focus.core.design.components.mahallaPalette
+import uz.toshmatov.focus.core.design.components.drawBench
+import uz.toshmatov.focus.core.design.components.drawBlockWall
+import uz.toshmatov.focus.core.design.components.drawFlowerBed
+import uz.toshmatov.focus.core.design.components.drawFootbridge
+import uz.toshmatov.focus.core.design.components.drawGuzarPond
+import uz.toshmatov.focus.core.design.components.drawStreetLamp
 import uz.toshmatov.focus.core.design.components.stableSeed
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.theme.FocusTextStyles
@@ -174,7 +180,10 @@ internal fun MahallaMapView(
     selectedId: String?,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
-    overlay: @Composable () -> Unit = {}
+    /** A building type previewed from the plan sheet: drawn as a ghost on the next plot (nothing is saved). */
+    preview: BuildingType? = null,
+    overlay: @Composable () -> Unit = {},
+    topStart: @Composable () -> Unit = {}
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
@@ -214,6 +223,13 @@ internal fun MahallaMapView(
         LaunchedEffect(focus?.item?.sessionId, canvasW, canvasH, viewW, viewH) {
             viewport.centreOn((focusX + ox) * density, (focusY + oy) * density)
         }
+        // Previewing a type from the plan: bring the next plot into view.
+        LaunchedEffect(preview) {
+            if (preview != null) {
+                val p = map.nextPlot
+                viewport.centreOn((p.left + LOT_W / 2f + ox) * density, (p.top + LOT_H / 2f + oy) * density)
+            }
+        }
 
         val noRipple = remember { MutableInteractionSource() }
         Box(
@@ -237,13 +253,14 @@ internal fun MahallaMapView(
                     .clickable(interactionSource = noRipple, indication = null) { onSelect(null) }
                     .semantics { contentDescription = strings.mahalla.mapDescription }
             ) {
-                Canvas(Modifier.fillMaxSize()) { drawGround(map, colors, ox, oy, density) }
+                Canvas(Modifier.fillMaxSize()) { drawGround(map, colors, pal, ox, oy, density) }
 
                 // Sprites back to front, so nearer things overlap farther ones.
                 val sprites = remember(map) {
                     buildList<Pair<Float, Any>> {
                         map.trees.forEach { add(it.baseY to it) }
                         map.buildings.forEach { add(it.baseY to it) }
+                        map.decor.forEach { if (it.kind in StandingDecor) add(standingBaseY(it) to it) }
                         add(map.nextPlot.bottom - 4f to map.nextPlot)
                     }.sortedBy { it.first }.map { it.second }
                 }
@@ -264,24 +281,43 @@ internal fun MahallaMapView(
                                 onClick = { onSelect(if (s.item.sessionId == selectedId) null else s.item.sessionId) }
                             )
                         }
+                        is PlacedDecor -> key("d:" + s.kind.name + s.index) { StandingDecorSprite(s, ox, oy) }
                         is Plot -> key("next") {
-                            // The next plot: a construction-site ghost (blueprint, scaffold and crane).
-                            MahallaBuilding(
-                                type = BuildingType.HOUSE,
-                                progress = 0f,
-                                modifier = Modifier
-                                    .offset((s.left + LOT_W / 2f - SPRITE_W / 2f + ox).dp, (s.bottom - 4f - SPRITE_H * 82f / 90f + oy).dp)
-                                    .width(SPRITE_W.dp),
-                                contentDescription = strings.mahalla.nextPlot,
-                                animateEntrance = false,
-                                reduceMotion = true
-                            )
+                            val spot = Modifier
+                                .offset((s.left + LOT_W / 2f - SPRITE_W / 2f + ox).dp, (s.bottom - 4f - SPRITE_H * 82f / 90f + oy).dp)
+                                .width(SPRITE_W.dp)
+                            if (preview != null) {
+                                // A finished building of the previewed type, see-through: "it would look like this".
+                                MahallaBuilding(
+                                    type = preview,
+                                    progress = 1f,
+                                    modifier = spot.graphicsLayer { alpha = 0.62f },
+                                    contentDescription = strings.mahalla.previewBanner.replace("{name}", strings.buildingName(preview)),
+                                    animateEntrance = false,
+                                    reduceMotion = true
+                                )
+                            } else {
+                                // The next plot: a construction-site ghost (blueprint, scaffold and crane).
+                                MahallaBuilding(
+                                    type = BuildingType.HOUSE,
+                                    progress = 0f,
+                                    modifier = spot,
+                                    contentDescription = strings.mahalla.nextPlot,
+                                    animateEntrance = false,
+                                    reduceMotion = true
+                                )
+                            }
                         }
                     }
+                }
+                // Plan numbers on top of everything: 1 = next building, then 2, 3.
+                map.upcoming.forEachIndexed { i, plot ->
+                    key("plan:$i") { PlanMarker(i + 1, plot, ox, oy, showUnknown = i > 0) }
                 }
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(10.dp)) { overlay() }
+        Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { topStart() }
         val canZoomIn by remember { derivedStateOf { viewport.transform.scale < MapZoom.MAX - 0.001f } }
         val canZoomOut by remember { derivedStateOf { viewport.transform.scale > MapZoom.MIN + 0.001f } }
         ZoomControls(
@@ -619,7 +655,7 @@ internal fun MapOverlaySlot(visible: Boolean, content: @Composable () -> Unit) {
 // Ground
 // ---------------------------------------------------------------------------------------------
 
-private fun DrawScope.drawGround(map: MahallaMapLayout, c: MapColors, ox: Float, oy: Float, d: Float) {
+private fun DrawScope.drawGround(map: MahallaMapLayout, c: MapColors, pal: MahallaPalette, ox: Float, oy: Float, d: Float) {
     fun x(w: Float) = (w + ox) * d
     fun y(w: Float) = (w + oy) * d
     val used = map.blocks.toHashSet()
@@ -632,7 +668,7 @@ private fun DrawScope.drawGround(map: MahallaMapLayout, c: MapColors, ox: Float,
     val by1 = floor((size.height / d - oy) / PITCH_Y).toInt() + 1
     for (bx in bx0..bx1) for (by in by0..by1) {
         val cell = BlockCell(bx, by)
-        if (cell in used) drawBlock(cell, c, occupied, map.nextPlot, ::x, ::y, d)
+        if (cell in used) drawBlock(cell, c, occupied, map.upcoming, ::x, ::y, d)
         else drawField(cell, c, ::x, ::y, d)
     }
 
@@ -663,10 +699,46 @@ private fun DrawScope.drawGround(map: MahallaMapLayout, c: MapColors, ox: Float,
         val cy = y(by * PITCH_Y - ROAD / 2f)
         drawLine(c.dash, Offset(x(bx * PITCH_X + 6f), cy), Offset(x(bx * PITCH_X + BLOCK_W - 6f), cy), 1.4f * d, pathEffect = dash)
     }
+
+    drawGroundDecor(map, c, pal, ::x, ::y, d)
+}
+
+/** Parts that stand up and need depth sorting with buildings; the rest lie in the ground canvas. */
+internal val StandingDecor = setOf(DecorKind.WELL, DecorKind.PLANE_TREE)
+
+/** Ground line of a standing part (a plane tree's trunk stands a little below the junction centre). */
+internal fun standingBaseY(p: PlacedDecor): Float = if (p.kind == DecorKind.PLANE_TREE) p.y + 8f else p.y
+
+/** Walls first, then the flat parts, then lamps; all static, drawn once into the ground layer. */
+private val GroundDecorOrder = listOf(
+    DecorKind.WALL, DecorKind.BRIDGE, DecorKind.FLOWER_BED, DecorKind.BENCH, DecorKind.POND, DecorKind.LAMP
+)
+
+private fun DrawScope.drawGroundDecor(
+    map: MahallaMapLayout, c: MapColors, pal: MahallaPalette,
+    x: (Float) -> Float, y: (Float) -> Float, d: Float
+) {
+    if (map.decor.isEmpty()) return
+    val byKind = map.decor.groupBy { it.kind }
+    GroundDecorOrder.forEach { kind ->
+        byKind[kind]?.forEach { p ->
+            when (kind) {
+                DecorKind.WALL -> drawBlockWall(
+                    pal, x(p.x + 3f), y(p.y + VERGE - 2f), x(p.x + BLOCK_W - 3f), y(p.y + BLOCK_H - VERGE + 2f), d, p.variant
+                )
+                DecorKind.BRIDGE -> drawFootbridge(pal, x(p.x), y(p.y), d, p.variant)
+                DecorKind.FLOWER_BED -> drawFlowerBed(pal, x(p.x), y(p.y), d, p.variant)
+                DecorKind.BENCH -> drawBench(pal, x(p.x), y(p.y), d, p.variant)
+                DecorKind.POND -> drawGuzarPond(pal, x(p.x), y(p.y), d, p.variant, c.pavement)
+                DecorKind.LAMP -> drawStreetLamp(pal, x(p.x), y(p.y), d, p.variant)
+                else -> Unit
+            }
+        }
+    }
 }
 
 private fun DrawScope.drawBlock(
-    cell: BlockCell, c: MapColors, occupied: Set<Plot>, next: Plot,
+    cell: BlockCell, c: MapColors, occupied: Set<Plot>, upcoming: List<Plot>,
     x: (Float) -> Float, y: (Float) -> Float, d: Float
 ) {
     val l = cell.left
@@ -685,16 +757,26 @@ private fun DrawScope.drawBlock(
         val p = Plot(l + MapSpec.SIDE + col * (LOT_W + MapSpec.LOT_GAP), t + VERGE + row * (LOT_H + MapSpec.LOT_GAP))
         val topLeft = Offset(x(p.left), y(p.top))
         val sz = Size(LOT_W * d, LOT_H * d)
+        val planned = upcoming.indexOf(p)
         when {
             p in occupied -> {
                 drawRoundRect(c.lot, topLeft, sz, CornerRadius(8f * d))
                 drawRoundRect(c.lotEdge, topLeft, sz, CornerRadius(8f * d), style = Stroke(1.2f * d))
             }
-            p == next -> {
+            planned == 0 -> {
                 drawRoundRect(c.next.copy(alpha = 0.08f), topLeft, sz, CornerRadius(8f * d))
                 drawRoundRect(
                     c.next.copy(alpha = 0.6f), topLeft, sz, CornerRadius(8f * d),
                     style = Stroke(1.5f * d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f * d, 5f * d)))
+                )
+            }
+            planned > 0 -> {
+                // Later plots of the plan: fainter, finer dashes (they fade with their place in the queue).
+                val a = 0.42f - 0.1f * (planned - 1)
+                drawRoundRect(c.next.copy(alpha = 0.04f), topLeft, sz, CornerRadius(8f * d))
+                drawRoundRect(
+                    c.next.copy(alpha = a), topLeft, sz, CornerRadius(8f * d),
+                    style = Stroke(1.1f * d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * d, 4f * d)))
                 )
             }
             else -> {
