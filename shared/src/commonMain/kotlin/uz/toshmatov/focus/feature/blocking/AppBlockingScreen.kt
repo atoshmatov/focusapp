@@ -40,6 +40,7 @@ import uz.toshmatov.focus.feature.blocking.component.IosScreenTimePermissionCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTextField
 import uz.toshmatov.focus.core.design.components.FocusTopBar
+import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.domain.model.BlockingAuthorizationStatus
@@ -98,7 +99,7 @@ fun AppBlockingScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(top = topInset + 54.dp, bottom = 135.dp)
+                .padding(top = topInset + FocusTopBarContentOffset, bottom = 135.dp)
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 

@@ -28,8 +28,6 @@ import uz.toshmatov.focus.core.design.components.TimeWheelPicker
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.components.FocusBottomSheetDefaults
 import uz.toshmatov.focus.domain.model.ReminderRepeat
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import uz.toshmatov.focus.core.localization.LocalStrings
 
 @Composable
@@ -57,9 +55,16 @@ fun CreateTaskBottomSheet(
 
     FocusBottomSheet(
         onDismiss = onDismiss,
-        title = if (isEditing) strings.editTask else strings.newTask
+        title = if (isEditing) strings.editTask else strings.newTask,
+        footer = {
+            CalmPrimaryButton(
+                text = strings.saveTask,
+                onClick = onSave,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     ) {
-        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = strings.taskTitleAndIntention,
                 style = MaterialTheme.typography.labelMedium.copy(
@@ -206,14 +211,6 @@ fun CreateTaskBottomSheet(
                     }
                 }
             }
-
-            Spacer(Modifier.height(24.dp))
-
-            CalmPrimaryButton(
-                text = strings.saveTask,
-                onClick = onSave,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }

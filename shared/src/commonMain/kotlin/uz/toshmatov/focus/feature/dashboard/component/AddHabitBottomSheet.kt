@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import uz.toshmatov.focus.core.localization.getHabitIconStrings
+import uz.toshmatov.focus.core.localization.getHabitFlowStrings
 import uz.toshmatov.focus.core.localization.LocalLanguageSelection
 import uz.toshmatov.focus.core.design.components.HabitIconPicker
 import uz.toshmatov.focus.core.design.components.FocusBottomSheetDefaults
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
+import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.FocusBottomSheet
 import uz.toshmatov.focus.core.design.components.FocusTextField
 import uz.toshmatov.focus.core.design.components.TimeChipRow
@@ -48,7 +50,7 @@ import uz.toshmatov.focus.domain.model.HabitType
 
 @Composable
 fun AddHabitBottomSheet(
-    onSave: (title: String, type: HabitType, durationMinutes: Int, scheduledTime: String, iconType: String) -> Unit,
+    onSave: (title: String, type: HabitType, durationMinutes: Int, scheduledTime: String, iconType: String, startNow: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val strings = LocalStrings.current
@@ -63,11 +65,38 @@ fun AddHabitBottomSheet(
     val language = LocalLanguageSelection.current
     val iconStrings = remember(language) { getHabitIconStrings(language.language, language.uzbekNewAlphabet) }
 
+    val flowStrings = remember(language) { getHabitFlowStrings(language.language, language.uzbekNewAlphabet) }
+
     val durationOptions = listOf(15, 20, 25, 30, 45)
 
     FocusBottomSheet(
         onDismiss = onDismiss,
-        title = strings.addHabit
+        title = strings.addHabit,
+        footer = {
+            val canSave = title.isNotBlank()
+            if (habitType == HabitType.FOCUS) {
+                CalmPrimaryButton(
+                    text = flowStrings.saveAndStart,
+                    icon = FocusIcons.Play,
+                    enabled = canSave,
+                    onClick = { onSave(title, habitType, durationMinutes, scheduledTime, selectedIcon, true) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                CalmSecondaryButton(
+                    text = strings.saveHabit,
+                    enabled = canSave,
+                    onClick = { onSave(title, habitType, durationMinutes, scheduledTime, selectedIcon, false) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                CalmPrimaryButton(
+                    text = strings.saveHabit,
+                    enabled = canSave,
+                    onClick = { onSave(title, habitType, durationMinutes, scheduledTime, selectedIcon, false) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             FocusTextField(
@@ -217,17 +246,6 @@ fun AddHabitBottomSheet(
                 edgePadding = FocusBottomSheetDefaults.HorizontalPadding
             )
 
-            Spacer(Modifier.height(24.dp))
-
-            CalmPrimaryButton(
-                text = strings.saveHabit,
-                onClick = {
-                    if (title.isNotBlank()) {
-                        onSave(title, habitType, durationMinutes, scheduledTime, selectedIcon)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }

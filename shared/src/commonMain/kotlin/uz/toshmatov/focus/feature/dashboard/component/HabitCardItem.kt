@@ -6,13 +6,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +76,7 @@ fun HabitCardItem(
         borderColor = if (done) accent.copy(alpha = 0.35f) else scheme.outline,
         contentPadding = 12.dp
     ) {
+        Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -131,18 +131,6 @@ fun HabitCardItem(
 
             Spacer(Modifier.width(6.dp))
 
-            if (habit.type == HabitType.FOCUS && !done) {
-                RoundAction(
-                    icon = FocusIcons.Play,
-                    contentDescription = strings.startHabitSession,
-                    onClick = onStartFocus,
-                    fill = icon.tone.container(),
-                    tint = accent,
-                    iconOffset = 1.dp
-                )
-                Spacer(Modifier.width(6.dp))
-            }
-
             // Done toggle: circular (habit) — fills with the habit's tone.
             val checkScale by animateFloatAsState(
                 if (done) 1f else 0.6f,
@@ -187,6 +175,47 @@ fun HabitCardItem(
                 )
             }
         }
+        if (habit.type == HabitType.FOCUS && !done) {
+            Spacer(Modifier.height(10.dp))
+            StartFocusButton(
+                label = "${strings.startHabitSession} · ${habit.durationMinutes} ${strings.minutesShort}",
+                onClick = onStartFocus,
+                fill = icon.tone.container(),
+                tint = accent
+            )
+        }
+        }
+    }
+}
+
+/** Full-width labelled start action: an icon-only play circle was easy to miss and unclear. */
+@Composable
+private fun StartFocusButton(
+    label: String,
+    onClick: () -> Unit,
+    fill: androidx.compose.ui.graphics.Color,
+    tint: androidx.compose.ui.graphics.Color
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .softClickable(onClick = onClick, shape = shape, pressedScale = 0.97f, role = Role.Button)
+            .background(fill, shape)
+            .border(1.dp, tint.copy(alpha = 0.22f), shape),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(FocusIcons.Play, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = tint
+        )
     }
 }
 
@@ -232,34 +261,6 @@ private fun StreakChip(days: Int) {
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
             color = tone.content(),
             maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun RoundAction(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    fill: androidx.compose.ui.graphics.Color,
-    tint: androidx.compose.ui.graphics.Color,
-    iconOffset: Dp = 0.dp,
-) {
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .softClickable(onClick = onClick, shape = CircleShape, pressedScale = 0.9f, role = Role.Button)
-            .background(fill)
-            .border(1.dp, tint.copy(alpha = 0.22f), CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier
-                .size(16.dp)
-                .offset(x = iconOffset)
         )
     }
 }
