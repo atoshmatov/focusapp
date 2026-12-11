@@ -83,15 +83,14 @@ fun TaskListScreen(
         ) {
             if (activeTasks.isEmpty() && completedTasks.isEmpty()) {
                 item {
-                    FocusEmptyState(
-                        icon = FocusIcons.Tasks,
-                        title = strings.noTasksYet,
-                        subtitle = strings.noTasksSubtitle,
-                        actionLabel = "+ ${strings.newTask}",
-                        onActionClick = { onIntent(TasksIntent.OpenAddTaskSheet) },
-                        verticalPadding = 32.dp,
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
+                    Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                        FocusEmptyState(
+                            icon = FocusIcons.Tasks,
+                            title = strings.noTasksYet,
+                            subtitle = strings.noTasksSubtitle,
+                            verticalPadding = 32.dp
+                        )
+                    }
                 }
             }
 

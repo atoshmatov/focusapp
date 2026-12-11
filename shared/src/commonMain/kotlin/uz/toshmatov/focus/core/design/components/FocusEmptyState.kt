@@ -44,11 +44,8 @@ fun FocusEmptyState(
 ) {
     val scheme = MaterialTheme.colorScheme
 
-    FocusCard(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = verticalPadding,
-        backgroundColor = scheme.surface
-    ) {
+    // Flat on purpose: no card/background of its own, so it reads as part of the screen.
+    Box(modifier = modifier.fillMaxWidth().padding(vertical = verticalPadding)) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
