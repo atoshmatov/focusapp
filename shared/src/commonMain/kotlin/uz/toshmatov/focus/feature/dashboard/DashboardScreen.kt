@@ -54,6 +54,8 @@ import uz.toshmatov.focus.feature.dashboard.component.TaskSelectionBottomSheet
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardEffect
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardIntent
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardUiState
+import uz.toshmatov.focus.core.localization.rememberNotificationUiStrings
+import uz.toshmatov.focus.feature.notifications.inbox.rememberInboxFeed
 
 @Composable
 fun DashboardRoute(
@@ -71,9 +73,13 @@ fun DashboardRoute(
         }
     }
 
+    // Unread dot on the bell: same derived inbox the notification center shows.
+    val inbox = rememberInboxFeed(rememberNotificationUiStrings())
+
     DashboardScreen(
         state = state,
         onIntent = viewModel::onIntent,
+        hasUnreadNotifications = inbox.unreadCount > 0,
         onNotificationClick = { onNavigate(Screen.NotificationCenter.route) },
         onMahallaClick = { onNavigate(Screen.Mahalla.route) },
         modifier = modifier
@@ -86,7 +92,8 @@ fun DashboardScreen(
     onIntent: (DashboardIntent) -> Unit,
     onNotificationClick: () -> Unit = {},
     onMahallaClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hasUnreadNotifications: Boolean = false
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
@@ -277,7 +284,7 @@ fun DashboardScreen(
                 .padding(top = topInset)
                 .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
         ) {
-            FocusTopBar(onNotificationClick = onNotificationClick)
+            FocusTopBar(onNotificationClick = onNotificationClick, hasUnread = hasUnreadNotifications)
         }
     } // End root Box
 

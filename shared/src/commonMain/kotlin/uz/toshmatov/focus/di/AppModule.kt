@@ -2,6 +2,7 @@ package uz.toshmatov.focus.di
 
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
+import uz.toshmatov.focus.feature.notifications.inbox.NotificationInboxStore
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import uz.toshmatov.focus.data.repository.AppBlockingRepositoryImpl
@@ -61,6 +62,9 @@ val appModule = module {
             clock = get()
         )
     }
+
+    // Notification inbox read / dismissed state
+    single { NotificationInboxStore(createPlatformKeyValueStorage(), get()) }
 
     // Repositories
     single<SessionRepository> { SessionRepositoryImpl() }
