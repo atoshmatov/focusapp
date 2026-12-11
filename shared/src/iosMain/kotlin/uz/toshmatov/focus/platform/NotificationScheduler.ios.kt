@@ -160,7 +160,8 @@ class IosNotificationScheduler : NotificationScheduler {
     // Reminders. Repeating ones use calendar triggers that iOS re-fires by itself (no re-arming needed).
     private val defaults get() = NSUserDefaults.standardUserDefaults
 
-    private fun ids(key: String) = listOf(key, "$key#once") + (1..7).map { "$key#$it" }
+    private fun ids(key: String) =
+        listOf(key, "$key#once") + (1..7).map { "$key#$it" } + (1..SKIP_DAYS).map { "$key#s$it" }
 
     override fun scheduleReminder(spec: ReminderSpec) {
         cancelRequests(spec.key)
@@ -185,7 +186,21 @@ class IosNotificationScheduler : NotificationScheduler {
                 val seconds = ((at - Clock.System.now().toEpochMilliseconds()) / 1000.0).coerceAtLeast(1.0)
                 add("${spec.key}#once", UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false))
             }
-            ReminderRepeat.DAILY ->
+            // Today is skipped (habit done): a repeating trigger would still fire today, so arm the next days as
+            // single dated notifications instead. The app re-syncs on every foreground and restores the repeat.
+            ReminderRepeat.DAILY -> if (spec.notBeforeUtc != null && spec.notBeforeUtc > Clock.System.now().toEpochMilliseconds()) {
+                var after = Clock.System.now().toEpochMilliseconds()
+                for (i in 1..SKIP_DAYS) {
+                    val at = nextReminderTriggerUtc(spec, after) ?: break
+                    after = at
+                    val date = NSDate.dateWithTimeIntervalSince1970(at / 1000.0)
+                    val full = NSCalendar.currentCalendar.components(
+                        NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay or NSCalendarUnitHour or NSCalendarUnitMinute,
+                        fromDate = date
+                    )
+                    add("${spec.key}#s$i", UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(full, repeats = false))
+                }
+            } else
                 add(spec.key, UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(comps(null), repeats = true))
             ReminderRepeat.WEEKLY -> spec.days.filter { it in 1..7 }.forEach { d ->
                 add("${spec.key}#$d", UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(comps(d), repeats = true))
@@ -209,6 +224,7 @@ class IosNotificationScheduler : NotificationScheduler {
         (defaults.stringArrayForKey(KEYS) ?: emptyList<Any?>()).filterIsInstance<String>().toSet()
 
     private companion object {
+        const val SKIP_DAYS = 7
         const val KEYS = "uz.toshmatov.focus.reminder_keys"
     }
 }

@@ -5,9 +5,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.FocusStrings
 import uz.toshmatov.focus.core.localization.getStrings
+import uz.toshmatov.focus.domain.model.HabitCompletion
 import uz.toshmatov.focus.domain.model.HabitItem
 import uz.toshmatov.focus.domain.model.ReminderRepeat
 import uz.toshmatov.focus.domain.model.TaskItem
@@ -45,21 +52,23 @@ class ReminderCoordinator(
         combine(
             taskRepository.observeTasks(),
             habitRepository.observeHabits(),
+            habitRepository.observeCompletions(),
             preferencesRepository.observePreferences(),
             refreshTick
-        ) { tasks, habits, prefs, _ -> desiredNow(tasks, habits, prefs) }.collect { sync(it) }
+        ) { tasks, habits, completions, prefs, _ -> desiredNow(tasks, habits, prefs, completions) }.collect { sync(it) }
     }
 
     /** What should be armed right now: nothing while notifications are off or the OS permission is not granted. */
     internal suspend fun desiredNow(
         tasks: List<TaskItem>,
         habits: List<HabitItem>,
-        prefs: UserPreferences
+        prefs: UserPreferences,
+        completions: List<HabitCompletion> = emptyList()
     ): Map<String, ReminderSpec> {
         val granted = runCatching { scheduler.permissionStatus() }
             .getOrDefault(NotificationPermissionStatus.GRANTED) == NotificationPermissionStatus.GRANTED
         return if (prefs.notificationsEnabled && granted) {
-            desiredReminders(tasks, habits, prefs.strings(), clock.currentTimeUtcMillis())
+            desiredReminders(tasks, habits, prefs.strings(), clock.currentTimeUtcMillis(), completions)
         } else emptyMap()
     }
 
@@ -76,18 +85,26 @@ fun desiredReminders(
     tasks: List<TaskItem>,
     habits: List<HabitItem>,
     strings: FocusStrings,
-    nowUtc: Long
+    nowUtc: Long,
+    completions: List<HabitCompletion> = emptyList(),
+    zone: TimeZone = TimeZone.currentSystemDefault()
 ): Map<String, ReminderSpec> {
     val out = LinkedHashMap<String, ReminderSpec>()
+    val today = Instant.fromEpochMilliseconds(nowUtc).toLocalDateTime(zone).date
+    val startOfTomorrow = today.plus(DatePeriod(days = 1)).atStartOfDayIn(zone).toEpochMilliseconds()
     habits.forEach { h ->
         if (parseTime(h.scheduledTime) == null) return@forEach
         val key = ReminderKind.HABIT.keyFor(h.id)
-        out[key] = ReminderSpec(
+        val doneToday = completions.any { it.habitId == h.id && it.date == today.toString() }
+        val base = ReminderSpec(
             key = key, kind = ReminderKind.HABIT, refId = h.id,
             title = strings.reminderHabitNotifTitle, body = h.title,
             channelName = strings.reminderChannelName, channelDescription = strings.reminderChannelDesc,
             time = h.scheduledTime, repeat = ReminderRepeat.DAILY
         )
+        // Done today: skip today's occurrence (only matters while it is still ahead); tomorrow's stays.
+        val todayStillAhead = nextReminderTriggerUtc(base, nowUtc, zone)?.let { it < startOfTomorrow } == true
+        out[key] = if (doneToday && todayStillAhead) base.copy(notBeforeUtc = startOfTomorrow) else base
     }
     tasks.forEach { t ->
         val time = t.reminderTime ?: return@forEach
