@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTopBar
+import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.feature.tasks.component.CreateTaskBottomSheet
@@ -75,7 +76,7 @@ fun TaskListScreen(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp),
             contentPadding = PaddingValues(
-                top = topInset + 54.dp,
+                top = topInset + FocusTopBarContentOffset,
                 bottom = fabBottomOffset + 56.dp + 20.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)

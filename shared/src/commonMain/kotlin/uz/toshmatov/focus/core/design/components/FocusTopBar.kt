@@ -64,6 +64,12 @@ fun FocusTopBar(
     else MaterialTopBar(modifier, title, onBack, trailing)
 }
 
+/**
+ * Space a screen's scrolling content must reserve below the status bar for the pinned top bar
+ * (bar min height 52 + 2*6 padding on iOS = 64). Using less lets the first row slide under the bar's fill.
+ */
+val FocusTopBarContentOffset = 68.dp
+
 /** Content keyline of every screen (cards, section titles). */
 private val ScreenKeyline = 20.dp
 
