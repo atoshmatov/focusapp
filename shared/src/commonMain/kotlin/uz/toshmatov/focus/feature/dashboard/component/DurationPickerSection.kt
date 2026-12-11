@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import uz.toshmatov.focus.core.design.components.bleedHorizontally
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
@@ -87,7 +88,9 @@ fun DurationPickerSection(
             DurationRuler(
                 minutes = plannedMinutes,
                 onMinutesChange = onMinutesChange,
-                hapticsEnabled = hapticsEnabled
+                hapticsEnabled = hapticsEnabled,
+                // Bleed through the dashboard's 20dp keyline: ticks fade out at the screen edge, not mid-air.
+                modifier = Modifier.bleedHorizontally(20.dp)
             )
 
             Spacer(Modifier.height(12.dp))
