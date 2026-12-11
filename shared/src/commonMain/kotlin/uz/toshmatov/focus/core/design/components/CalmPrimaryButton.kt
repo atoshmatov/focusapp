@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,14 +40,15 @@ fun CalmPrimaryButton(
     Box(
         modifier = modifier
             .height(54.dp)
-            .clip(shape)
-            .background(bgColor)
             .softClickable(
                 onClick = onClick,
                 shape = shape,
                 pressedScale = 0.96f,
-                enabled = enabled
+                enabled = enabled,
+                rippleColor = contentColor,
+                role = Role.Button
             )
+            .background(bgColor)
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center
     ) {

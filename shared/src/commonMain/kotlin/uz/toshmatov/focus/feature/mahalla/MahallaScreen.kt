@@ -114,7 +114,7 @@ fun MahallaScreen(
                 .fillMaxWidth()
                 .background(scheme.background)
                 .padding(top = topInset)
-                .padding(horizontal = 20.dp, vertical = 6.dp)
+                .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
         ) {
             FocusTopBar(title = strings.mahallaTitle, onBack = onBack)
         }

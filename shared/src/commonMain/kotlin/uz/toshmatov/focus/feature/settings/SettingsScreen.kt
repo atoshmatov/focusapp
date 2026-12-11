@@ -279,7 +279,7 @@ fun SettingsScreen(
                     )
                 )
                 .padding(top = topInset)
-                .padding(horizontal = 20.dp, vertical = 6.dp)
+                .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
         ) {
             FocusTopBar()
         }
