@@ -1,6 +1,14 @@
 package uz.toshmatov.focus.platform
 
 import kotlinx.coroutines.CompletableDeferred
+import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarUnitDay
+import platform.Foundation.NSCalendarUnitHour
+import platform.Foundation.NSCalendarUnitMinute
+import platform.Foundation.NSCalendarUnitMonth
+import platform.Foundation.NSCalendarUnitYear
+import platform.Foundation.NSDate
+import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSURL
@@ -16,6 +24,10 @@ import platform.UserNotifications.UNNotificationPresentationOptionBanner
 import platform.UserNotifications.UNNotificationPresentationOptionList
 import platform.UserNotifications.UNNotificationPresentationOptionSound
 import platform.UserNotifications.UNNotificationPresentationOptions
+import platform.UserNotifications.UNNotificationResponse
+import platform.UserNotifications.UNNotificationDefaultActionIdentifier
+import uz.toshmatov.focus.domain.reminder.LaunchRequests
+import uz.toshmatov.focus.domain.reminder.ReminderKind
 import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
 import platform.darwin.NSObject
 import uz.toshmatov.focus.domain.model.ReminderRepeat
@@ -43,10 +55,45 @@ private class ForegroundPresenter : NSObject(), UNUserNotificationCenterDelegate
             UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound
         )
     }
+
+    /** Notification tapped (also on a cold start, where iOS delivers this right after launch): open the task/habit. */
+    override fun userNotificationCenter(
+        center: UNUserNotificationCenter,
+        didReceiveNotificationResponse: UNNotificationResponse,
+        withCompletionHandler: () -> Unit
+    ) {
+        if (didReceiveNotificationResponse.actionIdentifier == UNNotificationDefaultActionIdentifier) {
+            val request = didReceiveNotificationResponse.notification.request
+            val info = request.content.userInfo
+            val kind = info["kind"] as? String
+            val refId = info["refId"] as? String
+            if (kind != null && refId != null) {
+                dispatchLaunch(kind, refId)
+            } else {
+                // Fallback: identifiers are "task:<id>", "habit:<id>", optionally with a "#..." slot suffix.
+                val key = request.identifier.substringBefore('#')
+                ReminderKind.entries.firstOrNull { key.startsWith("${it.prefix}:") }
+                    ?.let { dispatchLaunch(it.name, key.removePrefix("${it.prefix}:")) }
+            }
+        }
+        withCompletionHandler()
+    }
+
+    private fun dispatchLaunch(kind: String, refId: String) {
+        if (kind == ReminderKind.TASK.name) LaunchRequests.openTask(refId) else LaunchRequests.openHabit(refId)
+    }
 }
 
 // UNUserNotificationCenter keeps its delegate weakly, so hold it for the process lifetime.
 private val foregroundPresenter = ForegroundPresenter()
+
+/**
+ * Must run at app start (from Swift `iOSApp.init`), before the UI exists: for a tap that launches the app, iOS
+ * delivers the response only to a delegate that is already set when launching finishes.
+ */
+fun installNotificationDelegate() {
+    UNUserNotificationCenter.currentNotificationCenter().delegate = foregroundPresenter
+}
 
 class IosNotificationScheduler : NotificationScheduler {
     init {
@@ -113,7 +160,8 @@ class IosNotificationScheduler : NotificationScheduler {
     // Reminders. Repeating ones use calendar triggers that iOS re-fires by itself (no re-arming needed).
     private val defaults get() = NSUserDefaults.standardUserDefaults
 
-    private fun ids(key: String) = listOf(key, "$key#once") + (1..7).map { "$key#$it" }
+    private fun ids(key: String) =
+        listOf(key, "$key#once") + (1..7).map { "$key#$it" } + (1..SKIP_DAYS).map { "$key#s$it" }
 
     override fun scheduleReminder(spec: ReminderSpec) {
         cancelRequests(spec.key)
@@ -138,7 +186,21 @@ class IosNotificationScheduler : NotificationScheduler {
                 val seconds = ((at - Clock.System.now().toEpochMilliseconds()) / 1000.0).coerceAtLeast(1.0)
                 add("${spec.key}#once", UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false))
             }
-            ReminderRepeat.DAILY ->
+            // Today is skipped (habit done): a repeating trigger would still fire today, so arm the next days as
+            // single dated notifications instead. The app re-syncs on every foreground and restores the repeat.
+            ReminderRepeat.DAILY -> if (spec.notBeforeUtc != null && spec.notBeforeUtc > Clock.System.now().toEpochMilliseconds()) {
+                var after = Clock.System.now().toEpochMilliseconds()
+                for (i in 1..SKIP_DAYS) {
+                    val at = nextReminderTriggerUtc(spec, after) ?: break
+                    after = at
+                    val date = NSDate.dateWithTimeIntervalSince1970(at / 1000.0)
+                    val full = NSCalendar.currentCalendar.components(
+                        NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay or NSCalendarUnitHour or NSCalendarUnitMinute,
+                        fromDate = date
+                    )
+                    add("${spec.key}#s$i", UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(full, repeats = false))
+                }
+            } else
                 add(spec.key, UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(comps(null), repeats = true))
             ReminderRepeat.WEEKLY -> spec.days.filter { it in 1..7 }.forEach { d ->
                 add("${spec.key}#$d", UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(comps(d), repeats = true))
@@ -162,6 +224,7 @@ class IosNotificationScheduler : NotificationScheduler {
         (defaults.stringArrayForKey(KEYS) ?: emptyList<Any?>()).filterIsInstance<String>().toSet()
 
     private companion object {
+        const val SKIP_DAYS = 7
         const val KEYS = "uz.toshmatov.focus.reminder_keys"
     }
 }

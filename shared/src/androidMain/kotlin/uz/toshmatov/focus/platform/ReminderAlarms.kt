@@ -107,6 +107,8 @@ internal object ReminderAlarms {
     fun onFired(context: Context, key: String) {
         val spec = load(context)[key] ?: return
         arm(context, spec)
+        // Safety net: the habit was completed today (spec carries the skip window), so this occurrence is dropped.
+        if (spec.notBeforeUtc?.let { System.currentTimeMillis() < it } == true) return
         show(context, spec)
     }
 

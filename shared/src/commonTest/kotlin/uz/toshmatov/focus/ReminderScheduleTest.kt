@@ -8,11 +8,13 @@ import uz.toshmatov.focus.core.localization.EnglishStrings
 import uz.toshmatov.focus.data.repository.HabitRepositoryImpl
 import uz.toshmatov.focus.data.repository.PreferencesRepositoryImpl
 import uz.toshmatov.focus.data.repository.TaskRepositoryImpl
+import uz.toshmatov.focus.domain.model.HabitCompletion
 import uz.toshmatov.focus.domain.model.HabitItem
 import uz.toshmatov.focus.domain.model.ReminderRepeat
 import uz.toshmatov.focus.domain.model.TaskItem
 import uz.toshmatov.focus.domain.model.UserPreferences
 import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
+import uz.toshmatov.focus.domain.reminder.ReminderSpec
 import uz.toshmatov.focus.domain.reminder.desiredReminders
 import uz.toshmatov.focus.domain.reminder.nextReminderTriggerUtc
 import uz.toshmatov.focus.platform.NotificationPermissionStatus
@@ -98,5 +100,40 @@ class ReminderScheduleTest {
         scheduler.permission = NotificationPermissionStatus.DENIED
         coordinator.sync(coordinator.desiredNow(listOf(task), emptyList(), prefs))
         assertTrue(scheduler.reminders.isEmpty())
+    }
+
+    private fun habitSpec(completions: List<HabitCompletion>, nowUtc: Long = now, time: String = "18:00"): ReminderSpec =
+        desiredReminders(emptyList(), listOf(HabitItem(id = "h", title = "H", scheduledTime = time)), EnglishStrings, nowUtc, completions, utc)
+            .getValue("habit:h")
+
+    @Test
+    fun habitDoneTodaySkipsTodayButFiresTomorrow() {
+        val spec = habitSpec(listOf(HabitCompletion("h", "2026-12-10")))
+        assertEquals(at(2026, 12, 11, 0, 0), spec.notBeforeUtc)
+        assertEquals(at(2026, 12, 11, 18, 0), nextReminderTriggerUtc(spec, now, utc))
+    }
+
+    @Test
+    fun habitNotDoneOrUndoneFiresToday() {
+        // Not done today (only yesterday's completion), and "un-completed" (entry removed): today's reminder is back.
+        for (completions in listOf(emptyList(), listOf(HabitCompletion("h", "2026-12-09")), listOf(HabitCompletion("other", "2026-12-10")))) {
+            val spec = habitSpec(completions)
+            assertNull(spec.notBeforeUtc)
+            assertEquals(at(2026, 12, 10, 18, 0), nextReminderTriggerUtc(spec, now, utc))
+        }
+    }
+
+    @Test
+    fun habitDoneAfterItsTimeNeedsNoSkip() {
+        val spec = habitSpec(listOf(HabitCompletion("h", "2026-12-10")), time = "09:00")
+        assertNull(spec.notBeforeUtc)
+        assertEquals(at(2026, 12, 11, 9, 0), nextReminderTriggerUtc(spec, now, utc))
+    }
+
+    @Test
+    fun skippedHabitFiresNormallyOnceTomorrowArrives() {
+        val spec = habitSpec(listOf(HabitCompletion("h", "2026-12-10")))
+        val tomorrowMorning = at(2026, 12, 11, 8, 0)
+        assertEquals(at(2026, 12, 11, 18, 0), nextReminderTriggerUtc(spec, tomorrowMorning, utc))
     }
 }
