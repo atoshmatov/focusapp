@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -55,6 +56,7 @@ fun FocusIconButton(
     badge: Boolean = false,
     style: FocusIconButtonStyle = FocusIconButtonDefaults.trailingStyle(),
     tint: Color? = null,
+    enabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val glass = style == FocusIconButtonStyle.Glass
@@ -64,6 +66,7 @@ fun FocusIconButton(
     Box(
         modifier = modifier
             .size(touch)
+            .alpha(if (enabled) 1f else 0.38f)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
@@ -72,6 +75,7 @@ fun FocusIconButton(
                 .size(circle)
                 .softClickable(
                     onClick = onClick,
+                    enabled = enabled,
                     shape = CircleShape,
                     pressedScale = 0.94f,
                     role = Role.Button,
