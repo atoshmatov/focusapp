@@ -207,8 +207,10 @@ fun TaskListScreen(
     }
 
     // Delete Task Confirmation Dialog
-    if (state.taskToDeleteId != null) {
+    val taskToDelete = state.tasks.find { it.id == state.taskToDeleteId }
+    if (taskToDelete != null) {
         DeleteTaskConfirmDialog(
+            taskTitle = taskToDelete.title,
             onConfirm = { onIntent(TasksIntent.ConfirmDeleteTask) },
             onDismiss = { onIntent(TasksIntent.DismissDeleteDialog) }
         )
