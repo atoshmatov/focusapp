@@ -61,6 +61,8 @@ import uz.toshmatov.focus.domain.repository.TaskRepository
 import uz.toshmatov.focus.feature.notifications.component.InboxEmptyIllustration
 import uz.toshmatov.focus.feature.notifications.component.InboxNotificationCard
 import uz.toshmatov.focus.feature.notifications.component.InboxSegmentedControl
+import uz.toshmatov.focus.core.design.components.FocusIconButton
+import uz.toshmatov.focus.core.design.components.FocusIconButtonDefaults
 import uz.toshmatov.focus.feature.notifications.component.NotificationTestBanner
 import uz.toshmatov.focus.feature.notifications.component.ScheduledReminderCard
 import uz.toshmatov.focus.feature.notifications.inbox.InboxFeedState
@@ -173,18 +175,22 @@ fun NotificationCenterRoute(
         ) {
             FocusTopBar(
                 title = strings.notificationCenterTitle,
-                onBack = onBack
+                onBack = onBack,
+                action = {
+                    FocusIconButton(
+                        icon = FocusIcons.Check,
+                        contentDescription = ui.markAllRead,
+                        onClick = { feed.store.markAllRead() },
+                        enabled = feed.unreadCount > 0,
+                        style = FocusIconButtonDefaults.trailingStyle()
+                    )
+                }
             )
         }
     }
 }
 
 private fun LazyListScope.inboxItems(feed: InboxFeedState, ui: NotificationUiStrings) {
-    item(key = "inbox-header") {
-        InboxHeader(unread = feed.unreadCount, hasItems = feed.items.isNotEmpty(), ui = ui) {
-            feed.store.markAllRead()
-        }
-    }
     if (feed.items.isEmpty()) {
         item(key = "inbox-empty") { InboxEmpty(ui) }
         return
@@ -296,44 +302,6 @@ private fun LazyListScope.scheduledItems(
                 onCheckedChange = { onCheckedChange(reminder.id, it) },
                 modifier = Modifier.padding(horizontal = ScreenPadding)
             )
-        }
-    }
-}
-
-@Composable
-private fun InboxHeader(unread: Int, hasItems: Boolean, ui: NotificationUiStrings, onMarkAll: () -> Unit) {
-    if (!hasItems) return
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 40.dp)
-            .padding(start = ScreenPadding + 4.dp, end = ScreenPadding - 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = if (unread > 0) ui.unread(unread) else ui.allRead,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        AnimatedVisibility(visible = unread > 0, enter = fadeIn(), exit = fadeOut()) {
-            val shape = RoundedCornerShape(10.dp)
-            Row(
-                modifier = Modifier
-                    .softClickable(onClick = onMarkAll, shape = shape, pressedScale = 0.95f)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(FocusIcons.Check, contentDescription = null, tint = scheme.secondary, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = ui.markAllRead,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
-                    color = scheme.secondary,
-                    maxLines = 1
-                )
-            }
         }
     }
 }
