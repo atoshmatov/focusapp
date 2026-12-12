@@ -28,6 +28,8 @@ import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.pomodoroProgressText
+import uz.toshmatov.focus.core.localization.rememberTaskPomodoroStrings
 import uz.toshmatov.focus.domain.model.TaskItem
 
 @Composable
@@ -39,6 +41,7 @@ fun DashboardTaskCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val strings = LocalStrings.current
+    val taskStrings = rememberTaskPomodoroStrings()
 
     FocusCard(
         modifier = modifier.fillMaxWidth(),
@@ -72,7 +75,8 @@ fun DashboardTaskCard(
                 if (currentTask != null) {
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "${currentTask.durationMinutes} ${strings.minutesShort} • ${currentTask.completedSessionsCount} pomodoro",
+                        text = "${currentTask.durationMinutes} ${strings.minutesShort}" +
+                            (pomodoroProgressText(currentTask.completedSessionsCount, currentTask.targetPomodoros, taskStrings.pomodoroUnit)?.let { " • $it" } ?: ""),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall.copy(

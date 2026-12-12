@@ -81,7 +81,7 @@ class TaskEditTest {
     @Test
     fun disablingReminderClearsReminderFields() = runTest {
         vm.onIntent(TasksIntent.OpenEditTaskSheet("t1"))
-        vm.onIntent(TasksIntent.SetReminderEnabled(false))
+        vm.onIntent(TasksIntent.ClearReminder)
         vm.onIntent(TasksIntent.SaveNewTask)
 
         val saved = repo.getTaskById("t1")!!
@@ -110,5 +110,65 @@ class TaskEditTest {
         vm.onIntent(TasksIntent.OpenAddTaskSheet)
         assertNull(vm.currentState.editingTaskId)
         assertEquals("", vm.currentState.newTaskTitle)
+    }
+
+    @Test
+    fun pickingTimeTurnsReminderOnAndNoTimeMeansNone() = runTest {
+        vm.onIntent(TasksIntent.OpenAddTaskSheet)
+        assertFalse(vm.currentState.newReminderEnabled)
+        vm.onIntent(TasksIntent.UpdateNewTaskTitle("A"))
+        vm.onIntent(TasksIntent.SaveNewTask)
+        val noReminder = repo.observeTasks().first().single { it.title == "A" }
+        assertNull(noReminder.reminderTime)
+        assertNull(noReminder.reminderOnceAtUtc)
+
+        vm.onIntent(TasksIntent.OpenAddTaskSheet)
+        vm.onIntent(TasksIntent.UpdateNewTaskTitle("B"))
+        vm.onIntent(TasksIntent.SetReminderTime("07:45"))
+        assertTrue(vm.currentState.newReminderEnabled)
+        vm.onIntent(TasksIntent.SaveNewTask)
+        val withReminder = repo.observeTasks().first().single { it.title == "B" }
+        assertEquals("07:45", withReminder.reminderTime)
+        assertTrue(withReminder.reminderOnceAtUtc != null)
+    }
+
+    @Test
+    fun targetPomodorosSavedAndClamped() = runTest {
+        vm.onIntent(TasksIntent.OpenAddTaskSheet)
+        vm.onIntent(TasksIntent.UpdateNewTaskTitle("P"))
+        vm.onIntent(TasksIntent.SetTargetPomodoros(3))
+        vm.onIntent(TasksIntent.SaveNewTask)
+        assertEquals(3, repo.observeTasks().first().single { it.title == "P" }.targetPomodoros)
+
+        vm.onIntent(TasksIntent.OpenAddTaskSheet)
+        vm.onIntent(TasksIntent.SetTargetPomodoros(-4))
+        assertEquals(0, vm.currentState.newTargetPomodoros)
+        vm.onIntent(TasksIntent.SetTargetPomodoros(999))
+        assertEquals(20, vm.currentState.newTargetPomodoros)
+    }
+
+    @Test
+    fun finishedSessionAddsPomodoroAndFocusedMinutes() = runTest {
+        repo.incrementSessionCount("t1", 25)
+        repo.incrementSessionCount("t1", 25)
+        val t = repo.getTaskById("t1")!!
+        assertEquals(5, t.completedSessionsCount)
+        assertEquals(50, t.focusedMinutes)
+    }
+
+    @Test
+    fun oldSavedTaskJsonStillLoads() {
+        val json = """{"id":"x","title":"T","createdAtUtc":1}"""
+        val t = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(TaskItem.serializer(), json)
+        assertEquals(0, t.targetPomodoros)
+        assertEquals(0, t.focusedMinutes)
+    }
+
+    @Test
+    fun progressText() {
+        assertEquals("2 / 3 pomodoro", uz.toshmatov.focus.core.localization.pomodoroProgressText(2, 3, "pomodoro"))
+        assertEquals("2 pomodoro", uz.toshmatov.focus.core.localization.pomodoroProgressText(2, 0, "pomodoro"))
+        assertNull(uz.toshmatov.focus.core.localization.pomodoroProgressText(0, 0, "pomodoro"))
     }
 }

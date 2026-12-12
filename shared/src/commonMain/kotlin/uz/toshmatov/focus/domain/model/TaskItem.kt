@@ -18,5 +18,9 @@ data class TaskItem(
     /** ISO weekdays 1..7, used only when [reminderRepeat] is WEEKLY. */
     val reminderDays: List<Int> = emptyList(),
     /** Exact instant of a ONCE reminder, fixed when the task is saved (so it never re-fires the next day). */
-    val reminderOnceAtUtc: Long? = null
+    val reminderOnceAtUtc: Long? = null,
+    /** How many pomodoros the task is planned to take. 0 = not set. Defaults keep old saved tasks loadable. */
+    val targetPomodoros: Int = 0,
+    /** Total focus minutes spent on this task (sum of its completed pomodoro sessions). */
+    val focusedMinutes: Int = 0
 )

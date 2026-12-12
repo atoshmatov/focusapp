@@ -181,7 +181,7 @@ class TimerEngine(
         notificationScheduler.cancelSessionNotification(session.id)
         blockingManager.stopBlocking()
 
-        session.taskId?.let { taskRepository.incrementSessionCount(it) }
+        session.taskId?.let { taskRepository.incrementSessionCount(it, (session.plannedDurationMs / 60_000L).toInt()) }
         session.habitId?.let { habitRepository?.incrementHabitStreak(it) }
 
         updated

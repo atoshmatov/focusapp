@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +29,12 @@ import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.components.FocusBottomSheetDefaults
 import uz.toshmatov.focus.domain.model.ReminderRepeat
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.rememberTaskPomodoroStrings
+import uz.toshmatov.focus.core.design.components.CalmTextButton
+import uz.toshmatov.focus.core.design.icon.FocusIcons
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun CreateTaskBottomSheet(
@@ -38,10 +44,12 @@ fun CreateTaskBottomSheet(
     onDurationChange: (Int) -> Unit,
     note: String,
     onNoteChange: (String) -> Unit,
-    reminderEnabled: Boolean,
-    onReminderEnabledChange: (Boolean) -> Unit,
-    reminderTime: String,
+    targetPomodoros: Int,
+    onTargetPomodorosChange: (Int) -> Unit,
+    /** null = no reminder; picking a time turns it on. */
+    reminderTime: String?,
     onReminderTimeChange: (String) -> Unit,
+    onReminderClear: () -> Unit,
     reminderRepeat: ReminderRepeat,
     onReminderRepeatChange: (ReminderRepeat) -> Unit,
     reminderDays: List<Int>,
@@ -51,6 +59,7 @@ fun CreateTaskBottomSheet(
     isEditing: Boolean = false
 ) {
     val strings = LocalStrings.current
+    val taskStrings = rememberTaskPomodoroStrings()
     val scheme = MaterialTheme.colorScheme
 
     FocusBottomSheet(
@@ -153,20 +162,51 @@ fun CreateTaskBottomSheet(
 
             Spacer(Modifier.height(20.dp))
 
-            // Optional reminder: same time chips as habits, plus repeat (once / daily / chosen weekdays).
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = strings.reminderSectionTitle,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = scheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.weight(1f)
+            // How many pomodoros the task needs (optional).
+            Text(
+                text = taskStrings.pomodoroNeededTitle,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = scheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold
                 )
-                Switch(checked = reminderEnabled, onCheckedChange = onReminderEnabledChange)
-            }
-            if (reminderEnabled) {
-                Spacer(Modifier.height(8.dp))
+            )
+            Spacer(Modifier.height(8.dp))
+            PomodoroStepper(
+                count = targetPomodoros,
+                notSetText = taskStrings.pomodoroNotSet,
+                unit = taskStrings.pomodoroUnit,
+                onChange = onTargetPomodorosChange
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = taskStrings.pomodoroNeededHint,
+                style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant)
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            // Reminder: picking a time turns it on, no separate switch. Then repeat (once / daily / weekdays).
+            Text(
+                text = strings.reminderSectionTitle,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = scheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            Spacer(Modifier.height(8.dp))
+            if (reminderTime == null) {
+                SelectChip(
+                    label = taskStrings.reminderPickTime,
+                    selected = false,
+                    onClick = { onReminderTimeChange(DefaultReminderTime) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = taskStrings.reminderNone,
+                    style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant)
+                )
+            } else {
                 TimeChipRow(
                     selected = reminderTime,
                     onSelect = onReminderTimeChange,
@@ -174,6 +214,18 @@ fun CreateTaskBottomSheet(
                 )
                 Spacer(Modifier.height(8.dp))
                 TimeWheelPicker(time = reminderTime, onTimeChange = onReminderTimeChange)
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${taskStrings.reminderHint}: $reminderTime",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = scheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    CalmTextButton(text = taskStrings.reminderRemove, onClick = onReminderClear, color = scheme.error)
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = strings.reminderRepeatLabel,
@@ -236,5 +288,41 @@ private fun SelectChip(label: String, selected: Boolean, onClick: () -> Unit, mo
                 color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant
             )
         )
+    }
+}
+
+private const val DefaultReminderTime = "09:00"
+
+/** − N + stepper; 0 shows "not set". Buttons are 44dp touch targets. */
+@Composable
+private fun PomodoroStepper(count: Int, notSetText: String, unit: String, onChange: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        StepperButton(icon = FocusIcons.Minus, enabled = count > 0) { onChange(count - 1) }
+        Text(
+            text = if (count == 0) notSetText else "$count $unit",
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.Bold,
+                color = if (count == 0) scheme.onSurfaceVariant else scheme.onSurface
+            ),
+            modifier = Modifier.weight(1f),
+            maxLines = 1
+        )
+        StepperButton(icon = FocusIcons.Add, enabled = count < 20) { onChange(count + 1) }
+    }
+}
+
+@Composable
+private fun StepperButton(icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(scheme.surfaceVariant.copy(alpha = if (enabled) 0.6f else 0.25f))
+            .softClickable(onClick = onClick, shape = CircleShape, pressedScale = 0.9f, enabled = enabled),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, null, tint = scheme.onSurface.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(20.dp))
     }
 }
