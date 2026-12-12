@@ -14,9 +14,13 @@ data class TasksUiState(
     val newTaskTitle: String = "",
     val newTaskDuration: Int = 25,
     val newTaskNote: String = "",
-    val newReminderEnabled: Boolean = false,
-    val newReminderTime: String = "09:00",
+    /** Reminder time "HH:mm"; null = no reminder. Picking a time is what turns the reminder on. */
+    val newReminderTime: String? = null,
+    /** Planned pomodoros for the task; 0 = not set. */
+    val newTargetPomodoros: Int = 0,
     val newReminderRepeat: ReminderRepeat = ReminderRepeat.ONCE,
     val newReminderDays: List<Int> = listOf(1, 2, 3, 4, 5),
     val isLoading: Boolean = false
-) : UiState
+) : UiState {
+    val newReminderEnabled: Boolean get() = newReminderTime != null
+}

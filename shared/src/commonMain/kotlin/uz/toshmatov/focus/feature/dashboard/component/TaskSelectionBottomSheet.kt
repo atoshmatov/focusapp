@@ -29,6 +29,8 @@ import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.pomodoroProgressText
+import uz.toshmatov.focus.core.localization.rememberTaskPomodoroStrings
 import uz.toshmatov.focus.domain.model.TaskItem
 
 @Composable
@@ -40,6 +42,7 @@ fun TaskSelectionBottomSheet(
     onDismiss: () -> Unit
 ) {
     val strings = LocalStrings.current
+    val taskStrings = rememberTaskPomodoroStrings()
     val scheme = MaterialTheme.colorScheme
 
     FocusBottomSheet(
@@ -96,7 +99,8 @@ fun TaskSelectionBottomSheet(
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Text(
-                                        text = "${task.durationMinutes} ${strings.minutesShort} • ${task.completedSessionsCount} pomodoro",
+                                        text = "${task.durationMinutes} ${strings.minutesShort}" +
+                            (pomodoroProgressText(task.completedSessionsCount, task.targetPomodoros, taskStrings.pomodoroUnit)?.let { " • $it" } ?: ""),
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             color = scheme.primary,
                                             fontWeight = FontWeight.SemiBold

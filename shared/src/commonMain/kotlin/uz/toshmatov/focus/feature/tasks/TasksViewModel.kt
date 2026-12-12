@@ -4,10 +4,15 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.mvi.MviViewModel
 import uz.toshmatov.focus.domain.model.ReminderRepeat
+import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.domain.model.TaskItem
 import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
 import uz.toshmatov.focus.domain.reminder.nextOccurrenceOfTime
 import uz.toshmatov.focus.domain.usecase.ManageTasksUseCase
+import uz.toshmatov.focus.domain.usecase.TimerEngine
+import uz.toshmatov.focus.domain.repository.SessionRepository
+import uz.toshmatov.focus.domain.model.FocusPreset
+import uz.toshmatov.focus.core.navigation.Screen
 import uz.toshmatov.focus.feature.tasks.mvi.TasksEffect
 import uz.toshmatov.focus.feature.tasks.mvi.TasksIntent
 import uz.toshmatov.focus.feature.tasks.mvi.TasksUiState
@@ -15,7 +20,9 @@ import uz.toshmatov.focus.platform.createPlatformClock
 
 class TasksViewModel(
     private val manageTasksUseCase: ManageTasksUseCase,
-    private val reminderOnboarding: ReminderOnboarding? = null
+    private val reminderOnboarding: ReminderOnboarding? = null,
+    private val timerEngine: TimerEngine? = null,
+    private val sessionRepository: SessionRepository? = null
 ) : MviViewModel<TasksUiState, TasksIntent, TasksEffect>(TasksUiState()) {
 
     init {
@@ -27,6 +34,25 @@ class TasksViewModel(
             manageTasksUseCase.observeTasks().collect { taskList ->
                 updateState { copy(tasks = taskList) }
             }
+        }
+    }
+
+    /** Starts a focus session bound to the task (or just opens the running one) and goes to the timer. */
+    private fun startPomodoro(taskId: String) {
+        val engine = timerEngine ?: return
+        viewModelScope.launch {
+            val running = sessionRepository?.getActiveSession()
+            if (running == null || running.status == SessionStatus.COMPLETED || running.status == SessionStatus.READY) {
+                val task = manageTasksUseCase.getTask(taskId) ?: return@launch
+                if (task.isCompleted) return@launch
+                engine.startSession(
+                    preset = FocusPreset.CUSTOM,
+                    durationMinutes = task.durationMinutes,
+                    taskId = task.id,
+                    taskTitle = task.title
+                )
+            }
+            sendEffect(TasksEffect.NavigateTo(Screen.ActiveTimer.route))
         }
     }
 
@@ -49,8 +75,8 @@ class TasksViewModel(
                         newTaskTitle = "",
                         newTaskDuration = 25,
                         newTaskNote = "",
-                        newReminderEnabled = false,
-                        newReminderTime = "09:00",
+                        newReminderTime = null,
+                        newTargetPomodoros = 0,
                         newReminderRepeat = ReminderRepeat.ONCE,
                         newReminderDays = listOf(1, 2, 3, 4, 5)
                     )
@@ -65,8 +91,8 @@ class TasksViewModel(
                         newTaskTitle = task.title,
                         newTaskDuration = task.durationMinutes,
                         newTaskNote = task.note.orEmpty(),
-                        newReminderEnabled = task.reminderTime != null,
-                        newReminderTime = task.reminderTime ?: "09:00",
+                        newReminderTime = task.reminderTime,
+                        newTargetPomodoros = task.targetPomodoros,
                         newReminderRepeat = task.reminderRepeat,
                         newReminderDays = task.reminderDays.ifEmpty { listOf(1, 2, 3, 4, 5) }
                     )
@@ -84,7 +110,11 @@ class TasksViewModel(
             is TasksIntent.UpdateNewTaskNote -> {
                 updateState { copy(newTaskNote = intent.note) }
             }
-            is TasksIntent.SetReminderEnabled -> updateState { copy(newReminderEnabled = intent.enabled) }
+            is TasksIntent.ClearReminder -> updateState { copy(newReminderTime = null) }
+            is TasksIntent.SetTargetPomodoros -> updateState {
+                copy(newTargetPomodoros = intent.count.coerceIn(0, MAX_TARGET_POMODOROS))
+            }
+            is TasksIntent.StartPomodoro -> startPomodoro(intent.taskId)
             is TasksIntent.SetReminderTime -> updateState { copy(newReminderTime = intent.time) }
             is TasksIntent.SetReminderRepeat -> updateState { copy(newReminderRepeat = intent.repeat) }
             is TasksIntent.ToggleReminderDay -> updateState {
@@ -137,24 +167,29 @@ class TasksViewModel(
  */
 internal fun buildTaskFromForm(st: TasksUiState, existing: TaskItem?, now: Long): TaskItem {
     // A weekly reminder with no day picked can never fire: treat it as "no reminder".
-    val hasReminder = st.newReminderEnabled &&
+    val time = st.newReminderTime
+    val hasReminder = time != null &&
         !(st.newReminderRepeat == ReminderRepeat.WEEKLY && st.newReminderDays.isEmpty())
     val repeat = if (hasReminder) st.newReminderRepeat else ReminderRepeat.ONCE
     val onceAt = when {
         !hasReminder || repeat != ReminderRepeat.ONCE -> null
         // Untouched ONCE reminder: keep its instant, so a plain title edit doesn't push a fired one to tomorrow.
-        existing != null && existing.reminderTime == st.newReminderTime &&
+        existing != null && existing.reminderTime == time &&
             existing.reminderRepeat == ReminderRepeat.ONCE && existing.reminderOnceAtUtc != null -> existing.reminderOnceAtUtc
-        else -> nextOccurrenceOfTime(st.newReminderTime, now)
+        else -> nextOccurrenceOfTime(time!!, now)
     }
     val base = existing ?: TaskItem(id = "task-$now", title = "", createdAtUtc = now)
     return base.copy(
         title = st.newTaskTitle.trim(),
         durationMinutes = st.newTaskDuration,
         note = st.newTaskNote.takeIf { it.isNotBlank() },
-        reminderTime = st.newReminderTime.takeIf { hasReminder },
+        reminderTime = time.takeIf { hasReminder },
+        targetPomodoros = st.newTargetPomodoros.coerceIn(0, MAX_TARGET_POMODOROS),
         reminderRepeat = repeat,
         reminderDays = if (hasReminder && repeat == ReminderRepeat.WEEKLY) st.newReminderDays else emptyList(),
         reminderOnceAtUtc = onceAt
     )
 }
+
+/** Upper bound of the "how many pomodoros" stepper. */
+internal const val MAX_TARGET_POMODOROS = 20

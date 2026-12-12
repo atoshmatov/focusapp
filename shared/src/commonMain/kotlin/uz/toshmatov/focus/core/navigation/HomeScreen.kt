@@ -77,7 +77,7 @@ internal fun HomeScreen(
         ) {
             navigation(startDestination = Screen.Dashboard.route, route = Screen.HomeGraph.route) {
                 composable(Screen.Dashboard.route) { DashboardRoute(onNavigate = onNavigate) }
-                composable(Screen.TaskList.route) { TaskListRoute() }
+                composable(Screen.TaskList.route) { TaskListRoute(onNavigate = onNavigate) }
                 composable(Screen.AppBlocking.route) { AppBlockingRoute() }
                 composable(Screen.Analytics.route) {
                     AnalyticsRoute(onOpenMahalla = { onOpen(Screen.Mahalla.route) })

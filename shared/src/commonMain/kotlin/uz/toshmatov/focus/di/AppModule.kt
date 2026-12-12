@@ -127,7 +127,9 @@ val appModule = module {
     viewModel {
         TasksViewModel(
             manageTasksUseCase = get(),
-            reminderOnboarding = get()
+            reminderOnboarding = get(),
+            timerEngine = get(),
+            sessionRepository = get()
         )
     }
     viewModel {

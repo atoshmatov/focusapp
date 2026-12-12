@@ -9,6 +9,7 @@ interface TaskRepository {
     suspend fun saveTask(task: TaskItem)
     suspend fun deleteTask(id: String)
     suspend fun toggleTaskCompletion(id: String)
-    suspend fun incrementSessionCount(id: String)
+    /** Counts one finished pomodoro for the task and adds its [focusedMinutes] to the task total. */
+    suspend fun incrementSessionCount(id: String, focusedMinutes: Int = 0)
     suspend fun clearAllTasks()
 }

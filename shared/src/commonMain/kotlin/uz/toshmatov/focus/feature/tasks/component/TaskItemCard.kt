@@ -41,6 +41,8 @@ import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.pomodoroProgressText
+import uz.toshmatov.focus.core.localization.rememberTaskPomodoroStrings
 import uz.toshmatov.focus.domain.model.ReminderRepeat
 import uz.toshmatov.focus.domain.model.TaskItem
 import uz.toshmatov.focus.platform.createPlatformClock
@@ -53,10 +55,12 @@ fun TaskItemCard(
     onToggleCompletion: () -> Unit,
     onDeleteRequest: (() -> Unit)? = null,
     onEditRequest: (() -> Unit)? = null,
+    onStartPomodoro: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val strings = LocalStrings.current
+    val taskStrings = rememberTaskPomodoroStrings()
 
     FocusCard(
         modifier = modifier.fillMaxWidth(),
@@ -98,14 +102,21 @@ fun TaskItemCard(
                     if (task.reminderTime != null && !task.isCompleted && task.hasUpcomingReminder()) {
                         MetaChip(icon = FocusIcons.Bell, text = task.reminderTime, tone = HabitTone.SKY)
                     }
-                    if (task.completedSessionsCount > 0) {
+                    pomodoroProgressText(task.completedSessionsCount, task.targetPomodoros, taskStrings.pomodoroUnit)?.let {
+                        MetaChip(icon = FocusIcons.Check, text = it, tone = HabitTone.MINT, muted = task.isCompleted)
+                    }
+                    if (task.focusedMinutes > 0) {
                         MetaChip(
-                            icon = FocusIcons.Check,
-                            text = "${task.completedSessionsCount} pomodoro",
-                            tone = HabitTone.MINT,
+                            icon = FocusIcons.Timer,
+                            text = taskStrings.focusedTotalFormat.replace("%d", task.focusedMinutes.toString()),
+                            tone = HabitTone.TEAL,
                             muted = task.isCompleted
                         )
                     }
+                }
+                if (onStartPomodoro != null && !task.isCompleted) {
+                    Spacer(Modifier.height(8.dp))
+                    StartPomodoroPill(text = taskStrings.startPomodoro, onClick = onStartPomodoro)
                 }
             }
 
@@ -255,6 +266,28 @@ private fun MetaChip(icon: ImageVector, text: String, tone: HabitTone, muted: Bo
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp),
             color = tone.content().copy(alpha = alpha),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun StartPomodoroPill(text: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(scheme.primary)
+            .softClickable(onClick = onClick, shape = shape, pressedScale = 0.95f, role = Role.Button)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(FocusIcons.Play, null, tint = scheme.onPrimary, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = scheme.onPrimary),
             maxLines = 1
         )
     }

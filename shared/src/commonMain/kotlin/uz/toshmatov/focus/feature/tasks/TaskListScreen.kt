@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -34,15 +35,25 @@ import uz.toshmatov.focus.feature.tasks.component.CreateTaskBottomSheet
 import uz.toshmatov.focus.feature.tasks.component.CreateTaskFab
 import uz.toshmatov.focus.feature.tasks.component.DeleteTaskConfirmDialog
 import uz.toshmatov.focus.feature.tasks.component.TaskItemCard
+import uz.toshmatov.focus.feature.tasks.mvi.TasksEffect
 import uz.toshmatov.focus.feature.tasks.mvi.TasksIntent
 import uz.toshmatov.focus.feature.tasks.mvi.TasksUiState
 
 @Composable
 fun TaskListRoute(
+    onNavigate: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: TasksViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsState()
+    LaunchedEffect(Unit) {
+        viewModel.uiEffect.collect { effect ->
+            when (effect) {
+                is TasksEffect.NavigateTo -> onNavigate(effect.route)
+                is TasksEffect.ShowMessage -> Unit
+            }
+        }
+    }
     TaskListScreen(
         state = state,
         onIntent = viewModel::onIntent,
@@ -113,7 +124,8 @@ fun TaskListScreen(
                         isSelected = state.selectedTaskId == task.id,
                         onSelect = { onIntent(TasksIntent.SelectTask(task)) },
                         onToggleCompletion = { onIntent(TasksIntent.ToggleTaskCompletion(task.id)) },
-                        onEditRequest = { onIntent(TasksIntent.OpenEditTaskSheet(task.id)) }
+                        onEditRequest = { onIntent(TasksIntent.OpenEditTaskSheet(task.id)) },
+                        onStartPomodoro = { onIntent(TasksIntent.StartPomodoro(task.id)) }
                     )
                 }
             }
@@ -179,10 +191,11 @@ fun TaskListScreen(
             onDurationChange = { onIntent(TasksIntent.UpdateNewTaskDuration(it)) },
             note = state.newTaskNote,
             onNoteChange = { onIntent(TasksIntent.UpdateNewTaskNote(it)) },
-            reminderEnabled = state.newReminderEnabled,
-            onReminderEnabledChange = { onIntent(TasksIntent.SetReminderEnabled(it)) },
+            targetPomodoros = state.newTargetPomodoros,
+            onTargetPomodorosChange = { onIntent(TasksIntent.SetTargetPomodoros(it)) },
             reminderTime = state.newReminderTime,
             onReminderTimeChange = { onIntent(TasksIntent.SetReminderTime(it)) },
+            onReminderClear = { onIntent(TasksIntent.ClearReminder) },
             reminderRepeat = state.newReminderRepeat,
             onReminderRepeatChange = { onIntent(TasksIntent.SetReminderRepeat(it)) },
             reminderDays = state.newReminderDays,

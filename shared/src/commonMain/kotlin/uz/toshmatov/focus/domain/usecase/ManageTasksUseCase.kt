@@ -17,7 +17,8 @@ class ManageTasksUseCase(
 
     suspend fun toggleTaskCompletion(id: String) = taskRepository.toggleTaskCompletion(id)
 
-    suspend fun incrementSessionCount(id: String) = taskRepository.incrementSessionCount(id)
+    suspend fun incrementSessionCount(id: String, focusedMinutes: Int = 0) =
+        taskRepository.incrementSessionCount(id, focusedMinutes)
 
     suspend fun clearAllTasks() = taskRepository.clearAllTasks()
 }
