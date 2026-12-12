@@ -25,6 +25,8 @@ data class DashboardUiState(
     val isCustomTimeSheetOpen: Boolean = false,
     val isTaskSelectionSheetOpen: Boolean = false,
     val isAddHabitSheetOpen: Boolean = false,
+    /** Non-null while the habit sheet edits an existing habit instead of creating one. */
+    val editingHabitId: String? = null,
     /** Habit awaiting delete confirmation; non-null shows the dialog. Lives in state so it survives rotation. */
     val habitToDeleteId: String? = null,
     val isLoading: Boolean = false

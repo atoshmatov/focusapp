@@ -23,6 +23,7 @@ sealed interface DashboardIntent : UiIntent {
         val iconType: String,
         val startNow: Boolean = false
     ) : DashboardIntent
+    data class OpenEditHabitSheet(val habitId: String) : DashboardIntent
     /** Only opens the confirmation dialog; nothing is deleted yet. */
     data class RequestDeleteHabit(val habitId: String) : DashboardIntent
     data object ConfirmDeleteHabit : DashboardIntent

@@ -2,10 +2,8 @@ package uz.toshmatov.focus.feature.tasks.mvi
 
 import uz.toshmatov.focus.core.mvi.UiIntent
 import uz.toshmatov.focus.domain.model.ReminderRepeat
-import uz.toshmatov.focus.domain.model.TaskItem
 
 sealed interface TasksIntent : UiIntent {
-    data class SelectTask(val task: TaskItem) : TasksIntent
     data class ToggleTaskCompletion(val taskId: String) : TasksIntent
     data object OpenAddTaskSheet : TasksIntent
     data class OpenEditTaskSheet(val taskId: String) : TasksIntent

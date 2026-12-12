@@ -58,10 +58,6 @@ class TasksViewModel(
 
     override fun onIntent(intent: TasksIntent) {
         when (intent) {
-            is TasksIntent.SelectTask -> {
-                val newSelection = if (currentState.selectedTaskId == intent.task.id) null else intent.task.id
-                updateState { copy(selectedTaskId = newSelection) }
-            }
             is TasksIntent.ToggleTaskCompletion -> {
                 viewModelScope.launch {
                     manageTasksUseCase.toggleTaskCompletion(intent.taskId)
