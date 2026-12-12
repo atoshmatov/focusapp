@@ -6,7 +6,6 @@ import uz.toshmatov.focus.domain.model.TaskItem
 
 data class TasksUiState(
     val tasks: List<TaskItem> = emptyList(),
-    val selectedTaskId: String? = null,
     val isAddingTaskSheetOpen: Boolean = false,
     val taskToDeleteId: String? = null,
     /** Non-null while the sheet edits an existing task instead of creating one. */

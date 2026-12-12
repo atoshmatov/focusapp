@@ -37,7 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import uz.toshmatov.focus.core.design.components.CardIconButton
 import uz.toshmatov.focus.core.design.components.FocusCard
+import uz.toshmatov.focus.core.localization.rememberCardActionStrings
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
@@ -50,8 +52,6 @@ import uz.toshmatov.focus.platform.createPlatformClock
 @Composable
 fun TaskItemCard(
     task: TaskItem,
-    isSelected: Boolean,
-    onSelect: () -> Unit,
     onToggleCompletion: () -> Unit,
     onDeleteRequest: (() -> Unit)? = null,
     onEditRequest: (() -> Unit)? = null,
@@ -61,12 +61,12 @@ fun TaskItemCard(
     val scheme = MaterialTheme.colorScheme
     val strings = LocalStrings.current
     val taskStrings = rememberTaskPomodoroStrings()
+    val cardStrings = rememberCardActionStrings()
 
     FocusCard(
         modifier = modifier.fillMaxWidth(),
-        onClick = onSelect,
-        backgroundColor = if (isSelected) scheme.primaryContainer.copy(alpha = 0.5f) else scheme.surface,
-        borderColor = if (isSelected) scheme.primary else scheme.outline,
+        backgroundColor = scheme.surface,
+        borderColor = scheme.outline,
         contentPadding = 14.dp
     ) {
         Row(
@@ -120,84 +120,23 @@ fun TaskItemCard(
                 }
             }
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
 
             if (onEditRequest != null) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(scheme.surfaceVariant.copy(alpha = 0.4f))
-                        .softClickable(
-                            onClick = onEditRequest,
-                            shape = CircleShape,
-                            pressedScale = 0.88f
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = FocusIcons.Edit,
-                        contentDescription = strings.editTask,
-                        tint = scheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
+                CardIconButton(
+                    icon = FocusIcons.Edit,
+                    contentDescription = cardStrings.edit,
+                    tint = scheme.onSurfaceVariant,
+                    onClick = onEditRequest
+                )
             }
-
-            if (onDeleteRequest != null && task.isCompleted) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(scheme.surfaceVariant.copy(alpha = 0.4f))
-                        .softClickable(
-                            onClick = onDeleteRequest,
-                            shape = CircleShape,
-                            pressedScale = 0.88f
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = FocusIcons.Trash,
-                        contentDescription = strings.deleteTask,
-                        tint = scheme.error.copy(alpha = 0.7f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            } else {
-                val badgeShape = RoundedCornerShape(12.dp)
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .clip(badgeShape)
-                            .background(scheme.primary)
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = strings.active,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = scheme.onPrimary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
-                } else if (!task.isCompleted) {
-                    Box(
-                        modifier = Modifier
-                            .clip(badgeShape)
-                            .background(scheme.surfaceVariant.copy(alpha = 0.5f))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = strings.select,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = scheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
-                    }
-                }
+            if (onDeleteRequest != null) {
+                CardIconButton(
+                    icon = FocusIcons.Trash,
+                    contentDescription = cardStrings.delete,
+                    tint = scheme.error.copy(alpha = 0.7f),
+                    onClick = onDeleteRequest
+                )
             }
         }
     }

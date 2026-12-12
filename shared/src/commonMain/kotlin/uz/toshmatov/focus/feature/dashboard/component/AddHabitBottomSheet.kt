@@ -46,21 +46,27 @@ import uz.toshmatov.focus.core.design.components.TimeWheelPicker
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.domain.model.HabitItem
 import uz.toshmatov.focus.domain.model.HabitType
+import uz.toshmatov.focus.core.localization.rememberCardActionStrings
 
 @Composable
 fun AddHabitBottomSheet(
+    /** Non-null = edit mode: the form starts from this habit and saving updates it. */
+    initial: HabitItem? = null,
     onSave: (title: String, type: HabitType, durationMinutes: Int, scheduledTime: String, iconType: String, startNow: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
 
-    var title by remember { mutableStateOf("") }
-    var habitType by remember { mutableStateOf(HabitType.FOCUS) }
-    var durationMinutes by remember { mutableStateOf(20) }
-    var scheduledTime by remember { mutableStateOf("09:00") }
-    var selectedIcon by remember { mutableStateOf("book") }
+    val isEditing = initial != null
+    val cardStrings = rememberCardActionStrings()
+    var title by remember { mutableStateOf(initial?.title.orEmpty()) }
+    var habitType by remember { mutableStateOf(initial?.type ?: HabitType.FOCUS) }
+    var durationMinutes by remember { mutableStateOf(initial?.durationMinutes ?: 20) }
+    var scheduledTime by remember { mutableStateOf(initial?.scheduledTime ?: "09:00") }
+    var selectedIcon by remember { mutableStateOf(initial?.iconType ?: "book") }
 
     val language = LocalLanguageSelection.current
     val iconStrings = remember(language) { getHabitIconStrings(language.language, language.uzbekNewAlphabet) }
@@ -71,10 +77,10 @@ fun AddHabitBottomSheet(
 
     FocusBottomSheet(
         onDismiss = onDismiss,
-        title = strings.addHabit,
+        title = if (isEditing) cardStrings.editHabit else strings.addHabit,
         footer = {
             val canSave = title.isNotBlank()
-            if (habitType == HabitType.FOCUS) {
+            if (habitType == HabitType.FOCUS && !isEditing) {
                 CalmPrimaryButton(
                     text = flowStrings.saveAndStart,
                     icon = FocusIcons.Play,

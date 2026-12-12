@@ -121,9 +121,8 @@ fun TaskListScreen(
                 items(activeTasks, key = { it.id }) { task ->
                     TaskItemCard(
                         task = task,
-                        isSelected = state.selectedTaskId == task.id,
-                        onSelect = { onIntent(TasksIntent.SelectTask(task)) },
                         onToggleCompletion = { onIntent(TasksIntent.ToggleTaskCompletion(task.id)) },
+                        onDeleteRequest = { onIntent(TasksIntent.RequestDeleteTask(task.id)) },
                         onEditRequest = { onIntent(TasksIntent.OpenEditTaskSheet(task.id)) },
                         onStartPomodoro = { onIntent(TasksIntent.StartPomodoro(task.id)) }
                     )
@@ -146,8 +145,6 @@ fun TaskListScreen(
                 items(completedTasks, key = { it.id }) { task ->
                     TaskItemCard(
                         task = task,
-                        isSelected = false,
-                        onSelect = { },
                         onToggleCompletion = { onIntent(TasksIntent.ToggleTaskCompletion(task.id)) },
                         onDeleteRequest = { onIntent(TasksIntent.RequestDeleteTask(task.id)) },
                         onEditRequest = { onIntent(TasksIntent.OpenEditTaskSheet(task.id)) }

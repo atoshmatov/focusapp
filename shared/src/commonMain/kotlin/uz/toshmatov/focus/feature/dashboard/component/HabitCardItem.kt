@@ -38,7 +38,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import uz.toshmatov.focus.core.design.components.CardIconButton
 import uz.toshmatov.focus.core.design.components.FocusCard
+import uz.toshmatov.focus.core.localization.rememberCardActionStrings
 import uz.toshmatov.focus.core.design.components.HabitIconBadge
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
@@ -60,11 +62,13 @@ fun HabitCardItem(
     habit: HabitItem,
     onStartFocus: () -> Unit,
     onToggleDone: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val strings = LocalStrings.current
+    val cardStrings = rememberCardActionStrings()
     val icon = HabitIcons.resolve(habit.iconType)
     val accent = icon.tone.content()
     val done = habit.isCompletedToday
@@ -139,7 +143,7 @@ fun HabitCardItem(
             )
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(40.dp)
                     .softClickable(onClick = onToggleDone, shape = CircleShape, pressedScale = 0.9f, role = Role.Checkbox)
                     .background(if (done) accent else scheme.surfaceVariant.copy(alpha = 0.5f))
                     .border(1.dp, if (done) accent else scheme.outline, CircleShape),
@@ -159,29 +163,35 @@ fun HabitCardItem(
                 )
             }
 
-            Spacer(Modifier.width(2.dp))
-
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .softClickable(onClick = onDelete, shape = CircleShape, pressedScale = 0.88f, role = Role.Button),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = FocusIcons.Trash,
-                    contentDescription = strings.deleteHabit,
-                    tint = scheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(16.dp)
-                )
-            }
         }
-        if (habit.type == HabitType.FOCUS && !done) {
-            Spacer(Modifier.height(10.dp))
-            StartFocusButton(
-                label = "${strings.startHabitSession} · ${habit.durationMinutes} ${strings.minutesShort}",
-                onClick = onStartFocus,
-                fill = icon.tone.container(),
-                tint = accent
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (habit.type == HabitType.FOCUS && !done) {
+                StartFocusButton(
+                    label = "${strings.startHabitSession} · ${habit.durationMinutes} ${strings.minutesShort}",
+                    onClick = onStartFocus,
+                    fill = icon.tone.container(),
+                    tint = accent,
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.width(4.dp))
+            CardIconButton(
+                icon = FocusIcons.Edit,
+                contentDescription = cardStrings.edit,
+                tint = scheme.onSurfaceVariant,
+                onClick = onEdit
+            )
+            CardIconButton(
+                icon = FocusIcons.Trash,
+                contentDescription = strings.deleteHabit,
+                tint = scheme.error.copy(alpha = 0.7f),
+                onClick = onDelete
             )
         }
         }
@@ -194,11 +204,12 @@ private fun StartFocusButton(
     label: String,
     onClick: () -> Unit,
     fill: androidx.compose.ui.graphics.Color,
-    tint: androidx.compose.ui.graphics.Color
+    tint: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(12.dp)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(40.dp)
             .softClickable(onClick = onClick, shape = shape, pressedScale = 0.97f, role = Role.Button)

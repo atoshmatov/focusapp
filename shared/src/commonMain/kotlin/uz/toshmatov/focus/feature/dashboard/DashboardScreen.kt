@@ -246,6 +246,7 @@ fun DashboardScreen(
                             habit = habit,
                             onStartFocus = { onIntent(DashboardIntent.StartHabitFocus(habit)) },
                             onToggleDone = { onIntent(DashboardIntent.ToggleHabitDone(habit.id)) },
+                            onEdit = { onIntent(DashboardIntent.OpenEditHabitSheet(habit.id)) },
                             onDelete = { onIntent(DashboardIntent.RequestDeleteHabit(habit.id)) }
                         )
                     }
@@ -283,6 +284,7 @@ fun DashboardScreen(
     // Modal BottomSheet for Adding Custom Habit
     if (state.isAddHabitSheetOpen) {
         AddHabitBottomSheet(
+            initial = state.habits.find { it.id == state.editingHabitId },
             onSave = { title, type, duration, time, icon, startNow ->
                 onIntent(
                     DashboardIntent.CreateCustomHabit(

@@ -239,26 +239,34 @@ class DashboardViewModel(
                 }
             }
             is DashboardIntent.OpenAddHabitSheet -> {
-                updateState { copy(isAddHabitSheetOpen = true) }
+                updateState { copy(isAddHabitSheetOpen = true, editingHabitId = null) }
+            }
+            is DashboardIntent.OpenEditHabitSheet -> {
+                if (currentState.habits.none { it.id == intent.habitId }) return
+                updateState { copy(isAddHabitSheetOpen = true, editingHabitId = intent.habitId) }
             }
             is DashboardIntent.CloseAddHabitSheet -> {
-                updateState { copy(isAddHabitSheetOpen = false) }
+                updateState { copy(isAddHabitSheetOpen = false, editingHabitId = null) }
             }
             is DashboardIntent.CreateCustomHabit -> {
                 viewModelScope.launch {
-                    val newHabit = HabitItem(
+                    // Edit mode: keep identity and progress (id, streak, today's completion); replace form fields only.
+                    val existing = currentState.editingHabitId?.let { id -> currentState.habits.find { it.id == id } }
+                    val newHabit = (existing ?: HabitItem(
                         id = "habit-${timerEngine.clock.currentTimeUtcMillis()}",
+                        title = "",
+                        streakDays = 0,
+                        isCompletedToday = false
+                    )).copy(
                         title = intent.title.trim().ifEmpty { "Yangi odat" },
                         type = intent.type,
                         durationMinutes = intent.durationMinutes,
                         scheduledTime = intent.scheduledTime,
-                        streakDays = 0,
-                        isCompletedToday = false,
                         iconType = intent.iconType
                     )
                     habitRepository.saveHabit(newHabit)
                     reminderOnboarding.onReminderSet()
-                    updateState { copy(isAddHabitSheetOpen = false) }
+                    updateState { copy(isAddHabitSheetOpen = false, editingHabitId = null) }
                     if (intent.startNow && newHabit.type == HabitType.FOCUS) startHabitFocus(newHabit)
                 }
             }
