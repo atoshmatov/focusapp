@@ -49,6 +49,7 @@ fun FocusDialog(
     onDismiss: (() -> Unit)? = null,
     icon: ImageVector? = null,
     isDestructive: Boolean = false,
+    destructiveColor: Color = WarningAmber,
     properties: DialogProperties = DialogProperties(
         usePlatformDefaultWidth = false,
         dismissOnBackPress = true,
@@ -84,12 +85,12 @@ fun FocusDialog(
             ) {
                 if (icon != null) {
                     val badgeBg = if (isDestructive) {
-                        WarningAmber.copy(alpha = 0.15f)
+                        destructiveColor.copy(alpha = 0.15f)
                     } else {
                         scheme.primaryContainer
                     }
                     val badgeTint = if (isDestructive) {
-                        WarningAmber
+                        destructiveColor
                     } else {
                         scheme.primary
                     }
@@ -170,7 +171,7 @@ fun FocusDialog(
                     }
 
                     val confirmBg = if (isDestructive) {
-                        WarningAmber
+                        destructiveColor
                     } else {
                         scheme.primary
                     }

@@ -23,7 +23,10 @@ sealed interface DashboardIntent : UiIntent {
         val iconType: String,
         val startNow: Boolean = false
     ) : DashboardIntent
-    data class DeleteHabit(val habitId: String) : DashboardIntent
+    /** Only opens the confirmation dialog; nothing is deleted yet. */
+    data class RequestDeleteHabit(val habitId: String) : DashboardIntent
+    data object ConfirmDeleteHabit : DashboardIntent
+    data object DismissDeleteHabit : DashboardIntent
     data class SelectTask(val task: TaskItem) : DashboardIntent
     data object ClearSelectedTask : DashboardIntent
     data class ToggleTaskCompleted(val taskId: String) : DashboardIntent

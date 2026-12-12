@@ -25,5 +25,7 @@ data class DashboardUiState(
     val isCustomTimeSheetOpen: Boolean = false,
     val isTaskSelectionSheetOpen: Boolean = false,
     val isAddHabitSheetOpen: Boolean = false,
+    /** Habit awaiting delete confirmation; non-null shows the dialog. Lives in state so it survives rotation. */
+    val habitToDeleteId: String? = null,
     val isLoading: Boolean = false
 ) : UiState

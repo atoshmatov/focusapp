@@ -55,6 +55,7 @@ import uz.toshmatov.focus.feature.dashboard.component.DashboardControlsRow
 import uz.toshmatov.focus.feature.dashboard.component.DailyGoalStreakCard
 import uz.toshmatov.focus.feature.dashboard.component.DashboardTaskCard
 import uz.toshmatov.focus.feature.dashboard.component.EnergyPresetChip
+import uz.toshmatov.focus.feature.dashboard.component.DeleteHabitConfirmDialog
 import uz.toshmatov.focus.feature.dashboard.component.HabitCardItem
 import uz.toshmatov.focus.feature.dashboard.component.TaskSelectionBottomSheet
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardEffect
@@ -245,7 +246,7 @@ fun DashboardScreen(
                             habit = habit,
                             onStartFocus = { onIntent(DashboardIntent.StartHabitFocus(habit)) },
                             onToggleDone = { onIntent(DashboardIntent.ToggleHabitDone(habit.id)) },
-                            onDelete = { onIntent(DashboardIntent.DeleteHabit(habit.id)) }
+                            onDelete = { onIntent(DashboardIntent.RequestDeleteHabit(habit.id)) }
                         )
                     }
                 }
@@ -295,6 +296,15 @@ fun DashboardScreen(
                 )
             },
             onDismiss = { onIntent(DashboardIntent.CloseAddHabitSheet) }
+        )
+    }
+
+    val habitToDelete = state.habits.find { it.id == state.habitToDeleteId }
+    if (habitToDelete != null) {
+        DeleteHabitConfirmDialog(
+            habitTitle = habitToDelete.title,
+            onConfirm = { onIntent(DashboardIntent.ConfirmDeleteHabit) },
+            onDismiss = { onIntent(DashboardIntent.DismissDeleteHabit) }
         )
     }
 

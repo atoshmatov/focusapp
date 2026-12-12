@@ -262,10 +262,16 @@ class DashboardViewModel(
                     if (intent.startNow && newHabit.type == HabitType.FOCUS) startHabitFocus(newHabit)
                 }
             }
-            is DashboardIntent.DeleteHabit -> {
-                viewModelScope.launch {
-                    habitRepository.deleteHabit(intent.habitId)
-                }
+            is DashboardIntent.RequestDeleteHabit -> {
+                updateState { copy(habitToDeleteId = intent.habitId) }
+            }
+            is DashboardIntent.ConfirmDeleteHabit -> {
+                val id = currentState.habitToDeleteId ?: return
+                updateState { copy(habitToDeleteId = null) }
+                viewModelScope.launch { habitRepository.deleteHabit(id) }
+            }
+            is DashboardIntent.DismissDeleteHabit -> {
+                updateState { copy(habitToDeleteId = null) }
             }
             is DashboardIntent.ToggleTimer -> {
                 viewModelScope.launch {
