@@ -80,7 +80,11 @@ data class MahallaUiState(
     /** Street map of the buildings and trees; positions are stable as the mahalla grows. */
     val map: MahallaMapLayout = layoutMahalla(buildings, trees),
     /** Consecutive habit days up to today (drives the streak unlocks' progress). */
-    val currentStreak: Int = 0
+    val currentStreak: Int = 0,
+    /** How run-down the mahalla looks now (NONE when the Settings switch is off). */
+    val decay: DecayLevel = DecayLevel.NONE,
+    /** The mahalla was run-down when last seen and is fresh now: play the revival once. */
+    val justRevived: Boolean = false
 ) : UiState {
     /** Unlock inputs for the catalog: map counts plus today's live streak. */
     val decorProgress: DecorProgress get() = map.progress.copy(currentStreak = currentStreak)
@@ -91,5 +95,7 @@ data class MahallaUiState(
     fun countOf(type: BuildingType): Int = completed.count { it.type == type }
 }
 
-sealed interface MahallaIntent : UiIntent
+sealed interface MahallaIntent : UiIntent {
+    data object RevivalShown : MahallaIntent
+}
 sealed interface MahallaEffect : UiEffect

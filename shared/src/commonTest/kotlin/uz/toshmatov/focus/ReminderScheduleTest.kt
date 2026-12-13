@@ -7,6 +7,7 @@ import kotlinx.datetime.toInstant
 import uz.toshmatov.focus.core.localization.EnglishStrings
 import uz.toshmatov.focus.data.repository.HabitRepositoryImpl
 import uz.toshmatov.focus.data.repository.PreferencesRepositoryImpl
+import uz.toshmatov.focus.data.repository.SessionRepositoryImpl
 import uz.toshmatov.focus.data.repository.TaskRepositoryImpl
 import uz.toshmatov.focus.domain.model.HabitCompletion
 import uz.toshmatov.focus.domain.model.HabitItem
@@ -69,7 +70,8 @@ class ReminderScheduleTest {
         val coordinator = ReminderCoordinator(
             TaskRepositoryImpl(FakeKeyValueStorage()),
             HabitRepositoryImpl(FakeKeyValueStorage(), FakePlatformClock()),
-            PreferencesRepositoryImpl(FakeKeyValueStorage()), scheduler, FakePlatformClock()
+            PreferencesRepositoryImpl(FakeKeyValueStorage()), scheduler, FakePlatformClock(),
+            SessionRepositoryImpl(FakeKeyValueStorage())
         )
         val task = TaskItem(id = "1", title = "T", createdAtUtc = 0, reminderTime = "23:00", reminderRepeat = ReminderRepeat.DAILY)
         coordinator.sync(desiredReminders(listOf(task), emptyList(), EnglishStrings, now))
@@ -84,7 +86,8 @@ class ReminderScheduleTest {
         val coordinator = ReminderCoordinator(
             TaskRepositoryImpl(FakeKeyValueStorage()),
             HabitRepositoryImpl(FakeKeyValueStorage(), FakePlatformClock()),
-            PreferencesRepositoryImpl(FakeKeyValueStorage()), scheduler, FakePlatformClock()
+            PreferencesRepositoryImpl(FakeKeyValueStorage()), scheduler, FakePlatformClock(),
+            SessionRepositoryImpl(FakeKeyValueStorage())
         )
         val task = TaskItem(id = "1", title = "T", createdAtUtc = 0, reminderTime = "23:00", reminderRepeat = ReminderRepeat.DAILY)
         val prefs = UserPreferences()

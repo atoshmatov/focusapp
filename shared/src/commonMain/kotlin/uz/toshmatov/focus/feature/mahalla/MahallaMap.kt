@@ -67,6 +67,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -97,7 +98,9 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import uz.toshmatov.focus.core.design.components.FocusCard
+import uz.toshmatov.focus.core.design.components.LocalMahallaDecay
 import uz.toshmatov.focus.core.design.components.MahallaBuilding
+import uz.toshmatov.focus.core.design.components.MahallaDecayAtmosphere
 import uz.toshmatov.focus.core.design.components.MahallaPalette
 import uz.toshmatov.focus.core.design.components.MahallaTree
 import uz.toshmatov.focus.core.design.components.SeededRandom
@@ -144,6 +147,21 @@ private class MapColors(
     val next: Color
 )
 
+/** Dust over the ground: fields and verges dry out, water dulls, the open-field bushes turn brown. */
+private fun MapColors.decayed(k: Float): MapColors {
+    if (k <= 0.001f) return this
+    val dust = Color(0xFFB09C70)
+    val dry = Color(0xFF9A9248)
+    return MapColors(
+        field = lerp(field, dust, 0.35f * k), fieldDot = lerp(fieldDot, dust, 0.3f * k),
+        pavement = lerp(pavement, dust, 0.25f * k), verge = lerp(verge, dry, 0.55f * k),
+        lot = lerp(lot, dust, 0.2f * k), lotEdge = lotEdge, road = lerp(road, dust, 0.12f * k), kerb = kerb,
+        dash = dash.copy(alpha = dash.alpha * (1f - 0.5f * k)),
+        water = lerp(water, Color(0xFF6E7F68), 0.5f * k), waterHi = waterHi.copy(alpha = waterHi.alpha * (1f - 0.4f * k)),
+        bush = lerp(bush, dry, 0.65f * k), next = next
+    )
+}
+
 @Composable
 private fun mapColors(pal: MahallaPalette): MapColors {
     val scheme = MaterialTheme.colorScheme
@@ -186,13 +204,16 @@ internal fun MahallaMapView(
     /** Space the map's overlays keep clear of: the status bar + top bar, and the navigation bar. */
     topInset: Dp = 0.dp,
     bottomInset: Dp = 0.dp,
+    /** How run-down everything looks (buildings, trees, ground); NONE = as built. */
+    decay: DecayLevel = DecayLevel.NONE,
     overlay: @Composable () -> Unit = {},
     topStart: @Composable () -> Unit = {}
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
     val pal = mahallaPalette()
-    val colors = mapColors(pal)
+    val decayK by animateFloatAsState(decay.severity, tween(900), label = "mapDecay")
+    val colors = mapColors(pal).decayed(decayK)
 
     // Full-bleed: no card, border or radius; the ground colour runs under the system bars.
     BoxWithConstraints(modifier.background(colors.field)) {
@@ -264,6 +285,7 @@ internal fun MahallaMapView(
                         add(map.nextPlot.bottom - 4f to map.nextPlot)
                     }.sortedBy { it.first }.map { it.second }
                 }
+                CompositionLocalProvider(LocalMahallaDecay provides decay) {
                 sprites.forEach { s ->
                     when (s) {
                         is PlacedTree -> key("t:" + s.item.key) {
@@ -283,6 +305,8 @@ internal fun MahallaMapView(
                         }
                         is PlacedDecor -> key("d:" + s.kind.name + s.index) { StandingDecorSprite(s, ox, oy) }
                         is Plot -> key("next") {
+                          // The empty plot is a blueprint: it never looks neglected.
+                          CompositionLocalProvider(LocalMahallaDecay provides DecayLevel.NONE) {
                             val spot = Modifier
                                 .offset((s.left + LOT_W / 2f - SPRITE_W / 2f + ox).dp, (s.bottom - 4f - SPRITE_H * 82f / 90f + oy).dp)
                                 .width(SPRITE_W.dp)
@@ -307,8 +331,10 @@ internal fun MahallaMapView(
                                     reduceMotion = true
                                 )
                             }
+                          }
                         }
                     }
+                }
                 }
                 // Plan numbers on top of everything: 1 = next building, then 2, 3.
                 map.upcoming.forEachIndexed { i, plot ->
@@ -316,6 +342,7 @@ internal fun MahallaMapView(
                 }
             }
         }
+        MahallaDecayAtmosphere(decay, Modifier.fillMaxSize())
         Box(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = bottomInset + 12.dp)) { overlay() }
         Box(Modifier.align(Alignment.TopStart).padding(start = 12.dp, end = 72.dp, top = topInset + 8.dp)) { topStart() }
         val canZoomIn by remember { derivedStateOf { viewport.transform.scale < MapZoom.MAX - 0.001f } }

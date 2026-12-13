@@ -17,5 +17,12 @@ data class UserPreferences(
     val dailyGoalMinutes: Int = 120, // 2 hours default
     val breakDurationMinutes: Int = 5,
     val keepScreenAwake: Boolean = true,
-    val soundChime: String = "bell" // "bell", "forest", "drop", "silent"
+    val soundChime: String = "bell", // "bell", "forest", "drop", "silent"
+    /** Smart daily nudge (at most one a day). Needs [notificationsEnabled] and the OS permission too. */
+    val dailyReminderEnabled: Boolean = true,
+    val dailyReminderTime: String = "19:00", // "HH:mm"
+    /** Off = the mahalla never looks run-down, whatever the break in focusing. */
+    val mahallaDecayEnabled: Boolean = true,
+    /** ISO date (local) the app was last opened; drives the "no response" back-off of the daily nudge. */
+    val lastAppOpenDate: String? = null
 )

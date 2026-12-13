@@ -12,7 +12,9 @@ import kotlin.time.Instant
 
 enum class ReminderKind(val prefix: String) {
     TASK("task"),
-    HABIT("habit");
+    HABIT("habit"),
+    /** The smart daily nudge ([planSmartReminders]); one one-shot reminder per planned day. */
+    SMART("smart");
 
     /** Alarm/notification key. The prefix keeps task and habit ids in separate namespaces. */
     fun keyFor(id: String): String = "$prefix:$id"

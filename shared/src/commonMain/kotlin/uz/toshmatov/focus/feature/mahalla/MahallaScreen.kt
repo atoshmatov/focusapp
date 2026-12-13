@@ -53,14 +53,15 @@ fun MahallaRoute(
 ) {
     val viewModel: MahallaViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsState()
-    MahallaScreen(state = state, onBack = onBack, modifier = modifier)
+    MahallaScreen(state = state, onBack = onBack, modifier = modifier, onIntent = viewModel::onIntent)
 }
 
 @Composable
 fun MahallaScreen(
     state: MahallaUiState,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onIntent: (MahallaIntent) -> Unit = {}
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
@@ -85,6 +86,7 @@ fun MahallaScreen(
             preview = preview,
             topInset = barHeight,
             bottomInset = bottomInset,
+            decay = state.decay,
             topStart = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!isEmpty) MahallaSummary(state)
@@ -117,7 +119,11 @@ fun MahallaScreen(
                             )
                         }
                     }
-                    MapOverlaySlot(visible = !isEmpty && selected == null && preview == null) { MapHint(strings.mahalla.mapHint) }
+                    val decayNote = state.decay != DecayLevel.NONE || state.justRevived
+                    MapOverlaySlot(visible = !isEmpty && selected == null && preview == null && decayNote) {
+                        MahallaDecayNote(revived = state.justRevived)
+                    }
+                    MapOverlaySlot(visible = !isEmpty && selected == null && preview == null && !decayNote) { MapHint(strings.mahalla.mapHint) }
                     MapOverlaySlot(visible = selected != null) {
                         // Keep the last card while it slides out.
                         val shown = remember { mutableStateOf<PlacedBuilding?>(null) }
@@ -127,6 +133,10 @@ fun MahallaScreen(
                 }
             }
         )
+
+        if (state.justRevived) {
+            MahallaReviveBurst(onDone = { onIntent(MahallaIntent.RevivalShown) }, modifier = Modifier.fillMaxSize())
+        }
 
         // Glass top bar: transparent over the map, with a soft fade so the title stays readable.
         Box(
