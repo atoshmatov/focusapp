@@ -20,8 +20,8 @@ class HomeWidgetSnapshotTest {
         val s = HomeWidgetSnapshot.build(habits, 7, today, AppLanguage.EN, false)
         assertEquals(3, s.done)
         assertEquals(6, s.total)
-        assertEquals(HomeWidgetSnapshot.MAX_LISTED, s.habits.size)
-        assertEquals(listOf(false, false, false, true), s.habits.map { it.done })
+        assertEquals(6, s.habits.size)
+        assertEquals(listOf(false, false, false, true, true, true), s.habits.map { it.done })
         assertEquals("7-day streak", s.streakLabel)
     }
 
@@ -43,5 +43,16 @@ class HomeWidgetSnapshotTest {
         assertEquals(5, tomorrow.streakDays)
         assertEquals(0, s.forToday(LocalDate(2026, 12, 20)).streakDays)
         assertNotNull(tomorrow.title)
+    }
+
+    @Test
+    fun withHabitDone_updatesCounterAndKeepsPendingFirst() {
+        val s = HomeWidgetSnapshot.build(listOf(habit("1", false), habit("2", false), habit("3", true)), 1, today, AppLanguage.EN, false)
+        val ticked = s.withHabitDone("1", true)
+        assertEquals(2, ticked.done)
+        assertEquals(listOf("2", "1", "3"), ticked.habits.map { it.id })
+        assertEquals(s, s.withHabitDone("3", true))
+        assertEquals(s, s.withHabitDone("missing", true))
+        assertEquals(1, ticked.withHabitDone("1", false).done)
     }
 }
