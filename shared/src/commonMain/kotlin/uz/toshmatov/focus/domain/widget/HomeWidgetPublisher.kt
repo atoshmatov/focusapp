@@ -5,18 +5,47 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlin.coroutines.coroutineContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 import uz.toshmatov.focus.core.localization.AppLanguage
+import uz.toshmatov.focus.data.repository.HabitRepositoryImpl
 import uz.toshmatov.focus.domain.repository.HabitRepository
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.usecase.StatsUseCase
 import uz.toshmatov.focus.platform.PlatformClock
+import uz.toshmatov.focus.platform.createPlatformKeyValueStorage
 
 /** Platform side of the widget: stores the snapshot where the widget can read it and asks the OS to redraw it. */
 interface HomeWidgetSink {
     fun publish(snapshot: HomeWidgetSnapshot)
+
+    /**
+     * Habit ids ticked from the widget while the app could not be reached (iOS: the widget extension cannot write the
+     * app's habit storage). Read once and cleared; the app applies them with [HomeWidgetPublisher.applyPending].
+     */
+    fun takePendingCompletions(): List<String> = emptyList()
+}
+
+/** Ticking a habit from the widget (Android Glance action) without needing the Compose UI or Koin to be alive. */
+object HomeWidgetHabitActions {
+    /** Repository of the running app UI (set by [HomeWidgetPublisher]); null when the widget runs on its own. */
+    @kotlin.concurrent.Volatile
+    internal var live: HabitRepository? = null
+
+    /** Sets [habitId] done/undone and writes the optimistic result into the widget snapshot. */
+    suspend fun setDone(habitId: String, done: Boolean) {
+        val repository = live ?: HabitRepositoryImpl()
+        val habit = repository.getHabitById(habitId)
+        if (habit != null) {
+            if (done && !habit.isCompletedToday) repository.incrementHabitStreak(habitId)
+            if (!done && habit.isCompletedToday) repository.toggleHabitCompleted(habitId)
+        }
+        HomeWidgetSnapshot.loadForToday()?.withHabitDone(habitId, done)?.let {
+            createPlatformKeyValueStorage().putString(HomeWidgetSnapshot.STORAGE_KEY, it.toJson())
+        }
+    }
 }
 
 /**
@@ -30,7 +59,18 @@ class HomeWidgetPublisher(
     private val clock: PlatformClock,
     private val sink: HomeWidgetSink
 ) {
+    /** Applies habits ticked from the widget while the app was closed (see [HomeWidgetSink.takePendingCompletions]). */
+    suspend fun applyPending() {
+        sink.takePendingCompletions().distinct().forEach { id ->
+            val habit = habitRepository.getHabitById(id)
+            if (habit != null && !habit.isCompletedToday) habitRepository.incrementHabitStreak(id)
+        }
+    }
+
     fun start(scope: CoroutineScope): Job = scope.launch {
+        HomeWidgetHabitActions.live = habitRepository
+        coroutineContext[Job]?.invokeOnCompletion { if (HomeWidgetHabitActions.live === habitRepository) HomeWidgetHabitActions.live = null }
+        applyPending()
         combine(
             habitRepository.observeHabits(),
             statsUseCase.observeStats(),
