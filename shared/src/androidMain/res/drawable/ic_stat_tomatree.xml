@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: single-colour tomato + sprout silhouette (Android tints/ignores colour, only alpha counts).
+     Geometry from assets/brand/tomatree_icon.svg; the calyx is cut out of the tomato (even-odd) so the crown reads. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="760"
+    android:viewportHeight="760">
+    <group
+        android:translateX="-132"
+        android:translateY="-126">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M512,400C690,372 806,470 806,612C806,760 678,842 512,842C346,842 218,760 218,612C218,470 334,372 512,400Z M512,402C478,420 440,424 404,410C432,448 474,462 512,456Z M512,402C546,420 584,424 620,410C592,448 550,462 512,456Z M512,440C486,470 482,508 498,540C520,516 528,476 512,440Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M512,410C514,360 510,320 512,284"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="26" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M512,330C512,252 454,206 376,200C376,280 432,334 512,330Z M512,296C512,222 568,176 646,170C646,246 590,298 512,296Z" />
+    </group>
+</vector>

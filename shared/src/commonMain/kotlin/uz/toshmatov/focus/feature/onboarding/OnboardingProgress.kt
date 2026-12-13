@@ -11,4 +11,8 @@ data class OnboardingProgress(val page: Int = 0, val pageCount: Int = Onboarding
     val nextPage: Int? get() = if (isLast) null else page + 1
 }
 
-const val OnboardingPageCount = 3
+/** Pages with explanatory text (pomodoro, habits, tasks). */
+const val OnboardingContentPageCount = 3
+
+/** Brand greeting first, then the content pages. */
+const val OnboardingPageCount = OnboardingContentPageCount + 1

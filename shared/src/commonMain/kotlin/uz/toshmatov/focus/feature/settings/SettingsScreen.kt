@@ -1,6 +1,5 @@
 package uz.toshmatov.focus.feature.settings
 
-import uz.toshmatov.focus.core.brand.AppBrand
 import uz.toshmatov.focus.core.navigation.AppRoute
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -54,6 +53,7 @@ import uz.toshmatov.focus.feature.settings.component.LanguageSelectorRow
 import uz.toshmatov.focus.feature.settings.component.DailyReminderCard
 import uz.toshmatov.focus.feature.settings.component.NotificationPermissionCard
 import uz.toshmatov.focus.feature.settings.component.ReminderReliabilityCard
+import uz.toshmatov.focus.feature.settings.component.AboutBrandSection
 import uz.toshmatov.focus.feature.settings.component.SettingsSectionHeader
 import uz.toshmatov.focus.feature.settings.component.SettingsSwitchRow
 import uz.toshmatov.focus.feature.settings.component.ThemeMockupCard
@@ -293,20 +293,8 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // 7. About / Philosophy Note
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "${AppBrand.APP_NAME} • v1.0.0",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = scheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = strings.philosophySubtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant.copy(alpha = 0.7f))
-                    )
-                }
-            }
+            // 7. About: brand mark, name, version
+            AboutBrandSection()
         }
 
     }
