@@ -13,6 +13,7 @@ sealed interface SettingsIntent : UiIntent {
     data class SetBreakDuration(val minutes: Int) : SettingsIntent
     data class ToggleKeepScreenAwake(val enabled: Boolean) : SettingsIntent
     data class SetSoundChime(val chime: String) : SettingsIntent
+    data object ReplayOnboarding : SettingsIntent
     data object RequestClearAllData : SettingsIntent
     data object ConfirmClearAllData : SettingsIntent
     data object DismissClearDataDialog : SettingsIntent

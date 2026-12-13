@@ -81,6 +81,9 @@ class SettingsViewModel(
                     preferencesRepository.updatePreferences(currentState.preferences.copy(soundChime = intent.chime))
                 }
             }
+            is SettingsIntent.ReplayOnboarding -> {
+                sendEffect(SettingsEffect.NavigateTo(Screen.OnboardingReplay.route))
+            }
             is SettingsIntent.RequestClearAllData -> {
                 updateState { copy(showClearDataDialog = true) }
             }

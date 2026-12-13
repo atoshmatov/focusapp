@@ -40,6 +40,7 @@ import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
 import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
 import uz.toshmatov.focus.feature.settings.component.ClearDataConfirmDialog
 import uz.toshmatov.focus.feature.settings.component.DailyGoalSelectorCard
@@ -85,6 +86,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
+    val onboardingStrings = rememberOnboardingStrings()
     val scheme = MaterialTheme.colorScheme
     val scrollState = rememberScrollState()
     val preferences = state.preferences
@@ -221,6 +223,25 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(12.dp))
             NotificationPermissionCard()
             ReminderReliabilityCard()
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Replay the first-run introduction
+            SettingsSectionHeader(title = onboardingStrings.replayTitle.uppercase(), icon = FocusIcons.Sparkle)
+
+            FocusCard(modifier = Modifier.fillMaxWidth(), contentPadding = 18.dp) {
+                Text(
+                    text = onboardingStrings.replayDescription,
+                    style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                CalmSecondaryButton(
+                    text = onboardingStrings.replayTitle,
+                    onClick = { onIntent(SettingsIntent.ReplayOnboarding) },
+                    icon = FocusIcons.Sparkle,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
