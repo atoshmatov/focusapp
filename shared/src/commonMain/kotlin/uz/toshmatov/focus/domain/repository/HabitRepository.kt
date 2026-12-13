@@ -15,4 +15,8 @@ interface HabitRepository {
     /** Marks the habit done today (streak +1, one tree). No-op if it is already done today. */
     suspend fun incrementHabitStreak(id: String)
     suspend fun resetAllHabits()
+    suspend fun getAllHabits(): List<HabitItem>
+    suspend fun getAllCompletions(): List<HabitCompletion>
+    /** Backup restore: habits and completion history become exactly the given ones. */
+    suspend fun replaceAll(habits: List<HabitItem>, completions: List<HabitCompletion>)
 }
