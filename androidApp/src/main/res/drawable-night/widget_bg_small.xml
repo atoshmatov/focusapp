@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated: FocusApp home widget art (Calm Organic). Day/night pairs live in drawable/ and drawable-night/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="170dp" android:height="170dp" android:viewportWidth="170" android:viewportHeight="170">
+<path android:pathData="M28,0 H142 A28,28 0 0 1 170,28 V142 A28,28 0 0 1 142,170 H28 A28,28 0 0 1 0,142 V28 A28,28 0 0 1 28,0 Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="170" android:endY="170" android:startColor="#FF16261F" android:centerColor="#FF101C17" android:endColor="#FF0A120F"/></aapt:attr></path>
+<group>
+<clip-path android:pathData="M28,0 H142 A28,28 0 0 1 170,28 V142 A28,28 0 0 1 142,170 H28 A28,28 0 0 1 0,142 V28 A28,28 0 0 1 28,0 Z"/>
+<path android:pathData="M-73.10000000000002,8.5 A93.50000000000001,93.50000000000001 0 1 0 113.9,8.5 A93.50000000000001,93.50000000000001 0 1 0 -73.10000000000002,8.5 Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="20.4" android:centerY="8.5" android:gradientRadius="93.50000000000001" android:startColor="#1A58C982" android:endColor="#00FFFFFF"/></aapt:attr></path>
+<path android:fillColor="#FF14271F" android:pathData="M163.2,111.4 C201.392,111.4 230.16,138.68 226.44,178.36 C222.71999999999997,213.328 194.44799999999998,237.88 159.48,234.16 C121.53599999999997,230.44 98.09999999999998,201.17600000000002 101.19999999999999,169.68 C104.29999999999998,135.208 128.48,111.4 163.2,111.4 Z"/>
+<path android:fillColor="#8019332A" android:pathData="M176.8,-15.8 C192.81600000000003,-15.8 204.88000000000002,-4.360000000000003 203.32000000000002,12.28 C201.76000000000002,26.944 189.90400000000002,37.239999999999995 175.24,35.68 C159.328,34.120000000000005 149.5,21.848000000000003 150.8,8.639999999999999 C152.10000000000002,-5.816000000000006 162.24,-15.8 176.8,-15.8 Z"/>
+<path android:strokeColor="#2458C982" android:strokeWidth="2.40" android:strokeLineCap="round" android:pathData="M164.0,174.0 C152.0,148.0 138.0,128.0 116.0,110.0"/>
+<group android:translateX="150.0" android:translateY="150.0" android:rotation="-150" android:scaleX="0.42" android:scaleY="0.42">
+  <path android:fillColor="#2458C982" android:pathData="M0,0 C22,-26 70,-30 100,0 C70,30 22,26 0,0 Z"/>
+  <path android:strokeColor="#14FFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M8,0 C30,-2 60,-2 88,0"/>
+</group>
+<group android:translateX="138.0" android:translateY="130.0" android:rotation="-112" android:scaleX="0.36" android:scaleY="0.36">
+  <path android:fillColor="#1A9BD8B0" android:pathData="M0,0 C22,-26 70,-30 100,0 C70,30 22,26 0,0 Z"/>
+  <path android:strokeColor="#14FFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M8,0 C30,-2 60,-2 88,0"/>
+</group>
+<group android:translateX="144.0" android:translateY="140.0" android:rotation="-62" android:scaleX="0.3" android:scaleY="0.3">
+  <path android:fillColor="#2458C982" android:pathData="M0,0 C22,-26 70,-30 100,0 C70,30 22,26 0,0 Z"/>
+  <path android:strokeColor="#14FFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M8,0 C30,-2 60,-2 88,0"/>
+</group>
+<group android:translateX="118.0" android:translateY="112.0" android:rotation="-138" android:scaleX="0.26" android:scaleY="0.26">
+  <path android:fillColor="#1A9BD8B0" android:pathData="M0,0 C22,-26 70,-30 100,0 C70,30 22,26 0,0 Z"/>
+</group>
+<group android:translateX="146.2" android:translateY="34.0" android:rotation="28" android:scaleX="0.13" android:scaleY="0.13">
+  <path android:fillColor="#1A9BD8B0" android:pathData="M0,0 C22,-26 70,-30 100,0 C70,30 22,26 0,0 Z"/>
+</group>
+<path android:fillColor="#4D58C982" android:pathData="M159.3,105.4 A2.2,2.2 0 1 0 163.7,105.4 A2.2,2.2 0 1 0 159.3,105.4 Z"/>
+<path android:fillColor="#4D58C982" android:pathData="M5.9,153.0 A2.6,2.6 0 1 0 11.1,153.0 A2.6,2.6 0 1 0 5.9,153.0 Z"/>
+<path android:fillColor="#4D58C982" android:pathData="M96.8,164.9 A1.8,1.8 0 1 0 100.39999999999999,164.9 A1.8,1.8 0 1 0 96.8,164.9 Z"/>
+</group>
+</vector>

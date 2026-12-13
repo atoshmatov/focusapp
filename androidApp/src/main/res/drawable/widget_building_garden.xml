@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated: FocusApp home widget art (Calm Organic). Day/night pairs live in drawable/ and drawable-night/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="56dp" android:height="64dp" android:viewportWidth="56" android:viewportHeight="64">
+<path android:fillColor="#1F102119" android:pathData="M4,60 C12,57 44,57 52,60 C44,62 12,62 4,60 Z"/>
+<path android:fillColor="#FF8A6A4C" android:pathData="M28,38 H29 Q31,38 31,40 V58 Q31,60 29,60 H28 Q26,60 26,58 V40 Q26,38 28,38 Z"/>
+<path android:fillColor="#FF3F8A57" android:pathData="M12,28 A16,16 0 1 0 44,28 A16,16 0 1 0 12,28 Z"/>
+<path android:fillColor="#FF6FB07F" android:pathData="M12,24 A10,10 0 1 0 32,24 A10,10 0 1 0 12,24 Z"/>
+<path android:fillColor="#FF6FB07F" android:pathData="M25,30 A9,9 0 1 0 43,30 A9,9 0 1 0 25,30 Z"/>
+<path android:fillColor="#FFE0785A" android:pathData="M18,30 A2,2 0 1 0 22,30 A2,2 0 1 0 18,30 Z"/>
+<path android:fillColor="#FFE0785A" android:pathData="M32,22 A2,2 0 1 0 36,22 A2,2 0 1 0 32,22 Z"/>
+<path android:fillColor="#FFE0785A" android:pathData="M27,35 A2,2 0 1 0 31,35 A2,2 0 1 0 27,35 Z"/>
+</vector>

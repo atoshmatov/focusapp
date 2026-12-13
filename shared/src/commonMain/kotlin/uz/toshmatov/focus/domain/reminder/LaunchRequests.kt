@@ -23,4 +23,24 @@ object LaunchRequests {
     fun openHabit(habitId: String) {
         openRequests.value += 1
     }
+
+    /** Screen asked for by a home-screen widget tap ([WIDGET_MAHALLA], [WIDGET_ACHIEVEMENTS]); the nav host clears it. */
+    val pendingScreen = MutableStateFlow<String?>(null)
+
+    /** The focus widget's start button: the dashboard starts a session with its current preset, then clears it. */
+    val pendingStartFocus = MutableStateFlow(false)
+
+    /** Entry point for widget taps (Android intent extra / iOS widget URL host). */
+    fun openFromWidget(target: String?) {
+        when (target) {
+            WIDGET_FOCUS -> { pendingStartFocus.value = true; openRequests.value += 1 }
+            WIDGET_MAHALLA, WIDGET_ACHIEVEMENTS -> pendingScreen.value = target
+            null, "" -> Unit
+            else -> openRequests.value += 1
+        }
+    }
+
+    const val WIDGET_FOCUS = "focus"
+    const val WIDGET_MAHALLA = "mahalla"
+    const val WIDGET_ACHIEVEMENTS = "achievements"
 }
