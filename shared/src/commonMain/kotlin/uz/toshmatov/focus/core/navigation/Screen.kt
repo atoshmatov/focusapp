@@ -8,7 +8,10 @@ sealed class Screen(val route: String) {
     /** Nested graph inside [Home]: exactly the bottom-bar tabs, starting at [Dashboard]. */
     data object HomeGraph : Screen("home_graph")
 
+    /** First-run introduction; replaces the whole main graph content. */
     data object Welcome : Screen("welcome")
+    /** Same introduction replayed from Settings; sits on top of Home so Back returns there. */
+    data object OnboardingReplay : Screen("onboarding_replay")
     data object Dashboard : Screen("dashboard")
     data object FocusSetup : Screen("focus_setup")
     data object ActiveTimer : Screen("active_timer")

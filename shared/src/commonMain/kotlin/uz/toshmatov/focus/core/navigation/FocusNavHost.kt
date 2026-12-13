@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -91,6 +92,10 @@ fun FocusMainApp(
     // Active session is cleared once finished, so the completion screen reads the latest finished one.
     val finishedSession = sessionHistory.maxByOrNull { it.startedAtUtc }
 
+    // The stored flag decides the start screen once; null while it is being read.
+    val onboardingSeen by produceState<Boolean?>(initialValue = null) {
+        value = preferencesRepository.getPreferences().isOnboardingCompleted
+    }
     val rootNav = rememberNavController()
     // A tab asked for from outside Home; Home selects it and clears it.
     var pendingTab by rememberSaveable { mutableStateOf<String?>(null) }
@@ -122,6 +127,14 @@ fun FocusMainApp(
                 popUpTo(Screen.Home.route)
                 launchSingleTop = true
             }
+        }
+    }
+
+    /** Remember that the introduction was seen, then land on the dashboard. */
+    fun finishOnboarding() {
+        scope.launch {
+            preferencesRepository.setOnboardingCompleted(true)
+            showTab(Screen.Dashboard.route)
         }
     }
 
@@ -184,14 +197,15 @@ fun FocusMainApp(
                     .background(MaterialTheme.colorScheme.background)
             ) {
                 // Main graph: Home (tabs + bottom bar) and the full-screen destinations around it.
-                NavHost(
+                val seen = onboardingSeen
+                if (seen != null) NavHost(
                     navController = rootNav,
                     startDestination = Screen.MainGraph.route,
                     modifier = Modifier.fillMaxSize(),
                     enterTransition = { fadeIn() },
                     exitTransition = { fadeOut() }
                 ) {
-                    navigation(startDestination = Screen.Home.route, route = Screen.MainGraph.route) {
+                    navigation(startDestination = if (seen) Screen.Home.route else Screen.Welcome.route, route = Screen.MainGraph.route) {
                         composable(Screen.Home.route) {
                             HomeScreen(
                                 tabRequest = pendingTab,
@@ -199,16 +213,8 @@ fun FocusMainApp(
                                 onOpen = ::open
                             )
                         }
-                        composable(Screen.Welcome.route) {
-                            WelcomeScreen(
-                                onContinue = {
-                                    scope.launch {
-                                        preferencesRepository.setOnboardingCompleted(true)
-                                        showTab(Screen.Dashboard.route)
-                                    }
-                                }
-                            )
-                        }
+                        composable(Screen.Welcome.route) { WelcomeScreen(onFinish = ::finishOnboarding) }
+                        composable(Screen.OnboardingReplay.route) { WelcomeScreen(onFinish = ::finishOnboarding) }
                         composable(Screen.ActiveTimer.route) { ActiveTimerRoute(onNavigate = ::open) }
                         composable(Screen.FocusRecovery.route) { FocusRecoveryRoute(onNavigate = ::open) }
                         composable(Screen.SessionComplete.route) {
