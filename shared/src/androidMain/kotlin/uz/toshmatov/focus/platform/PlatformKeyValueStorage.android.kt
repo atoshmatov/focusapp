@@ -9,6 +9,9 @@ object AndroidPlatformContext {
     /** Set by MainActivity: shows the POST_NOTIFICATIONS system dialog and returns the answer. */
     var notificationPermissionRequester: (suspend () -> Boolean)? = null
 
+    /** Set by MainActivity: redraws the home-screen widget after the app published fresh data. */
+    var homeWidgetRefresher: (() -> Unit)? = null
+
     fun init(context: Context) {
         appContext = context.applicationContext
     }
