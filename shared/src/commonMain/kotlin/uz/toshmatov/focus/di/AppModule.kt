@@ -5,6 +5,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
+import uz.toshmatov.focus.domain.backup.BackupService
+import uz.toshmatov.focus.platform.createPlatformBackupFileHandler
 import uz.toshmatov.focus.domain.sound.FocusSoundController
 import uz.toshmatov.focus.platform.FocusSoundPlayer
 import uz.toshmatov.focus.platform.createPlatformFocusSoundPlayer
@@ -107,6 +109,16 @@ val appModule = module {
     single<AppBlockingRepository> { AppBlockingRepositoryImpl() }
     single<PreferencesRepository> { PreferencesRepositoryImpl() }
 
+    single {
+        BackupService(
+            taskRepository = get(),
+            habitRepository = get(),
+            sessionRepository = get(),
+            preferencesRepository = get(),
+            clock = get()
+        )
+    }
+
     // Use cases / Engines
     single {
         TimerEngine(
@@ -198,7 +210,10 @@ val appModule = module {
             preferencesRepository = get(),
             sessionRepository = get(),
             taskRepository = get(),
-            focusSoundController = get()
+            focusSoundController = get(),
+            backupService = get(),
+            backupFiles = createPlatformBackupFileHandler(),
+            clock = get()
         )
     }
     viewModel {

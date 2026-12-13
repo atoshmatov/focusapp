@@ -41,7 +41,9 @@ import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
+import uz.toshmatov.focus.feature.settings.component.BackupCard
 import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
+import uz.toshmatov.focus.feature.settings.component.ImportBackupConfirmDialog
 import uz.toshmatov.focus.feature.settings.component.ClearDataConfirmDialog
 import uz.toshmatov.focus.feature.settings.component.DailyGoalSelectorCard
 import uz.toshmatov.focus.feature.settings.component.FocusSoundCard
@@ -282,6 +284,9 @@ fun SettingsScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+            BackupCard(status = state.backupStatus, busy = state.backupBusy, onIntent = onIntent)
+
             Spacer(modifier = Modifier.height(28.dp))
 
             // 7. About / Philosophy Note
@@ -326,4 +331,6 @@ fun SettingsScreen(
             onDismiss = { onIntent(SettingsIntent.DismissClearDataDialog) }
         )
     }
+
+    state.pendingImport?.let { ImportBackupConfirmDialog(pending = it, onIntent = onIntent) }
 }

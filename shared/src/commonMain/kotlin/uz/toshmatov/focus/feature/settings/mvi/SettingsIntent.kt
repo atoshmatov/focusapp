@@ -15,6 +15,10 @@ sealed interface SettingsIntent : UiIntent {
     data class SetSoundChime(val chime: String) : SettingsIntent
     data class SetFocusSound(val sound: uz.toshmatov.focus.domain.model.FocusSound) : SettingsIntent
     data class SetFocusSoundVolume(val volume: Float) : SettingsIntent
+    data object ExportBackup : SettingsIntent
+    data object ImportBackup : SettingsIntent
+    data object ConfirmImportBackup : SettingsIntent
+    data object DismissImportBackup : SettingsIntent
     data object ReplayOnboarding : SettingsIntent
     data class ToggleDailyReminder(val enabled: Boolean) : SettingsIntent
     data class SetDailyReminderTime(val time: String) : SettingsIntent

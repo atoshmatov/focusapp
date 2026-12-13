@@ -12,6 +12,12 @@ object AndroidPlatformContext {
     /** Set by MainActivity: redraws the home-screen widget after the app published fresh data. */
     var homeWidgetRefresher: (() -> Unit)? = null
 
+    /** Set by MainActivity: opens the "save as" dialog and writes the text there; true if the user saved it. */
+    var backupExporter: (suspend (fileName: String, content: String) -> Boolean)? = null
+
+    /** Set by MainActivity: opens the file picker and returns the chosen file's text; null if cancelled. */
+    var backupImporter: (suspend () -> String?)? = null
+
     fun init(context: Context) {
         appContext = context.applicationContext
     }

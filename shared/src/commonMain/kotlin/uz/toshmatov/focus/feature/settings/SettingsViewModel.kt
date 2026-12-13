@@ -8,6 +8,17 @@ import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
 import uz.toshmatov.focus.domain.sound.FocusSoundController
+import uz.toshmatov.focus.domain.backup.BackupError
+import uz.toshmatov.focus.domain.backup.BackupParseResult
+import uz.toshmatov.focus.domain.backup.BackupService
+import uz.toshmatov.focus.feature.settings.mvi.BackupStatus
+import uz.toshmatov.focus.feature.settings.mvi.PendingImport
+import uz.toshmatov.focus.platform.BackupFileHandler
+import uz.toshmatov.focus.platform.PlatformClock
+import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 import uz.toshmatov.focus.feature.settings.mvi.SettingsEffect
 import uz.toshmatov.focus.feature.settings.mvi.SettingsIntent
 import uz.toshmatov.focus.feature.settings.mvi.SettingsUiState
@@ -16,7 +27,10 @@ class SettingsViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val sessionRepository: SessionRepository,
     private val taskRepository: TaskRepository,
-    private val focusSoundController: FocusSoundController? = null
+    private val focusSoundController: FocusSoundController? = null,
+    private val backupService: BackupService,
+    private val backupFiles: BackupFileHandler,
+    private val clock: PlatformClock
 ) : MviViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(SettingsUiState()) {
 
     init {
@@ -100,6 +114,10 @@ class SettingsViewModel(
             is SettingsIntent.SetFocusSoundVolume -> viewModelScope.launch {
                 preferencesRepository.updatePreferences(currentState.preferences.copy(focusSoundVolume = intent.volume.coerceIn(0f, 1f)))
             }
+            is SettingsIntent.ExportBackup -> exportBackup()
+            is SettingsIntent.ImportBackup -> importBackup()
+            is SettingsIntent.ConfirmImportBackup -> confirmImport()
+            is SettingsIntent.DismissImportBackup -> updateState { copy(pendingImport = null) }
             is SettingsIntent.ReplayOnboarding -> {
                 sendEffect(SettingsEffect.NavigateTo(Screen.OnboardingReplay.route))
             }
@@ -119,6 +137,65 @@ class SettingsViewModel(
             is SettingsIntent.DismissClearDataDialog -> {
                 updateState { copy(showClearDataDialog = false) }
             }
+        }
+    }
+
+    private fun exportBackup() {
+        if (currentState.backupBusy) return
+        viewModelScope.launch {
+            updateState { copy(backupBusy = true, backupStatus = BackupStatus.None) }
+            val status = try {
+                val today = Instant.fromEpochMilliseconds(clock.currentTimeUtcMillis())
+                    .toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+                val saved = backupFiles.export(BackupService.fileName(today), backupService.exportJson())
+                if (saved) BackupStatus.ExportDone else BackupStatus.None // cancelled: say nothing
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                BackupStatus.ExportFailed
+            }
+            updateState { copy(backupBusy = false, backupStatus = status) }
+        }
+    }
+
+    /** Picks and validates the file; nothing is replaced until the user confirms the dialog. */
+    private fun importBackup() {
+        if (currentState.backupBusy) return
+        viewModelScope.launch {
+            updateState { copy(backupBusy = true, backupStatus = BackupStatus.None) }
+            try {
+                val text = backupFiles.pick()
+                if (text == null) {
+                    updateState { copy(backupBusy = false) }
+                    return@launch
+                }
+                when (val result = backupService.parse(text)) {
+                    is BackupParseResult.Valid ->
+                        updateState { copy(backupBusy = false, pendingImport = PendingImport(result.backup)) }
+                    is BackupParseResult.Invalid ->
+                        updateState { copy(backupBusy = false, backupStatus = BackupStatus.ImportFailed(result.error)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                updateState { copy(backupBusy = false, backupStatus = BackupStatus.ImportFailed(BackupError.UNREADABLE)) }
+            }
+        }
+    }
+
+    private fun confirmImport() {
+        val pending = currentState.pendingImport ?: return
+        viewModelScope.launch {
+            updateState { copy(pendingImport = null) }
+            val status = try {
+                backupService.restore(pending.backup)
+                BackupStatus.ImportDone
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                BackupStatus.ImportFailed(BackupError.CORRUPT)
+            }
+            updateState { copy(backupStatus = status) }
         }
     }
 }

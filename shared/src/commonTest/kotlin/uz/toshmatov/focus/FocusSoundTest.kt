@@ -68,6 +68,7 @@ class FocusSoundTest {
         override fun getSessionHistory() = emptyList<FocusSession>()
         override fun deleteSession(id: String) {}
         override fun clearAllSessions() {}
+        override fun replaceHistory(sessions: List<FocusSession>) {}
     }
 
     private class FakePrefs(initial: UserPreferences) : PreferencesRepository {
