@@ -1,182 +1,82 @@
-# FocusFlow — Personal Focus Management System
+<p align="center">
+  <img src="store/graphics/app-icon-512.png" width="112" alt="Tomatree">
+</p>
 
-> **Product Philosophy:**  
-> *"No pressure. No guilt. Just focus."*  
-> *"Spend less time managing productivity. Spend more time doing meaningful work."*
+<h1 align="center">Tomatree</h1>
+<p align="center"><i>No pressure. No guilt. Just focus.</i></p>
 
-FocusFlow is a premium, cross-platform focus management mobile application built with **Kotlin Multiplatform (KMP)** and **Compose Multiplatform (CMP)** for Android and iOS.
+<p align="center">
+  Pomodoro focus timer + daily habits + tasks, with a growing neighborhood ("Mahalla") that rewards your focus.<br>
+  Kotlin Multiplatform · Compose Multiplatform · Android &amp; iOS · offline, no account, no ads.
+</p>
 
----
+<p align="center">
+  <img src="store/graphics/screenshots/uz/01-dashboard.png" width="19%">
+  <img src="store/graphics/screenshots/uz/03-focus-timer.png" width="19%">
+  <img src="store/graphics/screenshots/uz/05-mahalla.png" width="19%">
+  <img src="store/graphics/screenshots/uz/06-stats-calendar.png" width="19%">
+  <img src="store/graphics/screenshots/uz/07-achievements.png" width="19%">
+</p>
 
-## 1. Confirmed Architecture & Technology Stack
+## Features
 
-- **Core Framework:** Kotlin Multiplatform (Kotlin `2.4.21`)
-- **Shared UI:** Compose Multiplatform (`1.12.2`)
-- **State & Concurrency:** Kotlin Coroutines (`1.10.2`) & StateFlow
-- **Dependency Injection:** Koin Core & Compose (`4.2.2`)
-- **Navigation:** Navigation Compose Multiplatform (`2.10.0`)
-- **Date & Time Safety:** `kotlinx-datetime` (`0.7.1`)
-- **Serialization:** `kotlinx-serialization-json` (`1.8.1`)
-- **Local Persistence:** DataStore Preferences & Offline Repositories
-- **Design System:** Calm Organic (Warm Ivory, Soft Sage, CalmMint, Forest Ink)
+- **Focus timer** (Pomodoro) with session sounds, notifications and a mini-tree that grows while you focus
+- **Habits** with streaks, a streak shield and confetti on milestones
+- **Tasks** linked to focus sessions
+- **Mahalla**: every finished session builds your neighborhood; it fades gently if you stay away (never destroys buildings) and a single, polite daily reminder brings you back
+- **Statistics calendar**, **achievements**, light/dark themes with accent palettes
+- **Home-screen widgets** (Android Glance; iOS WidgetKit prepared)
+- **Backup / export** of all data; fully local, no INTERNET permission
+- Languages: Uzbek, Russian, English
 
----
+## Tech stack
 
-## 2. Calm Organic Visual Design Tokens
+| Area | Choice |
+|---|---|
+| Language / UI | Kotlin 2.4, Compose Multiplatform 1.12 (shared UI) |
+| Architecture | MVI, clean layers (`domain` / `data` / `feature`) |
+| DI | Koin |
+| Navigation | Type-safe Navigation Compose (`@Serializable` routes) |
+| State | Coroutines + StateFlow |
+| Storage | DataStore + local repositories |
+| Time / serialization | kotlinx-datetime, kotlinx-serialization |
+| Android extras | Jetpack Glance widgets, AlarmManager reminders |
 
-### Light Theme
-- **Warm Ivory:** `#F5F3ED` — Main calm background
-- **Soft Sage:** `#DCE8DC` — Card and container surface
-- **Muted Green:** `#A9BFA9` — Subtle borders and outlines
-- **Forest Ink:** `#253B34` — Primary brand and headline typography
-- **Charcoal:** `#30343B` — High contrast body text
-- **Calm Mint:** `#7FA87F` — Active circular timer progress ring
-- **Supportive Blue:** `#6B8E8E` — Recovery status badge
-
-### Dark Theme
-- **Deep Forest:** `#14201C` — Dark background
-- **Dark Charcoal:** `#1D2220` — Dark elevated surface
-- **Muted Sage Dark:** `#2D3C36` — Subtle dark border
-- **Mint Glow:** `#9FC49F` — Dark timer glow
-
-### Design Rules
-- Generous whitespace and calming breathing rhythms.
-- Rounded corners (`18–24dp`) on cards and interactive surfaces.
-- Circular timer as the focal centerpiece of the active screen.
-- Bottom Navigation bar (Focus, Tasks, Shield, Insights, Settings).
-
----
-
-## 3. Core Modules
-
-### A. Focus Dashboard
-- Today's cumulative focus time pill.
-- Current active task intention snapshot.
-- Circular timer preview with instant presets (Quick Focus 15m, Pomodoro 25m, Deep Work 45m, Long Focus 60m).
-- App Blocking protection status banner.
-- Non-judgmental recovery banner when a session is paused or interrupted.
-
-### B. Authoritative Focus Timer Engine
-- **Mathematical Accuracy:** Never relies exclusively on decrementing an in-memory counter.
-- **Authoritative Clock:** Stores `startedAtUtc`, `plannedDurationMs`, `accumulatedPausedMs`, `pausedAtUtc`, and `expectedEndAtUtc`.
-- **Clock Jump Detection:** Compares UTC instant deltas against device monotonic clocks. If a material clock jump (>2 min or negative drift) occurs, flags timing as `ESTIMATED_AFTER_CLOCK_JUMP` without crashing.
-- **Process Death & Reboot Resilience:** Automatically reconciles and completes or preserves sessions upon application relaunch.
-
-### C. Meaningful Task Management
-- Create tasks with estimated durations (15m, 25m, 45m, 60m).
-- Assign task intentions directly to focus sessions.
-- Mark complete, track completed session counters per task, and delete.
-
-### D. Supportive Focus Recovery
-- When returning from an interruption, user is greeted with:  
-  *"Welcome back. Your progress is safe. Let's continue."*
-- Displays elapsed focus time and remaining time.
-- Options: **Continue Session**, **Save as Finished Early**, or **Restart Duration**. No penalties, no shame.
-
-### E. Distraction Shield (App Blocking System)
-- Common multiplatform contract: `AppBlockingManager`.
-- **Modes:**
-  - **Soft Block:** Calm breathing prompt before accessing distracting apps.
-  - **Strict Block (Default):** Shields selected apps completely during active timer.
-  - **Scheduled Block:** Automated protection during working hours.
-- **Android Integration:** `UsageStatsManager` and `AccessibilityService` architecture compliant with Google Play policy.
-- **iOS Integration:** Screen Time API (`FamilyControls`, `ManagedSettings`, `DeviceActivity`).
-- **Graceful Fallback:** If permissions are declined, timer and productivity features remain 100% usable.
-
-### F. Offline Insights & Energy Check-in
-- 100% on-device analytics; no external telemetry or tracking.
-- Today and 7-day focus minutes.
-- 7-day visual focus rhythm bar chart.
-- Optional pre/post session Energy Check-in (Low 🌱, Normal 🌿, High ⚡).
-
----
-
-## 4. Project Directory Structure
+## Project structure
 
 ```
-FocusApp/
-├── androidApp/                       # Android application module
-│   └── src/main/kotlin/uz/toshmatov/focus/MainActivity.kt
-├── iosApp/                           # iOS application target (Xcode & SwiftUI)
-│   └── iosApp/iOSApp.swift, ContentView.swift
-└── shared/                           # Kotlin Multiplatform Shared Module
-    ├── commonMain/kotlin/uz/toshmatov/focus/
-    │   ├── core/
-    │   │   ├── design/theme/         # Color, Shape, Typography, Theme
-    │   │   ├── design/components/    # CircularTimer, FocusCard, FocusButton, BottomNavBar
-    │   │   └── navigation/           # Screen routes & FocusNavHost
-    │   ├── domain/
-    │   │   ├── model/                # FocusSession, TaskItem, AppBlockingConfig, FocusStats
-    │   │   ├── repository/           # SessionRepository, TaskRepository, AppBlockingRepository
-    │   │   └── usecase/              # TimerEngine, StatsUseCase
-    │   ├── data/
-    │   │   └── repository/           # Thread-safe offline repository implementations
-    │   ├── feature/
-    │   │   ├── dashboard/            # DashboardScreen
-    │   │   ├── focus/                # ActiveTimerScreen
-    │   │   ├── recovery/             # FocusRecoveryScreen, SessionCompleteScreen
-    │   │   ├── tasks/                # TaskListScreen
-    │   │   ├── blocking/             # AppBlockingScreen
-    │   │   ├── analytics/            # AnalyticsScreen
-    │   │   ├── settings/             # SettingsScreen
-    │   │   └── onboarding/           # WelcomeScreen
-    │   └── di/                       # Koin Dependency Injection module
-    ├── androidMain/kotlin/uz/toshmatov/focus/platform/
-    │   ├── PlatformClock.android.kt
-    │   ├── AppBlockingManager.android.kt
-    │   └── NotificationScheduler.android.kt
-    ├── iosMain/kotlin/uz/toshmatov/focus/platform/
-    │   ├── PlatformClock.ios.kt
-    │   ├── AppBlockingManager.ios.kt
-    │   └── NotificationScheduler.ios.kt
-    └── commonTest/kotlin/uz/toshmatov/focus/
-        ├── TimerEngineTest.kt        # Unit tests for timer, recovery, and clock jumps
-        ├── TaskRepositoryTest.kt     # Unit tests for task management
-        └── TestMocks.kt              # Fake platform clocks and managers
+shared/      KMP module: core (design, brand, navigation, localization), domain, data, feature/*
+androidApp/  Android application (widgets, receivers, services)
+iosApp/      iOS application (SwiftUI host, WidgetKit extension)
+store/       Google Play listing, graphics, policies, audits
+docs/        GitHub Pages (privacy policy)
 ```
 
----
+## Build & run
 
-## 5. Build and Execution Instructions
-
-### Prerequisites
-- macOS with Apple Silicon or Intel
-- JDK 21 (Zulu JDK 21 recommended)
-- Android Studio / Android SDK (API 34+)
-- Xcode 16+
-
-### Android Build
 ```bash
-# Compile and assemble Android Debug APK
-./gradlew :androidApp:assembleDebug
+# Android
+./gradlew :androidApp:installDebug
 
-# Run unit tests on Android JVM Host
-./gradlew testAndroidHostTest
+# iOS: open iosApp/iosApp.xcodeproj in Xcode, pick a device, Run
 ```
 
-### iOS Simulator Build
+Requires JDK 21 and Android SDK; iOS needs Xcode 16+.
+
+### Release signing (Android)
+
+Secrets stay out of git. Copy `keystore.properties.example` to `keystore.properties` (git-ignored), fill it in, then:
+
 ```bash
-# Compile shared Kotlin framework for iOS Simulator
-./gradlew :shared:compileKotlinIosSimulatorArm64
-
-# Build iOS App with Xcode command line
-xcodebuild -project iosApp/iosApp.xcodeproj \
-           -scheme iosApp \
-           -destination "generic/platform=iOS Simulator" \
-           build CODE_SIGNING_ALLOWED=NO
+./gradlew :androidApp:bundleRelease
 ```
 
----
+Without `keystore.properties` the release build is simply unsigned.
 
-## 6. Definition of Done Checklist
+## Design
 
-- [x] Android application builds cleanly (`compileDebugSources` / `assembleDebug`).
-- [x] iOS application builds cleanly (`xcodebuild` iOS Simulator).
-- [x] Shared UI works seamlessly on both platforms using Compose Multiplatform.
-- [x] Authoritative timer survives backgrounding, restarts, and clock jumps.
-- [x] Task management persists offline.
-- [x] Focus Recovery welcomes user back without guilt or shame.
-- [x] App Blocking architecture defined with platform-specific adapters.
-- [x] Offline analytics and energy check-in implemented.
-- [x] Unit tests written and passing.
-- [x] Comprehensive documentation provided.
+Calm Organic palette: Warm Ivory `#F5F3ED`, Soft Sage `#DCE8DC`, Calm Mint `#7FA87F`, Forest Ink `#253B34`; dark theme Deep Forest `#14201C`.
+
+## Privacy
+
+All data stays on the device. See the [privacy policy](https://atoshmatov.github.io/focusapp/privacy/).
