@@ -10,6 +10,8 @@ import uz.toshmatov.focus.core.mvi.MviViewModel
 import uz.toshmatov.focus.domain.repository.HabitRepository
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
+import uz.toshmatov.focus.domain.usecase.StreakShield
+import uz.toshmatov.focus.domain.usecase.focusDaysOf
 import uz.toshmatov.focus.platform.PlatformClock
 import uz.toshmatov.focus.platform.PlatformKeyValueStorage
 
@@ -32,7 +34,7 @@ class MahallaViewModel(
                 val buildings = buildMahalla(history)
                 val trees = buildTrees(completions)
                 val today = Instant.fromEpochMilliseconds(clock.currentTimeUtcMillis()).toLocalDateTime(zone).date
-                val decay = mahallaDecay(history, today, zone, enabled = prefs.mahallaDecayEnabled, shieldDays = STREAK_SHIELD_DAYS)
+                val decay = mahallaDecay(history, today, zone, enabled = prefs.mahallaDecayEnabled, shieldDays = StreakShield.compute(focusDaysOf(history, clock.currentTimeUtcMillis(), zone), today).trailingShieldDays)
                 MahallaUiState(
                     buildings, trees, layoutMahalla(buildings, trees), currentHabitStreak(trees, today),
                     decay = decay, justRevived = revivedSinceLastVisit(decay)
@@ -62,7 +64,5 @@ class MahallaViewModel(
 
     private companion object {
         const val KEY_SEEN_DECAY = "mahalla_seen_decay"
-        /** Streak-shield hook: no shield exists yet. When one does, feed the shielded days here. */
-        const val STREAK_SHIELD_DAYS = 0
     }
 }

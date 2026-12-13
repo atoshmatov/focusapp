@@ -41,4 +41,5 @@ sealed interface DashboardIntent : UiIntent {
     data object NavigateToRecovery : DashboardIntent
     data object NavigateToTasks : DashboardIntent
     data object NavigateToBlocking : DashboardIntent
+    data object DismissCelebration : DashboardIntent
 }

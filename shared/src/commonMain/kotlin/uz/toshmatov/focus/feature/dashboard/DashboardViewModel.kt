@@ -10,6 +10,7 @@ import uz.toshmatov.focus.core.mvi.MviViewModel
 import uz.toshmatov.focus.core.navigation.Screen
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.FocusSession
+import uz.toshmatov.focus.domain.model.FocusStats
 import uz.toshmatov.focus.domain.model.HabitItem
 import uz.toshmatov.focus.domain.model.HabitType
 import uz.toshmatov.focus.domain.model.SessionStatus
@@ -21,7 +22,11 @@ import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
 import uz.toshmatov.focus.domain.reminder.LaunchRequests
 import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
+import uz.toshmatov.focus.domain.usecase.CelebrationPlanner
 import uz.toshmatov.focus.domain.usecase.StatsUseCase
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardEffect
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardIntent
@@ -35,7 +40,8 @@ class DashboardViewModel(
     private val appBlockingRepository: AppBlockingRepository,
     private val statsUseCase: StatsUseCase,
     private val preferencesRepository: PreferencesRepository,
-    private val reminderOnboarding: ReminderOnboarding
+    private val reminderOnboarding: ReminderOnboarding,
+    private val zone: TimeZone = TimeZone.currentSystemDefault()
 ) : MviViewModel<DashboardUiState, DashboardIntent, DashboardEffect>(DashboardUiState()) {
 
     private var tickerJob: Job? = null
@@ -161,11 +167,14 @@ class DashboardViewModel(
                         blockingConfig = config,
                         todayFocusMinutes = stats.todayFocusMinutes,
                         streakDays = stats.streakDays,
+                        shieldCount = stats.shield.shields,
                         energyToday = stats.energyToday,
                         currentTask = boundTask,
                         remainingMs = rem
                     )
                 }
+
+                syncShieldAndCelebrate(stats)
 
                 if (active?.status == SessionStatus.RUNNING) {
                     startTicker()
@@ -176,8 +185,31 @@ class DashboardViewModel(
         }
     }
 
+    /** Caches the shield state in preferences and, if nothing is on screen, picks the next congratulation. */
+    private suspend fun syncShieldAndCelebrate(stats: FocusStats) {
+        val shield = stats.shield
+        var prefs = preferencesRepository.getPreferences()
+        val spentIso = shield.spentDays.map { it.toString() }
+        if (prefs.shieldCount != shield.shields || prefs.shieldSpentDays != spentIso) {
+            prefs = prefs.copy(shieldCount = shield.shields, shieldSpentDays = spentIso)
+            preferencesRepository.updatePreferences(prefs)
+        }
+        if (currentState.celebration != null) return
+        val today = Instant.fromEpochMilliseconds(timerEngine.clock.currentTimeUtcMillis()).toLocalDateTime(zone).date
+        val next = CelebrationPlanner.next(
+            today = today,
+            todayMinutes = stats.todayFocusMinutes,
+            goalMinutes = prefs.dailyGoalMinutes,
+            shield = shield,
+            prefs = prefs
+        ) ?: return
+        preferencesRepository.updatePreferences(CelebrationPlanner.markShown(next, today, shield, prefs))
+        updateState { copy(celebration = next) }
+    }
+
     override fun onIntent(intent: DashboardIntent) {
         when (intent) {
+            is DashboardIntent.DismissCelebration -> updateState { copy(celebration = null) }
             is DashboardIntent.SelectPreset -> {
                 val mins = if (intent.preset == FocusPreset.CUSTOM) currentState.customMinutes else intent.preset.defaultMinutes
                 updateState {

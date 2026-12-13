@@ -31,7 +31,7 @@ const val DECAY_OVERGROWN_FROM_DAYS = 6
 
 /**
  * Pure rule. [daysSinceLastFocus] null = no finished focus session ever (nothing was built, so nothing decays).
- * [shieldDays] is the future streak-shield hook: each shielded day is taken off the count (no shield exists yet: 0).
+ * [shieldDays]: days a streak shield forgave since the last focus; each is taken off the count.
  */
 fun decayLevelFor(daysSinceLastFocus: Int?, shieldDays: Int = 0): DecayLevel {
     if (daysSinceLastFocus == null) return DecayLevel.NONE

@@ -52,6 +52,7 @@ import uz.toshmatov.focus.feature.dashboard.component.HabitProgressChip
 import uz.toshmatov.focus.feature.dashboard.component.DurationPickerSection
 import uz.toshmatov.focus.feature.dashboard.component.CustomTimePickerBottomSheet
 import uz.toshmatov.focus.feature.dashboard.component.DashboardControlsRow
+import uz.toshmatov.focus.feature.dashboard.component.CelebrationOverlay
 import uz.toshmatov.focus.feature.dashboard.component.DailyGoalStreakCard
 import uz.toshmatov.focus.feature.dashboard.component.DashboardTaskCard
 import uz.toshmatov.focus.feature.dashboard.component.EnergyPresetChip
@@ -144,6 +145,7 @@ fun DashboardScreen(
                 todayMinutes = state.todayFocusMinutes,
                 goalMinutes = state.dailyGoalMinutes,
                 streakDays = state.streakDays,
+                shieldCount = state.shieldCount,
                 plannedMinutes = plannedMinutes,
                 onClick = onMahallaClick
             )
@@ -278,6 +280,9 @@ fun DashboardScreen(
                 .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
         ) {
             FocusTopBar(onNotificationClick = onNotificationClick, hasUnread = hasUnreadNotifications)
+        }
+        state.celebration?.let { celebration ->
+            CelebrationOverlay(celebration, onDismiss = { onIntent(DashboardIntent.DismissCelebration) })
         }
     } // End root Box
 

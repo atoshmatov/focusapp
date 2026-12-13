@@ -24,5 +24,15 @@ data class UserPreferences(
     /** Off = the mahalla never looks run-down, whatever the break in focusing. */
     val mahallaDecayEnabled: Boolean = true,
     /** ISO date (local) the app was last opened; drives the "no response" back-off of the daily nudge. */
-    val lastAppOpenDate: String? = null
+    val lastAppOpenDate: String? = null,
+    /** Streak shields in the bank (cached from the focus history; see StreakShield). */
+    val shieldCount: Int = 0,
+    /** ISO dates a shield forgave. */
+    val shieldSpentDays: List<String> = emptyList(),
+    /** Latest forgiven day the "shield saved you" note was shown for. */
+    val shieldNoticeSeenThrough: String? = null,
+    /** ISO date the daily-goal confetti was last shown. */
+    val goalCelebratedDate: String? = null,
+    /** "days@date" of the last streak milestone celebrated. */
+    val milestoneCelebrated: String? = null
 )
