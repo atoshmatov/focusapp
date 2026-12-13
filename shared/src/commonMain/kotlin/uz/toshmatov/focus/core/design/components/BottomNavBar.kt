@@ -49,8 +49,8 @@ val FocusBottomBarHeight = 64.dp
  */
 @Composable
 fun CalmBottomNavBar(
-    currentRoute: String,
-    onNavigate: (String) -> Unit,
+    selected: NavigationItem,
+    onSelect: (NavigationItem) -> Unit,
     modifier: Modifier = Modifier,
     labels: Map<NavigationItem, String>? = null
 ) {
@@ -65,33 +65,33 @@ fun CalmBottomNavBar(
 
     val tabItems = listOf(
         FocusTabItem(
-            route = NavigationItem.DASHBOARD.route,
+            item = NavigationItem.DASHBOARD,
             label = labels?.get(NavigationItem.DASHBOARD) ?: "Diqqat",
             icon = FocusIcons.Timer
         ),
         FocusTabItem(
-            route = NavigationItem.TASKS.route,
+            item = NavigationItem.TASKS,
             label = labels?.get(NavigationItem.TASKS) ?: "Vazifalar",
             icon = FocusIcons.Tasks
         ),
         FocusTabItem(
-            route = NavigationItem.BLOCKING.route,
+            item = NavigationItem.BLOCKING,
             label = labels?.get(NavigationItem.BLOCKING) ?: "Himoya",
             icon = FocusIcons.Shield
         ),
         FocusTabItem(
-            route = NavigationItem.ANALYTICS.route,
+            item = NavigationItem.ANALYTICS,
             label = labels?.get(NavigationItem.ANALYTICS) ?: "Hisobot",
             icon = FocusIcons.Analytics
         ),
         FocusTabItem(
-            route = NavigationItem.SETTINGS.route,
+            item = NavigationItem.SETTINGS,
             label = labels?.get(NavigationItem.SETTINGS) ?: "Sozlamalar",
             icon = FocusIcons.Settings
         )
     )
 
-    val selectedIndex = tabItems.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
+    val selectedIndex = tabItems.indexOfFirst { it.item == selected }.coerceAtLeast(0)
 
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -151,7 +151,7 @@ fun CalmBottomNavBar(
                             .fillMaxHeight()
                             .softClickable(
                                 onClick = {
-                                    if (!isSelected) onNavigate(item.route)
+                                    if (!isSelected) onSelect(item.item)
                                 },
                                 shape = capsuleShape,
                                 pressedScale = 0.94f

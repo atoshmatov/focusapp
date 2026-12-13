@@ -71,10 +71,13 @@ class TaskRepositoryImpl(
         persist(updated)
     }
 
-    override suspend fun incrementSessionCount(id: String) {
+    override suspend fun incrementSessionCount(id: String, focusedMinutes: Int) {
         val updated = tasksState.value.map { task ->
             if (task.id == id) {
-                task.copy(completedSessionsCount = task.completedSessionsCount + 1)
+                task.copy(
+                    completedSessionsCount = task.completedSessionsCount + 1,
+                    focusedMinutes = task.focusedMinutes + focusedMinutes.coerceAtLeast(0)
+                )
             } else task
         }
         persist(updated)
@@ -83,6 +86,12 @@ class TaskRepositoryImpl(
     override suspend fun clearAllTasks() {
         storage.remove(KEY_TASKS)
         tasksState.value = emptyList()
+    }
+
+    override suspend fun getAllTasks(): List<TaskItem> = tasksState.value
+
+    override suspend fun replaceAll(tasks: List<TaskItem>) {
+        persist(tasks)
     }
 
     private fun createSampleTasks(): List<TaskItem> {

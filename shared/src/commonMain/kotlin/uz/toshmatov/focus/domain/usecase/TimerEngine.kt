@@ -3,14 +3,21 @@ package uz.toshmatov.focus.domain.usecase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.FocusSession
 import uz.toshmatov.focus.domain.model.SessionPhase
 import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.domain.model.TimingConfidence
+import uz.toshmatov.focus.core.localization.AppLanguage
+import uz.toshmatov.focus.core.localization.getStrings
 import uz.toshmatov.focus.domain.repository.AppBlockingRepository
+import uz.toshmatov.focus.domain.repository.HabitRepository
+import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
+import uz.toshmatov.focus.domain.repository.TaskRepository
 import uz.toshmatov.focus.platform.AppBlockingManager
 import uz.toshmatov.focus.platform.NotificationScheduler
 import uz.toshmatov.focus.platform.PlatformClock
@@ -20,8 +27,20 @@ class TimerEngine(
     private val appBlockingRepository: AppBlockingRepository,
     private val blockingManager: AppBlockingManager,
     private val notificationScheduler: NotificationScheduler,
-    val clock: PlatformClock
+    val clock: PlatformClock,
+    private val taskRepository: TaskRepository,
+    private val habitRepository: HabitRepository? = null,
+    private val preferencesRepository: PreferencesRepository? = null
 ) {
+    /** Notification text in the user's language (falls back to Uzbek, the app default). */
+    private suspend fun notificationStrings() = runCatching {
+        val prefs = preferencesRepository?.getPreferences()
+        getStrings(AppLanguage.entries.find { it.code == prefs?.languageCode } ?: AppLanguage.UZ, prefs?.uzbekNewAlphabet ?: false)
+    }.getOrElse { getStrings(AppLanguage.UZ) }
+
+    /** Serializes completion so concurrent callers cannot both see the session as RUNNING. */
+    private val completeMutex = Mutex()
+
     private val _currentSession = MutableStateFlow<FocusSession?>(null)
     val currentSession: Flow<FocusSession?> = _currentSession.asStateFlow()
 
@@ -33,7 +52,9 @@ class TimerEngine(
         durationMinutes: Int = preset.defaultMinutes,
         taskId: String? = null,
         taskTitle: String? = null,
-        energyBefore: EnergyLevel? = null
+        habitId: String? = null,
+        energyBefore: EnergyLevel? = null,
+        phase: SessionPhase = SessionPhase.FOCUS
     ): FocusSession {
         val nowUtc = clock.currentTimeUtcMillis()
         val nowMonotonic = clock.monotonicTimeMillis()
@@ -48,9 +69,10 @@ class TimerEngine(
             id = sessionId,
             taskId = taskId,
             taskTitleSnapshot = taskTitle,
+            habitId = habitId,
             preset = preset,
             status = SessionStatus.RUNNING,
-            phase = SessionPhase.FOCUS,
+            phase = phase,
             startedAtUtc = nowUtc,
             plannedDurationMs = durationMs,
             accumulatedPausedMs = 0L,
@@ -67,8 +89,10 @@ class TimerEngine(
         // 2. Schedule notification for session deadline
         notificationScheduler.scheduleSessionCompletion(
             sessionId = session.id,
-            title = "Focus Session Complete",
-            body = "Great work! Your planned focus time is complete.",
+            title = notificationStrings().notifSessionTitle,
+            body = notificationStrings().notifSessionBody,
+            channelName = notificationStrings().sessionChannelName,
+            channelDescription = notificationStrings().sessionChannelDesc,
             triggerAfterMs = durationMs
         )
 
@@ -126,8 +150,10 @@ class TimerEngine(
         if (remainingMs > 0) {
             notificationScheduler.scheduleSessionCompletion(
                 sessionId = session.id,
-                title = "Focus Session Complete",
-                body = "Great work! Your planned focus time is complete.",
+                title = notificationStrings().notifSessionTitle,
+                body = notificationStrings().notifSessionBody,
+                channelName = notificationStrings().sessionChannelName,
+                channelDescription = notificationStrings().sessionChannelDesc,
                 triggerAfterMs = remainingMs
             )
         }
@@ -135,8 +161,13 @@ class TimerEngine(
         return updated
     }
 
-    suspend fun completeSession(energyAfter: EnergyLevel? = null): FocusSession? {
-        val session = _currentSession.value ?: sessionRepository.getActiveSession() ?: return null
+    /**
+     * Natural completion. The single place that counts a pomodoro for the session's task:
+     * only a RUNNING -> COMPLETED transition counts, so repeated/concurrent calls count once.
+     */
+    suspend fun completeSession(energyAfter: EnergyLevel? = null): FocusSession? = completeMutex.withLock {
+        val session = _currentSession.value ?: sessionRepository.getActiveSession() ?: return@withLock null
+        if (session.status != SessionStatus.RUNNING) return@withLock null
         val nowUtc = clock.currentTimeUtcMillis()
 
         val updated = session.copy(
@@ -151,16 +182,26 @@ class TimerEngine(
         notificationScheduler.cancelSessionNotification(session.id)
         blockingManager.stopBlocking()
 
-        return updated
+        session.taskId?.let { taskRepository.incrementSessionCount(it, (session.plannedDurationMs / 60_000L).toInt()) }
+        session.habitId?.let { habitRepository?.incrementHabitStreak(it) }
+
+        updated
     }
 
     suspend fun endSessionEarly(energyAfter: EnergyLevel? = null): FocusSession? {
         val session = _currentSession.value ?: sessionRepository.getActiveSession() ?: return null
         val nowUtc = clock.currentTimeUtcMillis()
 
+        // Time spent paused right before ending must not count as focus time.
+        val pendingPauseMs = if (session.status == SessionStatus.PAUSED) {
+            maxOf(0L, nowUtc - (session.pausedAtUtc ?: nowUtc))
+        } else 0L
+
         val updated = session.copy(
             status = SessionStatus.ENDED_EARLY,
             endedAtUtc = nowUtc,
+            accumulatedPausedMs = session.accumulatedPausedMs + pendingPauseMs,
+            pausedAtUtc = null,
             energyAfter = energyAfter
         )
 

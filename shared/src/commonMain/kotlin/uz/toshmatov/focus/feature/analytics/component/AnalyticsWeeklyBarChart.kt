@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.weekdayShort
 import uz.toshmatov.focus.domain.model.DailyFocusRecord
 
 @Composable
@@ -84,7 +85,7 @@ fun AnalyticsWeeklyBarChart(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = dayRecord.dayName,
+                        text = strings.weekdayShort(dayRecord.dayOfWeek),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                             color = if (isToday) scheme.primary else scheme.onSurfaceVariant

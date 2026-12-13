@@ -11,4 +11,6 @@ interface SessionRepository {
     fun getSessionHistory(): List<FocusSession>
     fun deleteSession(id: String)
     fun clearAllSessions()
+    /** Backup restore: the finished-session history becomes exactly [sessions]; a session in progress is kept. */
+    fun replaceHistory(sessions: List<FocusSession>)
 }

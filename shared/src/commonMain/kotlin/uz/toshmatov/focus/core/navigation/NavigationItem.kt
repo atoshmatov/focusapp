@@ -1,9 +1,21 @@
 package uz.toshmatov.focus.core.navigation
 
-enum class NavigationItem(val route: String, val title: String, val iconName: String) {
-    DASHBOARD("dashboard", "Focus", "timer"),
-    TASKS("task_list", "Tasks", "check_circle"),
-    BLOCKING("app_blocking", "Shield", "shield"),
-    ANALYTICS("analytics", "Insights", "bar_chart"),
-    SETTINGS("settings", "Settings", "settings")
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+
+/** The bottom-bar tabs, in bar order. */
+enum class NavigationItem(val route: AppRoute) {
+    DASHBOARD(AppRoute.Dashboard),
+    TASKS(AppRoute.TaskList),
+    BLOCKING(AppRoute.AppBlocking),
+    ANALYTICS(AppRoute.Analytics),
+    SETTINGS(AppRoute.Settings);
+
+    companion object {
+        fun isTab(route: AppRoute): Boolean = entries.any { it.route == route }
+
+        /** The tab [destination] shows, or null for a full-screen destination. */
+        fun of(destination: NavDestination?): NavigationItem? =
+            destination?.let { d -> entries.firstOrNull { d.hasRoute(it.route::class) } }
+    }
 }

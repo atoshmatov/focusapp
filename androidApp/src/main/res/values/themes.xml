@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System splash (Android 12+ native, backported below by core-splashscreen): brand green + the animated mark. -->
+    <style name="Theme.Tomatree.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#244035</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item>
+    </style>
+</resources>

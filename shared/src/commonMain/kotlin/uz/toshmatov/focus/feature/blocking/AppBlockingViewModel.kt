@@ -22,7 +22,18 @@ class AppBlockingViewModel(
 
     private fun checkAuthorization() {
         val status = manageAppBlockingUseCase.getAuthorizationStatus()
-        updateState { copy(authorizationStatus = status) }
+        updateState { copy(authorizationStatus = status, systemSelection = manageAppBlockingUseCase.systemSelection()) }
+    }
+
+    /** iOS: the picker needs Screen Time consent first, so ask for it on the same tap when missing. */
+    private suspend fun openSystemPicker() {
+        if (currentState.authorizationStatus != BlockingAuthorizationStatus.AUTHORIZED) {
+            val status = manageAppBlockingUseCase.requestAuthorization()
+            updateState { copy(authorizationStatus = status) }
+            if (status != BlockingAuthorizationStatus.AUTHORIZED) return
+        }
+        val selection = manageAppBlockingUseCase.openSystemPicker()
+        updateState { copy(systemSelection = selection) }
     }
 
     private fun observeConfig() {
@@ -76,6 +87,9 @@ class AppBlockingViewModel(
                     val status = manageAppBlockingUseCase.requestAuthorization()
                     updateState { copy(authorizationStatus = status) }
                 }
+            }
+            is AppBlockingIntent.OpenSystemPicker -> {
+                viewModelScope.launch { openSystemPicker() }
             }
         }
     }

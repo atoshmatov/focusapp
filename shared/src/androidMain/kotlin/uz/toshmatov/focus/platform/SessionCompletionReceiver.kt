@@ -42,7 +42,7 @@ class SessionCompletionReceiver : BroadcastReceiver() {
 
         builder.setContentTitle(title)
             .setContentText(body)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(uz.toshmatov.focus.shared.R.drawable.ic_stat_tomatree)
             .setAutoCancel(true)
             .setSound(soundUri)
             .setVibrate(longArrayOf(0, 500, 250, 500))

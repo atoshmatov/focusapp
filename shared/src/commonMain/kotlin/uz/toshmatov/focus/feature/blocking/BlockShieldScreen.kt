@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.blocking
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +77,7 @@ fun BlockShieldScreen(
                     ) {
                         Icon(
                             imageVector = FocusIcons.ShieldFilled,
-                            contentDescription = "Shield",
+                            contentDescription = strings.shieldIconDescription,
                             tint = scheme.primary,
                             modifier = Modifier.size(36.dp)
                         )
@@ -86,10 +87,7 @@ fun BlockShieldScreen(
 
                     Text(
                         text = strings.protectionActive,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
-                        ),
+                        style = FocusTextStyles.ShieldTitle.copy(fontSize = 22.sp),
                         color = scheme.onSurface,
                         textAlign = TextAlign.Center
                     )
@@ -97,7 +95,7 @@ fun BlockShieldScreen(
                     Spacer(Modifier.height(8.dp))
 
                     Text(
-                        text = "\"$blockedAppName\" ilovasi diqqat seansingiz vaqtida bloklangan.",
+                        text = strings.shieldBlockedMessage.replace("{app}", blockedAppName),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.sp
@@ -110,7 +108,7 @@ fun BlockShieldScreen(
                     Spacer(Modifier.height(6.dp))
 
                     Text(
-                        text = "Maqsadingiz sari intiling va chalg'imang! Seans yakunlangach, barcha ilovalarga to'liq kirish ochiladi.",
+                        text = strings.shieldMotivation,
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = scheme.onSurfaceVariant.copy(alpha = 0.75f),
                             fontSize = 12.sp,
@@ -122,9 +120,9 @@ fun BlockShieldScreen(
 
                     Spacer(Modifier.height(28.dp))
 
-                    // Primary Button: Return to FocusFlow
+                    // Primary Button: Return to Tomatree
                     CalmPrimaryButton(
-                        text = "Fokus seansiga qaytish",
+                        text = strings.shieldReturnToFocus,
                         onClick = onReturnToFocus,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -147,7 +145,7 @@ fun BlockShieldScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Bosh ekranga qaytish",
+                            text = strings.shieldGoHome,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onSurfaceVariant

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon (Android 13+) silhouette: tomato + sapling, single colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.095"
+        android:scaleY="0.095"
+        android:translateX="5.36"
+        android:translateY="5.93">
+        <path
+            android:fillColor="#000000"
+            android:pathData="M512,400C690,372 806,470 806,612C806,760 678,842 512,842C346,842 218,760 218,612C218,470 334,372 512,400Z" />
+        <path
+            android:pathData="M512,410C514,360 510,320 512,284"
+            android:strokeColor="#000000"
+            android:strokeWidth="22"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M512,330C512,252 454,206 376,200C376,280 432,334 512,330Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M512,296C512,222 568,176 646,170C646,246 590,298 512,296Z" />
+    </group>
+</vector>

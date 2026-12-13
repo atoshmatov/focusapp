@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_name">Сегодня</string>
+    <string name="widget_today_desc">День одним взглядом: кольцо привычек и серия</string>
+    <string name="widget_habits_name">Привычки</string>
+    <string name="widget_habits_desc">Отмечайте привычки прямо с главного экрана</string>
+    <string name="widget_focus_name">Помодоро</string>
+    <string name="widget_focus_desc">Минуты фокуса за сегодня и кнопка старта</string>
+    <string name="widget_mahalla_name">Махалля</string>
+    <string name="widget_mahalla_desc">Ваша махалля растёт с каждой сессией фокуса</string>
+    <string name="widget_streak_name">Серия</string>
+    <string name="widget_streak_desc">Серия, щиты и дни фокуса за неделю</string>
+    <string name="widget_open_app_hint">Откройте приложение, чтобы увидеть привычки здесь</string>
+    <string name="widget_open_app_cta">Открыть день</string>
+    <string name="widget_focus_cta">Начать</string>
+</resources>

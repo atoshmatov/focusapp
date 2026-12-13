@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.Dp
@@ -32,13 +33,14 @@ fun CreateTaskFab(
             .padding(bottom = bottomOffset, end = 20.dp)
             .size(56.dp)
             .shadow(elevation = 10.dp, shape = CircleShape)
-            .clip(CircleShape)
-            .background(scheme.primary)
             .softClickable(
                 onClick = onClick,
                 shape = CircleShape,
-                pressedScale = 0.90f
-            ),
+                pressedScale = 0.92f,
+                rippleColor = scheme.onPrimary,
+                role = Role.Button
+            )
+            .background(scheme.primary),
         contentAlignment = Alignment.Center
     ) {
         Icon(

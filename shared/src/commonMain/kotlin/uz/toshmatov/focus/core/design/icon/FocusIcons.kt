@@ -205,6 +205,10 @@ object FocusIcons {
         strokeIcon24("Add", "M12 5v14", "M5 12h14")
     }
 
+    val Minus: ImageVector by lazy {
+        strokeIcon24("Minus", "M5 12h14")
+    }
+
     val Close: ImageVector by lazy {
         strokeIcon24("Close", "M18 6L6 18", "M6 6l12 12")
     }
@@ -236,6 +240,14 @@ object FocusIcons {
         )
     }
 
+    val Edit: ImageVector by lazy {
+        strokeIcon24(
+            "Edit",
+            "M12 20h9",
+            "M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"
+        )
+    }
+
     val Sparkle: ImageVector by lazy {
         strokeIcon24(
             "Sparkle",
@@ -246,7 +258,34 @@ object FocusIcons {
     val Flame: ImageVector by lazy {
         strokeIcon24(
             "Flame",
-            "M12 2c-.5 2-2 4-4 6-2.5 2.5-3 5.5-2 8.5 1 3 3.5 5.5 6 5.5s5-2.5 6-5.5c1-3 .5-6-2-8.5-2-2-3.5-4-4-6z"
+            "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+        )
+    }
+
+    val Clock: ImageVector by lazy {
+        strokeIcon24(
+            "Clock",
+            "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+            "M12 7v5l3 2"
+        )
+    }
+
+    val Leaf: ImageVector by lazy {
+        strokeIcon24(
+            "Leaf",
+            "M11 20A7 7 0 0 1 4 13c0-6 6-9 16-9 0 10-3 16-9 16z",
+            "M4 20c3-6 6-9 10-11"
+        )
+    }
+
+    val CalendarCheck: ImageVector by lazy {
+        strokeIcon24(
+            "CalendarCheck",
+            "M16 2v4",
+            "M8 2v4",
+            "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+            "M3 10h18",
+            "M9 16l2 2 4-4"
         )
     }
 
@@ -323,6 +362,16 @@ object FocusIcons {
         )
     }
 
+    /** [Volume] with the waves replaced by a cross: the sound is muted. */
+    val VolumeOff: ImageVector by lazy {
+        strokeIcon24(
+            "VolumeOff",
+            "M11 5L6 9H2v6h4l5 4V5z",
+            "M22 9l-6 6",
+            "M16 9l6 6"
+        )
+    }
+
     val Vibrate: ImageVector by lazy {
         strokeIcon24(
             "Vibrate",
@@ -359,7 +408,7 @@ object FocusIcons {
     val EnergyHigh: ImageVector by lazy {
         strokeIcon24(
             "EnergyHigh",
-            "M12 2c-.5 2-2 4-4 6-2.5 2.5-3 5.5-2 8.5 1 3 3.5 5.5 6 5.5s5-2.5 6-5.5c1-3 .5-6-2-8.5-2-2-3.5-4-4-6z",
+            "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z",
             "M12 11v5"
         )
     }

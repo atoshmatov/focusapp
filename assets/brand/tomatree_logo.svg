@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 520" width="1400" height="520">
+  <rect width="1400" height="520" fill="#F6F1E6"/>
+  <g transform="translate(40,40) scale(0.43)">
+    <image href="tomatree_icon.svg.png" width="1024" height="1024"/>
+  </g>
+  <text x="520" y="318" font-family="Georgia, 'Times New Roman', serif" font-size="190" font-weight="700" fill="#1F3A2E" letter-spacing="-2">Tomatree</text>
+  <text x="526" y="388" font-family="Helvetica, Arial, sans-serif" font-size="46" fill="#5E7D6B" letter-spacing="4">FOCUS · HABITS · GROWTH</text>
+</svg>

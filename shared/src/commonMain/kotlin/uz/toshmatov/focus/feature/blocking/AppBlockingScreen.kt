@@ -20,18 +20,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import uz.toshmatov.focus.core.localization.AppLanguage
+import uz.toshmatov.focus.core.localization.IosBlockingStrings
+import uz.toshmatov.focus.core.localization.getIosBlockingStrings
+import uz.toshmatov.focus.domain.model.UserPreferences
+import uz.toshmatov.focus.domain.repository.PreferencesRepository
+import uz.toshmatov.focus.feature.blocking.component.IosAppSelectionCard
+import uz.toshmatov.focus.feature.blocking.component.IosScreenTimePermissionCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTextField
-import uz.toshmatov.focus.core.design.components.FocusTopBar
+import uz.toshmatov.focus.core.design.components.TabContentTopGap
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.domain.model.BlockingAuthorizationStatus
@@ -49,10 +56,17 @@ fun AppBlockingRoute(
 ) {
     val viewModel: AppBlockingViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsState()
+    val preferencesRepository: PreferencesRepository = koinInject()
+    val prefs by preferencesRepository.observePreferences().collectAsState(initial = UserPreferences())
+    val iosStrings = getIosBlockingStrings(
+        AppLanguage.entries.find { it.code == prefs.languageCode } ?: AppLanguage.UZ,
+        prefs.uzbekNewAlphabet
+    )
     AppBlockingScreen(
         state = state,
         onIntent = viewModel::onIntent,
-        modifier = modifier
+        modifier = modifier,
+        iosStrings = iosStrings
     )
 }
 
@@ -60,7 +74,8 @@ fun AppBlockingRoute(
 fun AppBlockingScreen(
     state: AppBlockingUiState,
     onIntent: (AppBlockingIntent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iosStrings: IosBlockingStrings? = null
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
@@ -69,6 +84,8 @@ fun AppBlockingScreen(
 
     val config = state.config
     val filteredApps = state.filteredApps
+    // iOS: apps are picked in Apple's own picker; only the counts reach Kotlin.
+    val systemSelection = state.systemSelection
 
     Box(
         modifier = modifier
@@ -80,19 +97,31 @@ fun AppBlockingScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(top = topInset + 54.dp, bottom = 135.dp)
+                .padding(top = topInset + TabContentTopGap, bottom = 135.dp)
         ) {
             Spacer(modifier = Modifier.height(10.dp))
+
+            // Count only apps present in the available list, so it never exceeds the total.
+            val selectedInstalledCount = systemSelection?.apps ?: state.availableDeviceApps.count { app ->
+                config.selectedApps.any { it.packageName == app.packageName }
+            }
 
             // 1. Master Protection Switch Card
             MasterProtectionCard(
                 isEnabled = config.isEnabled,
-                blockedAppsCount = config.selectedApps.size,
+                blockedAppsCount = selectedInstalledCount,
                 onToggleProtection = { onIntent(AppBlockingIntent.ToggleProtection(it)) }
             )
 
             // 2. Authorization Status Banner
-            if (state.authorizationStatus != BlockingAuthorizationStatus.AUTHORIZED) {
+            if (state.authorizationStatus != BlockingAuthorizationStatus.AUTHORIZED && systemSelection != null && iosStrings != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                IosScreenTimePermissionCard(
+                    status = state.authorizationStatus,
+                    strings = iosStrings,
+                    onRequest = { onIntent(AppBlockingIntent.RequestSystemPermission) }
+                )
+            } else if (state.authorizationStatus != BlockingAuthorizationStatus.AUTHORIZED) {
                 Spacer(modifier = Modifier.height(14.dp))
                 PermissionBannerCard(
                     onRequestPermission = { onIntent(AppBlockingIntent.RequestSystemPermission) }
@@ -109,70 +138,78 @@ fun AppBlockingScreen(
 
             Spacer(modifier = Modifier.height(26.dp))
 
-            // 4. Device Applications Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = strings.selectAppsTitle.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.1.sp
-                        ),
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-                    Text(
-                        text = "${config.selectedApps.size} / ${state.availableDeviceApps.size} ${strings.blockedAppsCount}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = scheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        ),
-                        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 5. Search Field
-            FocusTextField(
-                value = state.searchQuery,
-                onValueChange = { onIntent(AppBlockingIntent.UpdateSearchQuery(it)) },
-                placeholder = strings.searchApps,
-                leadingIcon = {
-                    Icon(
-                        imageVector = FocusIcons.Search,
-                        contentDescription = null,
-                        tint = scheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 6. Apps List
-            if (filteredApps.isEmpty()) {
-                FocusEmptyState(
-                    icon = FocusIcons.EmptyBox,
-                    title = strings.noAppsFound,
-                    subtitle = strings.noAppsFoundDesc,
-                    verticalPadding = 24.dp
+            if (systemSelection != null && iosStrings != null) {
+                IosAppSelectionCard(
+                    selection = systemSelection,
+                    strings = iosStrings,
+                    onOpenPicker = { onIntent(AppBlockingIntent.OpenSystemPicker) }
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    filteredApps.forEach { app ->
-                        val isSelected = config.selectedApps.any { it.packageName == app.packageName }
-                        BlockableAppItemCard(
-                            app = app,
-                            isSelected = isSelected,
-                            onToggle = { onIntent(AppBlockingIntent.ToggleAppSelection(app)) }
+                // 4. Device Applications Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = strings.selectAppsTitle.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.1.sp
+                            ),
+                            modifier = Modifier.padding(start = 4.dp)
                         )
+                        Text(
+                            text = "$selectedInstalledCount / ${state.availableDeviceApps.size} ${strings.blockedAppsCount}",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = scheme.onSurfaceVariant,
+                                fontSize = 12.sp
+                            ),
+                            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 5. Search Field
+                FocusTextField(
+                    value = state.searchQuery,
+                    onValueChange = { onIntent(AppBlockingIntent.UpdateSearchQuery(it)) },
+                    placeholder = strings.searchApps,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = FocusIcons.Search,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // 6. Apps List
+                if (filteredApps.isEmpty()) {
+                    FocusEmptyState(
+                        icon = FocusIcons.EmptyBox,
+                        title = strings.noAppsFound,
+                        subtitle = strings.noAppsFoundDesc,
+                        verticalPadding = 24.dp
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        filteredApps.forEach { app ->
+                            val isSelected = config.selectedApps.any { it.packageName == app.packageName }
+                            BlockableAppItemCard(
+                                app = app,
+                                isSelected = isSelected,
+                                onToggle = { onIntent(AppBlockingIntent.ToggleAppSelection(app)) }
+                            )
+                        }
                     }
                 }
             }
@@ -180,23 +217,6 @@ fun AppBlockingScreen(
             Spacer(modifier = Modifier.height(28.dp))
         }
 
-        // Translucent Pinned TopBar
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to scheme.background,
-                        0.80f to scheme.background.copy(alpha = 0.96f),
-                        1f to scheme.background.copy(alpha = 0.85f)
-                    )
-                )
-                .padding(top = topInset)
-                .padding(horizontal = 20.dp, vertical = 6.dp)
-        ) {
-            FocusTopBar()
-        }
     }
 
     // Modal BottomSheet for selecting from Real Installed Apps on Device

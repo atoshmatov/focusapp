@@ -30,6 +30,7 @@ import org.jetbrains.compose.resources.painterResource
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.localization.AppLanguage
+import uz.toshmatov.focus.core.localization.LocalStrings
 
 @Composable
 fun LanguageSelectorRow(
@@ -89,6 +90,66 @@ fun LanguageSelectorRow(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = lang.title,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Segmented "Alifbo" choice shown under the language cards while Uzbek is selected. */
+@Composable
+fun UzbekAlphabetSelector(
+    newAlphabet: Boolean,
+    onSelect: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val strings = LocalStrings.current
+    val segments = listOf(false to strings.alphabetCurrent, true to strings.alphabetNew)
+
+    FocusCard(modifier = modifier.fillMaxWidth(), contentPadding = 8.dp) {
+        Column {
+            Text(
+                text = strings.alphabetLabel,
+                style = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant),
+                modifier = Modifier.padding(start = 6.dp, top = 2.dp, bottom = 8.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                segments.forEach { (isNew, label) ->
+                    val isSelected = newAlphabet == isNew
+                    val shape = RoundedCornerShape(14.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(shape)
+                            .background(
+                                if (isSelected) scheme.primaryContainer
+                                else scheme.surfaceVariant.copy(alpha = 0.35f)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) scheme.primary else scheme.outline.copy(alpha = 0.3f),
+                                shape = shape
+                            )
+                            .softClickable(
+                                onClick = { onSelect(isNew) },
+                                shape = shape,
+                                pressedScale = 0.96f
+                            )
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant

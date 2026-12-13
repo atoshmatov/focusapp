@@ -30,10 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import uz.toshmatov.focus.core.design.theme.WarningAmber
+import uz.toshmatov.focus.core.design.theme.warningColor
 
 /**
- * Universal Custom Dialog for FocusFlow.
+ * Universal Custom Dialog for Tomatree.
  * Modeled for wide screen coverage (usePlatformDefaultWidth = false),
  * balanced concentric corner radius (20dp container, 14dp action buttons),
  * generous comfortable button touch areas without text clipping, and high contrast.
@@ -49,6 +49,7 @@ fun FocusDialog(
     onDismiss: (() -> Unit)? = null,
     icon: ImageVector? = null,
     isDestructive: Boolean = false,
+    destructiveColor: Color = warningColor(),
     properties: DialogProperties = DialogProperties(
         usePlatformDefaultWidth = false,
         dismissOnBackPress = true,
@@ -84,12 +85,12 @@ fun FocusDialog(
             ) {
                 if (icon != null) {
                     val badgeBg = if (isDestructive) {
-                        WarningAmber.copy(alpha = 0.15f)
+                        destructiveColor.copy(alpha = 0.15f)
                     } else {
                         scheme.primaryContainer
                     }
                     val badgeTint = if (isDestructive) {
-                        WarningAmber
+                        destructiveColor
                     } else {
                         scheme.primary
                     }
@@ -170,7 +171,7 @@ fun FocusDialog(
                     }
 
                     val confirmBg = if (isDestructive) {
-                        WarningAmber
+                        destructiveColor
                     } else {
                         scheme.primary
                     }

@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.recovery
 
+import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +32,13 @@ import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.FocusCard
-import uz.toshmatov.focus.core.design.components.GrowthPlant
-import uz.toshmatov.focus.core.design.components.growthStageForMinutes
+import uz.toshmatov.focus.core.design.components.MahallaBuilding
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
+import uz.toshmatov.focus.core.design.icon.icon
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.buildingDescription
+import uz.toshmatov.focus.domain.model.BuildingType
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusSession
 import uz.toshmatov.focus.domain.model.SessionStatus
@@ -51,16 +53,21 @@ fun SessionCompleteScreen(
     val scheme = MaterialTheme.colorScheme
 
     var selectedEnergy by remember { mutableStateOf<EnergyLevel?>(null) }
-    // Elapsed focus time drives the growth stage; a cut-short session just rests, never wilts.
-    val durationMinutes = session?.let {
-        val ms = if (it.status == SessionStatus.ENDED_EARLY) {
+    // Focused time vs. plan drives how far the teahouse gets built; a cut-short session
+    // simply leaves the construction paused, never torn down.
+    val focusedMs = session?.let {
+        if (it.status == SessionStatus.ENDED_EARLY) {
             val end = it.endedAtUtc ?: (it.startedAtUtc + it.plannedDurationMs)
             ((end - it.startedAtUtc) - it.accumulatedPausedMs).coerceAtLeast(0L)
         } else it.plannedDurationMs
-        (ms / 60_000L).toInt()
-    } ?: 25
-    val endedEarly = session != null && session.status == SessionStatus.ENDED_EARLY &&
-        durationMinutes * 60_000L < session.plannedDurationMs * 95 / 100
+    }
+    val durationMinutes = focusedMs?.let { (it / 60_000L).toInt() } ?: 25
+    val buildProgress = session?.let {
+        if (it.status != SessionStatus.ENDED_EARLY || it.plannedDurationMs <= 0L) 1f
+        else (focusedMs!!.toFloat() / it.plannedDurationMs).coerceIn(0f, 0.98f)
+    } ?: 1f
+    val endedEarly = session?.status == SessionStatus.ENDED_EARLY
+    val buildingType = BuildingType.forMinutes(((session?.plannedDurationMs ?: 25 * 60_000L) / 60_000L).toInt())
 
     Column(
         modifier = Modifier
@@ -76,22 +83,23 @@ fun SessionCompleteScreen(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(130.dp)
-                    .clip(CircleShape)
-                    .background(scheme.primaryContainer),
+                    .size(width = 230.dp, height = 196.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(scheme.primaryContainer)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                GrowthPlant(
-                    stage = growthStageForMinutes(durationMinutes),
-                    description = strings.growthDesc,
-                    size = 100.dp
+                MahallaBuilding(
+                    type = buildingType,
+                    progress = buildProgress,
+                    contentDescription = strings.buildingDescription(buildingType)
                 )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = if (endedEarly) strings.growthRestTitle else "Time well spent.",
+                text = if (endedEarly) strings.teaHousePausedTitle else strings.sessionCompleteTitle,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Bold,
                     color = scheme.onBackground
@@ -101,12 +109,10 @@ fun SessionCompleteScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = if (endedEarly) strings.growthRestBody
-                else "You completed $durationMinutes ${strings.minutesShort} of deep meaningful focus.",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = scheme.onSurfaceVariant,
-                    fontSize = 17.sp
-                ),
+                text = if (endedEarly) strings.teaHousePausedBody
+                else strings.sessionCompleteBody.replace("{min}", durationMinutes.toString()),
+                style = (if (endedEarly) FocusTextStyles.ComfortMessage else MaterialTheme.typography.bodyLarge)
+                    .copy(color = scheme.onSurfaceVariant, fontSize = 17.sp),
                 textAlign = TextAlign.Center
             )
 
@@ -121,7 +127,7 @@ fun SessionCompleteScreen(
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "Task: $taskSnapshot",
+                        text = "${strings.taskPrefix}$taskSnapshot",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = scheme.onSurface
@@ -138,7 +144,7 @@ fun SessionCompleteScreen(
             backgroundColor = scheme.surface
         ) {
             Text(
-                text = "HOW ARE YOU FEELING NOW?",
+                text = strings.energyCheckIn,
                 style = MaterialTheme.typography.labelSmall.copy(
                     color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
                     fontWeight = FontWeight.Bold,
@@ -177,10 +183,19 @@ fun SessionCompleteScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(text = level.emoji, fontSize = 22.sp)
+                            Icon(
+                                imageVector = level.icon,
+                                contentDescription = null,
+                                tint = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = level.displayName.split("/").first().trim(),
+                                text = when (level) {
+                                    EnergyLevel.LOW -> strings.energyLowLabel
+                                    EnergyLevel.NORMAL -> strings.energyNormalLabel
+                                    EnergyLevel.HIGH -> strings.energyHighLabel
+                                },
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface
@@ -198,14 +213,14 @@ fun SessionCompleteScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             CalmPrimaryButton(
-                text = "Done & Back to Home",
+                text = strings.doneBackHome,
                 onClick = { onSaveEnergyAndFinish(selectedEnergy) },
                 icon = FocusIcons.Check,
                 modifier = Modifier.fillMaxWidth()
             )
 
             CalmSecondaryButton(
-                text = "Start 5m Calm Break",
+                text = strings.startCalmBreak,
                 onClick = onStartBreak,
                 icon = FocusIcons.Timer,
                 modifier = Modifier.fillMaxWidth()

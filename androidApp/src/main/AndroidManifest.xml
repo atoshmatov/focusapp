@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Focus background sound keeps playing with the app in the background -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
         android:allowBackup="true"
@@ -18,10 +24,11 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        <!-- Main FocusFlow App with ShowWhenLocked & TurnScreenOn Support -->
+        <!-- Main Tomatree App with ShowWhenLocked & TurnScreenOn Support -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@style/Theme.Tomatree.Starting"
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
@@ -47,6 +54,92 @@
         <receiver
             android:name="uz.toshmatov.focus.platform.SessionCompletionReceiver"
             android:exported="false" />
+
+        <!-- Holds the "focus sound is playing" notification so the sound survives the app going to the background -->
+        <service
+            android:name="uz.toshmatov.focus.platform.FocusSoundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Timed task/habit reminders: fire at the set time -->
+        <receiver
+            android:name="uz.toshmatov.focus.platform.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- Re-arm reminders after reboot, app update, clock/timezone change, exact-alarm permission change -->
+        <receiver
+            android:name="uz.toshmatov.focus.platform.ReminderRestoreReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Home-screen widgets (Glance). One design language, five characters. -->
+        <!-- Bugun: nihol ring + streak -->
+        <receiver
+            android:name=".widget.TodayWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_today_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+        <!-- Odatlar: interactive habit list (name kept for placed widgets) -->
+        <receiver
+            android:name=".widget.HomeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_habits_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_info" />
+        </receiver>
+        <!-- Pomodoro: focus minutes + start -->
+        <receiver
+            android:name=".widget.FocusWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_focus_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_focus_info" />
+        </receiver>
+        <!-- Mahalla: the user's street -->
+        <receiver
+            android:name=".widget.MahallaWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_mahalla_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_mahalla_info" />
+        </receiver>
+        <!-- Streak: flame, shields, mini week -->
+        <receiver
+            android:name=".widget.StreakWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_streak_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_streak_info" />
+        </receiver>
 
     </application>
 

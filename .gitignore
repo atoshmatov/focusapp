@@ -17,3 +17,11 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# signing
+*.jks
+*.keystore
+
+# generated knowledge graph (graphify)
+graphify-out/
+keystore.properties

@@ -7,9 +7,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.mvi.MviViewModel
-import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.FocusSession
+import uz.toshmatov.focus.domain.model.FocusStats
 import uz.toshmatov.focus.domain.model.HabitItem
 import uz.toshmatov.focus.domain.model.HabitType
 import uz.toshmatov.focus.domain.model.SessionStatus
@@ -19,7 +20,13 @@ import uz.toshmatov.focus.domain.repository.HabitRepository
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
+import uz.toshmatov.focus.domain.reminder.LaunchRequests
+import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
+import uz.toshmatov.focus.domain.usecase.CelebrationPlanner
 import uz.toshmatov.focus.domain.usecase.StatsUseCase
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardEffect
 import uz.toshmatov.focus.feature.dashboard.mvi.DashboardIntent
@@ -32,18 +39,40 @@ class DashboardViewModel(
     private val habitRepository: HabitRepository,
     private val appBlockingRepository: AppBlockingRepository,
     private val statsUseCase: StatsUseCase,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val reminderOnboarding: ReminderOnboarding,
+    private val zone: TimeZone = TimeZone.currentSystemDefault()
 ) : MviViewModel<DashboardUiState, DashboardIntent, DashboardEffect>(DashboardUiState()) {
 
     private var tickerJob: Job? = null
 
     init {
         observeData()
+        observeLaunchRequests()
         viewModelScope.launch {
             preferencesRepository.observePreferences().collect { prefs ->
-                updateState { copy(dailyGoalMinutes = prefs.dailyGoalMinutes) }
+                updateState { copy(dailyGoalMinutes = prefs.dailyGoalMinutes, hapticsEnabled = prefs.hapticsEnabled) }
             }
         }
+    }
+
+    private suspend fun startHabitFocus(habit: HabitItem) {
+        updateState {
+            copy(
+                selectedPreset = FocusPreset.CUSTOM,
+                customMinutes = habit.durationMinutes,
+                remainingMs = habit.durationMinutes * 60 * 1000L
+            )
+        }
+        val session = timerEngine.startSession(
+            preset = FocusPreset.CUSTOM,
+            durationMinutes = habit.durationMinutes,
+            taskTitle = habit.title,
+            habitId = habit.id
+        )
+        updateState { copy(activeSession = session) }
+        startTicker()
+        sendEffect(DashboardEffect.NavigateTo(AppRoute.ActiveTimer))
     }
 
     private fun startTicker() {
@@ -56,7 +85,6 @@ class DashboardViewModel(
                     updateState { copy(remainingMs = rem) }
                     if (rem <= 0L) {
                         timerEngine.completeSession()
-                        active.taskId?.let { taskRepository.incrementSessionCount(it) }
                         val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
                             currentState.customMinutes
                         } else {
@@ -77,6 +105,26 @@ class DashboardViewModel(
         }
     }
 
+    /** A tapped task reminder opens the dashboard with that task already selected for focus. */
+    private fun observeLaunchRequests() {
+        viewModelScope.launch {
+            LaunchRequests.pendingTaskId.collect { id ->
+                if (id == null) return@collect
+                val task = taskRepository.getTaskById(id)
+                if (task != null && !task.isCompleted) onIntent(DashboardIntent.SelectTask(task))
+                LaunchRequests.pendingTaskId.value = null
+            }
+        }
+        // The focus widget's start button: begin a session with the current preset unless one is already running.
+        viewModelScope.launch {
+            LaunchRequests.pendingStartFocus.collect { start ->
+                if (!start) return@collect
+                LaunchRequests.pendingStartFocus.value = false
+                if (sessionRepository.getActiveSession() == null) onIntent(DashboardIntent.StartSession)
+            }
+        }
+    }
+
     private fun observeData() {
         viewModelScope.launch {
             combine(
@@ -89,7 +137,9 @@ class DashboardViewModel(
                 val boundTask = if (active?.taskId != null) {
                     tasks.find { it.id == active.taskId }
                 } else {
-                    currentState.currentTask ?: tasks.firstOrNull { !it.isCompleted }
+                    // Re-read by id so the card shows fresh data (e.g. pomodoro count), not a stale copy.
+                    currentState.currentTask?.let { cur -> tasks.find { it.id == cur.id } }
+                        ?: tasks.firstOrNull { !it.isCompleted }
                 }
 
                 val rem = when {
@@ -125,11 +175,14 @@ class DashboardViewModel(
                         blockingConfig = config,
                         todayFocusMinutes = stats.todayFocusMinutes,
                         streakDays = stats.streakDays,
+                        shieldCount = stats.shield.shields,
                         energyToday = stats.energyToday,
                         currentTask = boundTask,
                         remainingMs = rem
                     )
                 }
+
+                syncShieldAndCelebrate(stats)
 
                 if (active?.status == SessionStatus.RUNNING) {
                     startTicker()
@@ -140,8 +193,31 @@ class DashboardViewModel(
         }
     }
 
+    /** Caches the shield state in preferences and, if nothing is on screen, picks the next congratulation. */
+    private suspend fun syncShieldAndCelebrate(stats: FocusStats) {
+        val shield = stats.shield
+        var prefs = preferencesRepository.getPreferences()
+        val spentIso = shield.spentDays.map { it.toString() }
+        if (prefs.shieldCount != shield.shields || prefs.shieldSpentDays != spentIso) {
+            prefs = prefs.copy(shieldCount = shield.shields, shieldSpentDays = spentIso)
+            preferencesRepository.updatePreferences(prefs)
+        }
+        if (currentState.celebration != null) return
+        val today = Instant.fromEpochMilliseconds(timerEngine.clock.currentTimeUtcMillis()).toLocalDateTime(zone).date
+        val next = CelebrationPlanner.next(
+            today = today,
+            todayMinutes = stats.todayFocusMinutes,
+            goalMinutes = prefs.dailyGoalMinutes,
+            shield = shield,
+            prefs = prefs
+        ) ?: return
+        preferencesRepository.updatePreferences(CelebrationPlanner.markShown(next, today, shield, prefs))
+        updateState { copy(celebration = next) }
+    }
+
     override fun onIntent(intent: DashboardIntent) {
         when (intent) {
+            is DashboardIntent.DismissCelebration -> updateState { copy(celebration = null) }
             is DashboardIntent.SelectPreset -> {
                 val mins = if (intent.preset == FocusPreset.CUSTOM) currentState.customMinutes else intent.preset.defaultMinutes
                 updateState {
@@ -195,23 +271,7 @@ class DashboardViewModel(
                 }
             }
             is DashboardIntent.StartHabitFocus -> {
-                viewModelScope.launch {
-                    val habit = intent.habit
-                    updateState {
-                        copy(
-                            selectedPreset = FocusPreset.CUSTOM,
-                            customMinutes = habit.durationMinutes,
-                            remainingMs = habit.durationMinutes * 60 * 1000L
-                        )
-                    }
-                    val session = timerEngine.startSession(
-                        preset = FocusPreset.CUSTOM,
-                        durationMinutes = habit.durationMinutes,
-                        taskTitle = habit.title
-                    )
-                    updateState { copy(activeSession = session) }
-                    startTicker()
-                }
+                viewModelScope.launch { startHabitFocus(intent.habit) }
             }
             is DashboardIntent.ToggleHabitDone -> {
                 viewModelScope.launch {
@@ -219,31 +279,47 @@ class DashboardViewModel(
                 }
             }
             is DashboardIntent.OpenAddHabitSheet -> {
-                updateState { copy(isAddHabitSheetOpen = true) }
+                updateState { copy(isAddHabitSheetOpen = true, editingHabitId = null) }
+            }
+            is DashboardIntent.OpenEditHabitSheet -> {
+                if (currentState.habits.none { it.id == intent.habitId }) return
+                updateState { copy(isAddHabitSheetOpen = true, editingHabitId = intent.habitId) }
             }
             is DashboardIntent.CloseAddHabitSheet -> {
-                updateState { copy(isAddHabitSheetOpen = false) }
+                updateState { copy(isAddHabitSheetOpen = false, editingHabitId = null) }
             }
             is DashboardIntent.CreateCustomHabit -> {
                 viewModelScope.launch {
-                    val newHabit = HabitItem(
+                    // Edit mode: keep identity and progress (id, streak, today's completion); replace form fields only.
+                    val existing = currentState.editingHabitId?.let { id -> currentState.habits.find { it.id == id } }
+                    val newHabit = (existing ?: HabitItem(
                         id = "habit-${timerEngine.clock.currentTimeUtcMillis()}",
+                        title = "",
+                        streakDays = 0,
+                        isCompletedToday = false
+                    )).copy(
                         title = intent.title.trim().ifEmpty { "Yangi odat" },
                         type = intent.type,
                         durationMinutes = intent.durationMinutes,
                         scheduledTime = intent.scheduledTime,
-                        streakDays = 0,
-                        isCompletedToday = false,
                         iconType = intent.iconType
                     )
                     habitRepository.saveHabit(newHabit)
-                    updateState { copy(isAddHabitSheetOpen = false) }
+                    reminderOnboarding.onReminderSet()
+                    updateState { copy(isAddHabitSheetOpen = false, editingHabitId = null) }
+                    if (intent.startNow && newHabit.type == HabitType.FOCUS) startHabitFocus(newHabit)
                 }
             }
-            is DashboardIntent.DeleteHabit -> {
-                viewModelScope.launch {
-                    habitRepository.deleteHabit(intent.habitId)
-                }
+            is DashboardIntent.RequestDeleteHabit -> {
+                updateState { copy(habitToDeleteId = intent.habitId) }
+            }
+            is DashboardIntent.ConfirmDeleteHabit -> {
+                val id = currentState.habitToDeleteId ?: return
+                updateState { copy(habitToDeleteId = null) }
+                viewModelScope.launch { habitRepository.deleteHabit(id) }
+            }
+            is DashboardIntent.DismissDeleteHabit -> {
+                updateState { copy(habitToDeleteId = null) }
             }
             is DashboardIntent.ToggleTimer -> {
                 viewModelScope.launch {
@@ -268,6 +344,7 @@ class DashboardViewModel(
                             )
                         }
                         startTicker()
+                        sendEffect(DashboardEffect.NavigateTo(AppRoute.ActiveTimer))
                     } else if (active.status == SessionStatus.RUNNING) {
                         tickerJob?.cancel()
                         val paused = timerEngine.pauseSession()
@@ -310,10 +387,14 @@ class DashboardViewModel(
                     tickerJob?.cancel()
                     val active = currentState.activeSession
                     if (active != null) {
-                        timerEngine.completeSession()
-                        active.taskId?.let { taskId ->
-                            taskRepository.incrementSessionCount(taskId)
+                        // Manual finish: record the real elapsed time, never the planned length.
+                        val remaining = timerEngine.calculateRemainingMs(active)
+                        if (remaining <= 0L) {
+                            timerEngine.completeSession()
+                            } else {
+                            timerEngine.endSessionEarly()
                         }
+                        sendEffect(DashboardEffect.NavigateTo(AppRoute.SessionComplete))
                     }
                     val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
                         currentState.customMinutes
@@ -349,19 +430,20 @@ class DashboardViewModel(
                         )
                     }
                     startTicker()
+                    sendEffect(DashboardEffect.NavigateTo(AppRoute.ActiveTimer))
                 }
             }
             is DashboardIntent.NavigateToActiveTimer -> {
-                sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
+                sendEffect(DashboardEffect.NavigateTo(AppRoute.ActiveTimer))
             }
             is DashboardIntent.NavigateToRecovery -> {
-                sendEffect(DashboardEffect.NavigateTo(Screen.FocusRecovery.route))
+                sendEffect(DashboardEffect.NavigateTo(AppRoute.FocusRecovery))
             }
             is DashboardIntent.NavigateToTasks -> {
-                sendEffect(DashboardEffect.NavigateTo(Screen.TaskList.route))
+                sendEffect(DashboardEffect.NavigateTo(AppRoute.TaskList))
             }
             is DashboardIntent.NavigateToBlocking -> {
-                sendEffect(DashboardEffect.NavigateTo(Screen.AppBlocking.route))
+                sendEffect(DashboardEffect.NavigateTo(AppRoute.AppBlocking))
             }
         }
     }

@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.notifications.component
 
+import uz.toshmatov.focus.core.brand.AppBrand
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -69,7 +70,7 @@ fun NotificationTestBanner(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "FocusFlow: Kitob mutolaasi vaqti bo'ldi!",
+                        text = "${AppBrand.APP_NAME}: Kitob mutolaasi vaqti boʻldi!",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = scheme.onPrimary

@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Custom pristine text field for FocusFlow.
+ * Custom pristine text field for Tomatree.
  * Eliminates cursor jump bugs using synchronous local TextFieldValue tracking.
  * Features a comfortable 54dp min-height, balanced 14dp rounded corner radius,
  * and high-contrast crisp border styling in both Light & Dark modes.
