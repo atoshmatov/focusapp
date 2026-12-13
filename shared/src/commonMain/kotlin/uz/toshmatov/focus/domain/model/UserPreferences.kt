@@ -9,6 +9,8 @@ data class UserPreferences(
     val hapticsEnabled: Boolean = true,
     val notificationsEnabled: Boolean = true,
     val darkTheme: Boolean? = null, // null = system default, true = dark, false = light
+    /** Accent colour palette id (see AccentPalette): "calm", "sage", "ocean", "sunset", "lavender". */
+    val accentPalette: String = "calm",
     val languageCode: String = "uz", // "uz", "ru", "en"
     val uzbekNewAlphabet: Boolean = false, // improved Uzbek alphabet (only applies when languageCode == "uz")
     val isOnboardingCompleted: Boolean = false,

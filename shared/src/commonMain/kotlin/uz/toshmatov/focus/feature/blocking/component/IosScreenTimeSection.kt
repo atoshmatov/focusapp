@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.icon.FocusIcons
-import uz.toshmatov.focus.core.design.theme.WarningAmber
+import uz.toshmatov.focus.core.design.theme.warningColor
 import uz.toshmatov.focus.core.localization.IosBlockingStrings
 import uz.toshmatov.focus.domain.model.BlockingAuthorizationStatus
 import uz.toshmatov.focus.platform.SystemAppSelection
@@ -39,16 +39,16 @@ fun IosScreenTimePermissionCard(
     val notAsked = status == BlockingAuthorizationStatus.NOT_DETERMINED
     FocusCard(
         modifier = modifier.fillMaxWidth(),
-        backgroundColor = WarningAmber.copy(alpha = 0.12f),
-        borderColor = WarningAmber.copy(alpha = 0.40f),
+        backgroundColor = warningColor().copy(alpha = 0.12f),
+        borderColor = warningColor().copy(alpha = 0.40f),
         contentPadding = 16.dp
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(WarningAmber.copy(alpha = 0.22f)),
+                modifier = Modifier.size(38.dp).clip(CircleShape).background(warningColor().copy(alpha = 0.22f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(FocusIcons.Shield, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(20.dp))
+                Icon(FocusIcons.Shield, contentDescription = null, tint = warningColor(), modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Text(

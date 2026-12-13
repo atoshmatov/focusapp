@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import uz.toshmatov.focus.core.design.theme.CalmMintLight
 
 /** Maps focused minutes to a growth stage 0..3 (seed, sprout, sapling, bloom). */
 fun growthStageForMinutes(minutes: Int): Int = when {
@@ -56,7 +55,7 @@ fun GrowthPlant(
     // Dark theme: leaf/stem/soil must hold >=3:1 on the primaryContainer backdrop.
     val soil = if (isDark) scheme.onSurfaceVariant.copy(alpha = 0.6f) else scheme.outline
     val plant = scheme.secondary
-    val bud = if (isDark) scheme.primaryContainer else CalmMintLight
+    val bud = scheme.primaryContainer
 
     Canvas(modifier = modifier.size(size).semantics { contentDescription = description }) {
         val w = this.size.width

@@ -40,7 +40,7 @@ import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusDialog
 import uz.toshmatov.focus.core.design.components.MahallaBuilding
 import uz.toshmatov.focus.core.design.icon.FocusIcons
-import uz.toshmatov.focus.core.design.theme.WarningAmber
+import uz.toshmatov.focus.core.design.theme.warningColor
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.buildingDescription
 import uz.toshmatov.focus.domain.model.BuildingType
@@ -154,8 +154,8 @@ fun ActiveTimerScreen(
         if (session.timingConfidence == TimingConfidence.ESTIMATED_AFTER_CLOCK_JUMP) {
             FocusCard(
                 modifier = Modifier.fillMaxWidth(),
-                backgroundColor = WarningAmber.copy(alpha = 0.15f),
-                borderColor = WarningAmber.copy(alpha = 0.4f),
+                backgroundColor = warningColor().copy(alpha = 0.15f),
+                borderColor = warningColor().copy(alpha = 0.4f),
                 contentPadding = 12.dp
             ) {
                 Text(

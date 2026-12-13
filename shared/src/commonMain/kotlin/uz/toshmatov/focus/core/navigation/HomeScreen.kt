@@ -80,7 +80,10 @@ internal fun HomeScreen(
                 composable(Screen.TaskList.route) { TaskListRoute(onNavigate = onNavigate) }
                 composable(Screen.AppBlocking.route) { AppBlockingRoute() }
                 composable(Screen.Analytics.route) {
-                    AnalyticsRoute(onOpenMahalla = { onOpen(Screen.Mahalla.route) })
+                    AnalyticsRoute(
+                        onOpenMahalla = { onOpen(Screen.Mahalla.route) },
+                        onOpenAchievements = { onOpen(Screen.Achievements.route) }
+                    )
                 }
                 composable(Screen.Settings.route) { SettingsRoute(onNavigate = onNavigate) }
             }
