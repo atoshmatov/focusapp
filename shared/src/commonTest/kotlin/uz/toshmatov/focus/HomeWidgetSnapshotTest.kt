@@ -55,4 +55,27 @@ class HomeWidgetSnapshotTest {
         assertEquals(s, s.withHabitDone("missing", true))
         assertEquals(1, ticked.withHabitDone("1", false).done)
     }
+
+    @Test
+    fun carriesIconToneProgressAndRollsTheWeek() {
+        val week = (1..7).map { uz.toshmatov.focus.domain.widget.WidgetDay(dow = it, minutes = 10) }
+        val s = HomeWidgetSnapshot.build(
+            listOf(HabitItem(id = "1", title = "Water", iconType = "water", isCompletedToday = true), habit("2", false)),
+            3, today, AppLanguage.EN, false,
+            uz.toshmatov.focus.domain.widget.WidgetFocusInput(todayMinutes = 40, goalMinutes = 120, week = week, buildings = 2, lastFocusDate = today)
+        )
+        assertEquals("water", s.habits.last().icon)
+        assertEquals("SKY", s.habits.last().tone)
+        assertEquals("1 of 2 done", s.progressLabel)
+        assertEquals("NONE", s.mahallaDecay)
+        assertEquals(s, HomeWidgetSnapshot.fromJson(s.toJson()))
+        // Two days later: today's minutes reset, the week shifts by two, a 2-day gap is still inside the grace.
+        val later = s.forToday(LocalDate(2026, 12, 15))
+        assertEquals(0, later.focusMinutesToday)
+        assertEquals(7, later.week.size)
+        assertEquals(listOf(0, 0), later.week.takeLast(2).map { it.minutes })
+        assertEquals(2, later.week.last().dow) // 2026-12-15 is a Tuesday
+        assertEquals("NONE", later.mahallaDecay)
+        assertEquals("OVERGROWN", s.forToday(LocalDate(2026, 12, 25)).mahallaDecay)
+    }
 }

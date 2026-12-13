@@ -1,87 +1,41 @@
 package uz.toshmatov.focus.widget
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
-import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
+import androidx.glance.ImageProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.size
-import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
-import androidx.glance.text.TextDecoration
-import androidx.glance.text.TextStyle
-import uz.toshmatov.focus.MainActivity
 import uz.toshmatov.focus.R
-import uz.toshmatov.focus.core.design.theme.AmberDark
-import uz.toshmatov.focus.core.design.theme.CalmMint
-import uz.toshmatov.focus.core.design.theme.CalmMintLight
-import uz.toshmatov.focus.core.design.theme.Charcoal
-import uz.toshmatov.focus.core.design.theme.DarkCharcoal
-import uz.toshmatov.focus.core.design.theme.DarkSurfaceElevated
-import uz.toshmatov.focus.core.design.theme.DeepForest
-import uz.toshmatov.focus.core.design.theme.ForestInk
-import uz.toshmatov.focus.core.design.theme.IvoryText
-import uz.toshmatov.focus.core.design.theme.MintGlow
-import uz.toshmatov.focus.core.design.theme.MutedGreen
-import uz.toshmatov.focus.core.design.theme.MutedSageDark
-import uz.toshmatov.focus.core.design.theme.PureWhite
-import uz.toshmatov.focus.core.design.theme.SoftGreyText
-import uz.toshmatov.focus.core.design.theme.SoftSage
-import uz.toshmatov.focus.core.design.theme.WarmIvory
-import uz.toshmatov.focus.core.design.theme.WarningAmber
 import uz.toshmatov.focus.domain.widget.HomeWidgetSnapshot
-import uz.toshmatov.focus.domain.widget.WidgetHabit
 import uz.toshmatov.focus.platform.AndroidPlatformContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.roundToInt
 
 /**
- * Home-screen widget in the app's Calm Organic look (light + dark follow the system). Three layouts by size:
- * small (ring + streak), medium (ring + 3 habits), large (header + habit list). A habit's checkbox ticks it
- * right from the widget; everything else opens the app.
+ * Base of the FocusApp widgets: reads the shared snapshot and draws [Content] at the exact size the launcher gives
+ * (SizeMode.Exact, so the hand-drawn ring/text bitmaps are rendered pixel-sharp for that size).
  */
-class HomeWidget : GlanceAppWidget() {
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(Small, Medium, MediumTall, Large))
+abstract class FocusGlanceWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // The widget can run in a process where the app UI never started.
@@ -90,277 +44,189 @@ class HomeWidget : GlanceAppWidget() {
         provideContent {
             // Read through a flow: a Glance session that is still alive only recomposes on state changes.
             val snapshot by HomeWidgetData.snapshot.collectAsState()
-            Content(snapshot)
+            val size = LocalSize.current
+            Content(snapshot ?: HomeWidgetData.placeholder(LocalContext.current), widgetSize(size.width.value, size.height.value), size.width.value, size.height.value)
         }
     }
 
     @Composable
-    private fun Content(snapshot: HomeWidgetSnapshot?) {
-        val size = LocalSize.current
-        val allDone = snapshot != null && snapshot.total > 0 && snapshot.done == snapshot.total
-        Box(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .appWidgetBackground()
-                .background(if (allDone) Colors.backgroundDone else Colors.background)
-                .cornerRadius(24.dp)
-                .padding(if (size.width < Medium.width) 12.dp else 14.dp)
-                .clickable(actionStartActivity<MainActivity>()),
-            contentAlignment = Alignment.Center
-        ) {
+    internal abstract fun Content(s: HomeWidgetSnapshot, kind: WidgetSize, w: Float, h: Float)
+}
+
+/**
+ * "Odatlar" — the interactive habit list: chips tick a habit right from the home screen.
+ * (Class name kept from v1/v2 so widgets already placed on a home screen keep working.)
+ */
+class HomeWidget : FocusGlanceWidget() {
+
+    @Composable
+    override fun Content(s: HomeWidgetSnapshot, kind: WidgetSize, w: Float, h: Float) {
+        val allDone = s.total > 0 && s.done >= s.total
+        val bg = when (kind) {
+            WidgetSize.Small -> if (allDone) R.drawable.widget_bg_small_done else R.drawable.widget_bg_small
+            WidgetSize.Medium -> if (allDone) R.drawable.widget_bg_wide_done else R.drawable.widget_bg_wide
+            WidgetSize.Large -> if (allDone) R.drawable.widget_bg_large_done else R.drawable.widget_bg_large
+        }
+        WidgetSurface(bg, target = "habits", padding = if (kind == WidgetSize.Small) 12 else 14) {
+            when (kind) {
+                WidgetSize.Small -> Small(s, w - 24, h - 24)
+                WidgetSize.Medium -> Medium(s, w - 28, h - 28)
+                WidgetSize.Large -> Large(s, w - 28, h - 28)
+            }
+        }
+    }
+
+    @Composable
+    private fun Small(s: HomeWidgetSnapshot, w: Float, h: Float) {
+        Column(modifier = GlanceModifier.fillMaxSize()) {
+            WidgetHeader(s.title, 13f, w - 22, target = "habits")
+            VSpace(8)
             when {
-                snapshot == null -> Text("FocusApp", style = TextStyle(color = Colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
-                size.width < Medium.width -> SmallLayout(snapshot)
-                size.height < Large.height -> MediumLayout(snapshot, maxRows = if (size.height >= MediumTall.height) 4 else 3)
-                else -> LargeLayout(snapshot)
-            }
-        }
-    }
-
-    // ---- layouts -------------------------------------------------------------------------------------------
-
-    @Composable
-    private fun SmallLayout(s: HomeWidgetSnapshot) {
-        if (s.total == 0) {
-            EmptyMessage(s, centered = true)
-            return
-        }
-        Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
-            ProgressRing(s, ringDp = 66, strokeDp = 7, numberSp = 22)
-            if (s.streakDays > 0) {
-                Spacer(GlanceModifier.height(6.dp))
-                StreakChip(s.streakDays.toString())
+                s.total == 0 -> EmptyBody(s, artDp = (h - 24 - 8 - 44 - 10).toInt().coerceIn(36, 90), compact = true)
+                s.done >= s.total -> CelebrateBody(s, artDp = (h - 24 - 8 - 24).toInt().coerceIn(40, 96), compact = true)
+                else -> ChipList(s, ((h - 24 - 8 + 6) / (40 + 6)).toInt().coerceIn(1, 3), 40, more = false, showCheck = false)
             }
         }
     }
 
     @Composable
-    private fun MediumLayout(s: HomeWidgetSnapshot, maxRows: Int) {
+    private fun Medium(s: HomeWidgetSnapshot, w: Float, h: Float) {
+        val ring = h.toInt().coerceAtMost(120)
         Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            if (s.total == 0) {
-                ProgressRing(s, ringDp = 60, strokeDp = 6, numberSp = 20)
-                Spacer(GlanceModifier.width(14.dp))
-                EmptyMessage(s, centered = false)
-                return@Row
-            }
-            Column(modifier = GlanceModifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
-                ProgressRing(s, ringDp = 62, strokeDp = 6, numberSp = 20)
-                if (s.streakDays > 0) {
-                    Spacer(GlanceModifier.height(5.dp))
-                    StreakChip(s.streakDays.toString())
+            HabitsRing(s, ring)
+            HSpace(14)
+            Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
+                WidgetHeader(s.title, 14f, w - ring - 14 - 22 - (if (s.streakDays > 0) 52 else 0), target = "habits") {
+                    if (s.streakDays > 0) StreakPill(s.streakDays.toString())
+                }
+                VSpace(8)
+                when {
+                    s.total == 0 -> {
+                        BodyText(s.emptyLabel, 12, maxLines = 2)
+                        VSpace(6)
+                        CtaPill(s.addHabitLabel.ifEmpty { "+" }, R.drawable.ic_widget_plus, openApp(LocalContext.current, "habits"))
+                    }
+                    s.done >= s.total -> CelebrateCard(s.allDoneLabel.ifBlank { s.title })
+                    else -> ChipList(s, ((h - 24 - 8 + 6) / (40 + 6)).toInt().coerceIn(1, 4), 40, more = false)
                 }
             }
-            Spacer(GlanceModifier.width(14.dp))
-            Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-                if (s.done == s.total) AllDoneBanner(s) else HabitRows(s.habits, maxRows = maxRows, rowDp = 26)
-            }
         }
     }
 
     @Composable
-    private fun LargeLayout(s: HomeWidgetSnapshot) {
+    private fun Large(s: HomeWidgetSnapshot, w: Float, h: Float) {
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ProgressRing(s, ringDp = 54, strokeDp = 6, numberSp = 17)
-                Spacer(GlanceModifier.width(12.dp))
+                HabitsRing(s, 96)
+                HSpace(16)
                 Column(modifier = GlanceModifier.defaultWeight()) {
-                    Text(
-                        text = s.title,
-                        maxLines = 1,
-                        style = TextStyle(color = Colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    WidgetHeader(s.title, 19f, w - 96 - 16 - 22, target = "habits")
+                    VSpace(4)
+                    BodyText(
+                        when {
+                            s.total == 0 -> s.emptyLabel
+                            s.done >= s.total -> s.allDoneLabel.ifBlank { s.progressLabel }
+                            else -> s.progressLabel
+                        },
+                        13, maxLines = 2
                     )
                     if (s.streakDays > 0) {
-                        Spacer(GlanceModifier.height(4.dp))
-                        StreakChip(s.streakLabel)
+                        VSpace(8)
+                        StreakPill(s.streakLabel)
                     }
                 }
             }
-            Spacer(GlanceModifier.height(10.dp))
+            VSpace(14)
             when {
-                s.total == 0 -> Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) { EmptyMessage(s, centered = true) }
+                s.total == 0 -> Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
+                    EmptyBody(s, artDp = (h - 96 - 14 - 70).toInt().coerceIn(56, 130), compact = false)
+                }
+                s.done >= s.total -> Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    ChipList(s, ((h - 96 - 14 + 6) / (44 + 6)).toInt().coerceIn(1, 6), 44)
+                }
                 else -> Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    if (s.done == s.total) {
-                        AllDoneBanner(s)
-                        Spacer(GlanceModifier.height(4.dp))
-                        HabitRows(s.habits, maxRows = 3, rowDp = 26)
-                    } else {
-                        HabitRows(s.habits, maxRows = 5, rowDp = 28)
-                    }
+                    ChipList(s, ((h - 96 - 14 + 6) / (44 + 6)).toInt().coerceIn(1, 6), 44)
                 }
             }
         }
     }
 
-    // ---- pieces --------------------------------------------------------------------------------------------
-
     @Composable
-    private fun EmptyMessage(s: HomeWidgetSnapshot, centered: Boolean) {
-        Text(
-            text = s.emptyLabel,
-            maxLines = 4,
-            style = TextStyle(
-                color = Colors.muted,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = if (centered) TextAlign.Center else TextAlign.Start
-            )
-        )
-    }
-
-    @Composable
-    private fun AllDoneBanner(s: HomeWidgetSnapshot) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth().background(Colors.surface).cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_widget_check_circle),
-                contentDescription = null,
-                modifier = GlanceModifier.size(22.dp),
-                colorFilter = ColorFilter.tint(Colors.accent)
-            )
-            Spacer(GlanceModifier.width(10.dp))
-            Text(
-                text = s.allDoneLabel.ifBlank { s.title },
-                maxLines = 2,
-                modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(color = Colors.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            )
+    private fun HabitsRing(s: HomeWidgetSnapshot, sizeDp: Int) {
+        val fraction = if (s.total == 0) 0f else s.done.toFloat() / s.total
+        NiholRing(fraction, sizeDp, strokeDp = (sizeDp / 13f).coerceIn(6f, 9f)) {
+            RingCenter(s, sizeDp)
         }
     }
 
     @Composable
-    private fun HabitRows(habits: List<WidgetHabit>, maxRows: Int, rowDp: Int) {
-        habits.take(maxRows).forEachIndexed { index, habit ->
-            if (index > 0) Spacer(GlanceModifier.height(4.dp))
-            HabitRow(habit, rowDp)
+    private fun ChipList(s: HomeWidgetSnapshot, rows: Int, chipDp: Int, more: Boolean = true, showCheck: Boolean = true) {
+        // Large: when more habits wait than fit, the last row becomes a short "+N" note (the ring keeps the full count).
+        val hidden = s.habits.size - rows
+        val shown = if (hidden > 0 && more && rows >= 2) rows - 1 else rows
+        s.habits.take(shown).forEachIndexed { i, habit ->
+            if (i > 0) VSpace(6)
+            HabitChip(habit, chipDp, showCheck)
         }
-    }
-
-    /** The checkbox cell ticks the habit from the widget; the title (and the rest of the card) opens the app. */
-    @Composable
-    private fun HabitRow(habit: WidgetHabit, rowDp: Int) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth().height(rowDp.dp).background(Colors.surface).cornerRadius(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val toggle = if (habit.id.isEmpty()) {
-                GlanceModifier
-            } else {
-                GlanceModifier.clickable(actionRunCallback<ToggleHabitAction>(actionParametersOf(ToggleHabitAction.HabitIdKey to habit.id)))
-            }
-            Box(modifier = toggle.width(34.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Image(
-                    provider = ImageProvider(if (habit.done) R.drawable.ic_widget_check_circle else R.drawable.ic_widget_circle_outline),
-                    contentDescription = null,
-                    modifier = GlanceModifier.size(19.dp),
-                    colorFilter = ColorFilter.tint(if (habit.done) Colors.accent else Colors.checkEmpty)
-                )
-            }
-            Text(
-                text = habit.title,
-                maxLines = 1,
-                modifier = GlanceModifier.defaultWeight().padding(end = 10.dp),
-                style = TextStyle(
-                    color = if (habit.done) Colors.doneText else Colors.text,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    textDecoration = if (habit.done) TextDecoration.LineThrough else TextDecoration.None
-                )
-            )
+        if (hidden > 0 && more && shown >= 1) {
+            VSpace(6)
+            Box(
+                modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_pill_more)).padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) { BodyText("+${s.total - shown}", 12, bold = true, maxLines = 1) }
         }
-    }
-
-    @Composable
-    private fun StreakChip(label: String) {
-        Row(
-            modifier = GlanceModifier.background(Colors.amberSoft).cornerRadius(12.dp).padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_widget_flame),
-                contentDescription = null,
-                modifier = GlanceModifier.size(13.dp),
-                colorFilter = ColorFilter.tint(Colors.amber)
-            )
-            Spacer(GlanceModifier.width(3.dp))
-            Text(label, maxLines = 1, style = TextStyle(color = Colors.amber, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-        }
-    }
-
-    /** Glance has no Canvas: the ring is two alpha-mask bitmaps (track + progress arc) tinted with day/night colors. */
-    @Composable
-    private fun ProgressRing(s: HomeWidgetSnapshot, ringDp: Int, strokeDp: Int, numberSp: Int) {
-        val density = LocalContext.current.resources.displayMetrics.density
-        val fraction = if (s.total == 0) 0f else (s.done.toFloat() / s.total).coerceIn(0f, 1f)
-        Box(modifier = GlanceModifier.size(ringDp.dp), contentAlignment = Alignment.Center) {
-            Image(
-                provider = ImageProvider(ringBitmap(density, ringDp, strokeDp, 360f)),
-                contentDescription = null,
-                modifier = GlanceModifier.size(ringDp.dp),
-                colorFilter = ColorFilter.tint(Colors.track)
-            )
-            if (fraction > 0f) {
-                Image(
-                    provider = ImageProvider(ringBitmap(density, ringDp, strokeDp, 360f * fraction)),
-                    contentDescription = null,
-                    modifier = GlanceModifier.size(ringDp.dp),
-                    colorFilter = ColorFilter.tint(Colors.accent)
-                )
-            }
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(s.done.toString(), style = TextStyle(color = Colors.text, fontSize = numberSp.sp, fontWeight = FontWeight.Bold))
-                if (s.total > 0) Text("/${s.total}", style = TextStyle(color = Colors.muted, fontSize = (numberSp * 0.6f).sp, fontWeight = FontWeight.Medium))
-            }
-        }
-    }
-
-    private fun ringBitmap(density: Float, sizeDp: Int, strokeDp: Int, sweep: Float): Bitmap {
-        val px = (sizeDp * density).roundToInt().coerceAtLeast(1)
-        val stroke = strokeDp * density
-        val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = stroke
-            strokeCap = Paint.Cap.ROUND
-            color = android.graphics.Color.WHITE
-        }
-        val inset = stroke / 2f
-        Canvas(bitmap).drawArc(RectF(inset, inset, px - inset, px - inset), -90f, sweep, false, paint)
-        return bitmap
-    }
-
-    /** App tokens (core/design/theme/Color.kt) as day/night pairs. */
-    private object Colors {
-        val background = ColorProvider(day = WarmIvory, night = DeepForest)
-        val backgroundDone = ColorProvider(day = CalmMintLight, night = DarkSurfaceElevated)
-        val surface = ColorProvider(day = PureWhite, night = DarkCharcoal)
-        val text = ColorProvider(day = ForestInk, night = IvoryText)
-        val muted = ColorProvider(day = Charcoal, night = SoftGreyText)
-        val doneText = ColorProvider(day = Color(0xFF6B8071), night = Color(0xFF7D8E85))
-        val accent = ColorProvider(day = CalmMint, night = MintGlow)
-        val track = ColorProvider(day = SoftSage, night = MutedSageDark)
-        val checkEmpty = ColorProvider(day = MutedGreen, night = SoftGreyText)
-        val amber = ColorProvider(day = WarningAmber, night = AmberDark)
-        val amberSoft = ColorProvider(day = WarningAmber.copy(alpha = 0.14f), night = AmberDark.copy(alpha = 0.18f))
-    }
-
-    companion object {
-        /** Re-reads the stored snapshot and redraws every placed widget (live sessions included). */
-        suspend fun refresh(context: Context) {
-            AndroidPlatformContext.init(context)
-            HomeWidgetData.reload()
-            HomeWidget().updateAll(context)
-        }
-
-        private val Small = DpSize(110.dp, 110.dp)
-        private val Medium = DpSize(250.dp, 110.dp)
-        private val MediumTall = DpSize(250.dp, 180.dp)
-        private val Large = DpSize(250.dp, 250.dp)
     }
 }
 
-/** Last snapshot read from storage, shared by every widget session in this process. */
+/** Shared centre of the habit ring: counter, a bloom when all is done, a seedling when there is nothing yet. */
+@Composable
+internal fun RingCenter(s: HomeWidgetSnapshot, ringDp: Int) {
+    when {
+        s.total == 0 -> Art(R.drawable.widget_art_sprout, (ringDp * 0.62f).toInt())
+        s.done >= s.total -> Art(R.drawable.widget_art_bloom, (ringDp * 0.66f).toInt())
+        else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            LoraNumber(s.done.toString(), "/${s.total}", (ringDp * 0.30f).coerceIn(18f, 40f))
+            if (ringDp >= 84 && s.todayLabel.isNotEmpty()) BodyText(s.todayLabel, 11, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+internal fun EmptyBody(s: HomeWidgetSnapshot, artDp: Int, compact: Boolean) {
+    Column(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Art(R.drawable.widget_art_sprout, artDp)
+        if (!compact) {
+            BodyText(s.emptyLabel, 13, center = true)
+            VSpace(8)
+        } else VSpace(4)
+        CtaPill(s.addHabitLabel.ifEmpty { "+" }, R.drawable.ic_widget_plus, openApp(LocalContext.current, "habits"), fill = compact)
+    }
+}
+
+@Composable
+internal fun CelebrateBody(s: HomeWidgetSnapshot, artDp: Int, compact: Boolean) {
+    Column(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Art(R.drawable.widget_art_bloom, artDp)
+        val text = s.allDoneLabel.ifBlank { s.title }
+        // Small widget: only the exclamation ("Barakalla!") fits under the flower.
+        val shown = if (compact && '!' in text) text.substringBefore('!') + "!" else text
+        BodyText(shown, if (compact) 13 else 14, color = WColors.text, center = true, bold = true, maxLines = if (compact) 1 else 2)
+    }
+}
+
+@Composable
+internal fun CelebrateCard(text: String) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_card_celebrate)).padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Art(R.drawable.widget_art_bloom, 40)
+        HSpace(8)
+        BodyText(text, 13, color = WColors.text, bold = true, modifier = GlanceModifier.defaultWeight())
+    }
+}
+
+/** Last snapshot read from storage, shared by every widget session in this process; also the gallery sample. */
 internal object HomeWidgetData {
     private val _snapshot = MutableStateFlow<HomeWidgetSnapshot?>(null)
     val snapshot: StateFlow<HomeWidgetSnapshot?> = _snapshot.asStateFlow()
@@ -368,4 +234,33 @@ internal object HomeWidgetData {
     fun reload() {
         _snapshot.value = HomeWidgetSnapshot.loadForToday()
     }
+
+    /** Before the app has published anything: an inviting empty state in the system language (never a bare name). */
+    fun placeholder(context: Context): HomeWidgetSnapshot = HomeWidgetSnapshot(
+        date = "",
+        done = 0,
+        total = 0,
+        streakDays = 0,
+        habits = emptyList(),
+        title = context.getString(R.string.widget_habits_name),
+        streakLabel = "",
+        emptyLabel = context.getString(R.string.widget_open_app_hint),
+        addHabitLabel = context.getString(R.string.widget_open_app_cta)
+    )
+
+    /** Redraws every FocusApp widget (all kinds, live sessions included). */
+    suspend fun updateAll(context: Context) {
+        HomeWidget().updateAll(context)
+        TodayWidget().updateAll(context)
+        FocusWidget().updateAll(context)
+        MahallaWidget().updateAll(context)
+        StreakWidget().updateAll(context)
+    }
+}
+
+/** Re-reads the stored snapshot and redraws every placed widget. */
+suspend fun refreshHomeWidgets(context: Context) {
+    AndroidPlatformContext.init(context)
+    HomeWidgetData.reload()
+    HomeWidgetData.updateAll(context)
 }

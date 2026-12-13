@@ -16,6 +16,11 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // Home-screen widget taps: focusapp://widget/<target> (see WidgetBrand.url in the widget extension).
+                .onOpenURL { url in
+                    guard url.scheme == "focusapp", url.host == "widget" else { return }
+                    LaunchRequests.shared.openFromWidget(target: url.lastPathComponent)
+                }
         }
     }
 }
