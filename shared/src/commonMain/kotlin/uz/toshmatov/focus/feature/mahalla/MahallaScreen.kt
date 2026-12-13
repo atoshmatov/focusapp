@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -76,7 +77,7 @@ fun MahallaScreen(
     val selected = state.map.buildings.firstOrNull { it.item.sessionId == selectedId }.takeIf { preview == null }
 
     val barHeight = topInset + MapTopBarHeight
-    Box(modifier = modifier.fillMaxSize().background(scheme.background)) {
+    Box(modifier = modifier.fillMaxSize().clipToBounds().background(scheme.background)) {
         // The map is the whole screen: it runs under the status bar, the top bar and the navigation bar.
         MahallaMapView(
             map = state.map,
