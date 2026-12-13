@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated: FocusApp home widget art (Calm Organic). Day/night pairs live in drawable/ and drawable-night/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="320dp" android:height="24dp" android:viewportWidth="320" android:viewportHeight="24">
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M6,24 C4,18.0 1,14 -1,14 M6,24 C7,17.0 10,14 12,12"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M28,24 C26,13.8 23,7 21,7 M28,24 C29,12.100000000000001 32,7 34,5"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M50,24 C48,15.0 45,9 43,9 M50,24 C51,13.5 54,9 56,7"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M72,24 C70,16.2 67,11 65,11 M72,24 C73,14.9 76,11 78,9"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M94,24 C92,17.4 89,13 87,13 M94,24 C95,16.3 98,13 100,11"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M116,24 C114,13.200000000000001 111,6 109,6 M116,24 C117,11.4 120,6 122,4"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M138,24 C136,14.4 133,8 131,8 M138,24 C139,12.8 142,8 144,6"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M160,24 C158,15.6 155,10 153,10 M160,24 C161,14.200000000000001 164,10 166,8"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M182,24 C180,16.8 177,12 175,12 M182,24 C183,15.600000000000001 186,12 188,10"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M204,24 C202,18.0 199,14 197,14 M204,24 C205,17.0 208,14 210,12"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M226,24 C224,13.8 221,7 219,7 M226,24 C227,12.100000000000001 230,7 232,5"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M248,24 C246,15.0 243,9 241,9 M248,24 C249,13.5 252,9 254,7"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M270,24 C268,16.2 265,11 263,11 M270,24 C271,14.9 274,11 276,9"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M292,24 C290,17.4 287,13 285,13 M292,24 C293,16.3 296,13 298,11"/>
+<path android:strokeColor="#FF9FB27A" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M314,24 C312,13.200000000000001 309,6 307,6 M314,24 C315,11.4 318,6 320,4"/>
+</vector>

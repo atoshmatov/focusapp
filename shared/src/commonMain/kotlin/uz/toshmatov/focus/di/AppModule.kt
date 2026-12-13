@@ -83,7 +83,8 @@ val appModule = module {
             statsUseCase = get(),
             preferencesRepository = get(),
             clock = get(),
-            sink = createPlatformHomeWidgetSink()
+            sink = createPlatformHomeWidgetSink(),
+            sessionRepository = get()
         )
     }
 

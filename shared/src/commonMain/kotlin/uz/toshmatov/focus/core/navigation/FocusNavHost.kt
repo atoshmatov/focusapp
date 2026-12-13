@@ -149,6 +149,15 @@ fun FocusMainApp(
         if (openRequests > handledOpenRequests) showTab(NavigationItem.DASHBOARD)
         handledOpenRequests = openRequests
     }
+    // A home-screen widget asked for the mahalla or the achievements screen.
+    val widgetScreen by LaunchRequests.pendingScreen.collectAsState()
+    LaunchedEffect(widgetScreen) {
+        when (widgetScreen) {
+            LaunchRequests.WIDGET_MAHALLA -> open(AppRoute.Mahalla)
+            LaunchRequests.WIDGET_ACHIEVEMENTS -> open(AppRoute.Achievements)
+        }
+        LaunchRequests.pendingScreen.value = null
+    }
     val hintVisible by reminderOnboarding.hintVisible.collectAsState()
 
     val isDarkTheme = preferences.darkTheme ?: isSystemInDarkTheme()

@@ -115,6 +115,14 @@ class DashboardViewModel(
                 LaunchRequests.pendingTaskId.value = null
             }
         }
+        // The focus widget's start button: begin a session with the current preset unless one is already running.
+        viewModelScope.launch {
+            LaunchRequests.pendingStartFocus.collect { start ->
+                if (!start) return@collect
+                LaunchRequests.pendingStartFocus.value = false
+                if (sessionRepository.getActiveSession() == null) onIntent(DashboardIntent.StartSession)
+            }
+        }
     }
 
     private fun observeData() {
