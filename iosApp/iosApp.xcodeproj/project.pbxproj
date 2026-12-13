@@ -6,7 +6,36 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A4B0E /* HomeWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* HomeWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A1B2C3D4E5F60718293A4B0B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 17651BEA28174203EB3D4E44 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1B2C3D4E5F60718293A4B04;
+			remoteInfo = HomeWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A1B2C3D4E5F60718293A4B0D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1B2C3D4E5F60718293A4B0E /* HomeWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F60718293A4B01 /* HomeWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HomeWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7420B48217B4071A36CBF8C7 /* FocusApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -15,8 +44,18 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				iosApp.entitlements,
+				iosAppWidget.entitlements,
 			);
 			target = EE736568E0AE10D35F3FDFFA /* iosApp */;
+		};
+		A1B2C3D4E5F60718293A4B03 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				HomeWidget.entitlements,
+				Info.plist,
+			);
+			target = A1B2C3D4E5F60718293A4B04 /* HomeWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -31,6 +70,18 @@
 			explicitFolders = (
 			);
 			path = iosApp;
+			sourceTree = "<group>";
+		};
+		A1B2C3D4E5F60718293A4B02 /* HomeWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1B2C3D4E5F60718293A4B03 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = HomeWidget;
 			sourceTree = "<group>";
 		};
 		72F097462FE6B4AAA4CFD0F8 /* Configuration */ = {
@@ -52,6 +103,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D4E5F60718293A4B06 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -59,6 +117,7 @@
 			isa = PBXGroup;
 			children = (
 				7420B48217B4071A36CBF8C7 /* FocusApp.app */,
+				A1B2C3D4E5F60718293A4B01 /* HomeWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -68,6 +127,7 @@
 			children = (
 				72F097462FE6B4AAA4CFD0F8 /* Configuration */,
 				35E7ECDD26270B37F8F479A4 /* iosApp */,
+				A1B2C3D4E5F60718293A4B02 /* HomeWidget */,
 				3D7DCDA548DBF0F91AA19342 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -83,10 +143,12 @@
 				AAF6D2C75BA88E9A44589F53 /* Sources */,
 				13D45D6EAF17DA78DCBF6EB5 /* Frameworks */,
 				A14A6F73770A8B4AA4F8B99B /* Resources */,
+				A1B2C3D4E5F60718293A4B0D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A1B2C3D4E5F60718293A4B0C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				35E7ECDD26270B37F8F479A4 /* iosApp */,
@@ -97,6 +159,28 @@
 			productName = iosApp;
 			productReference = 7420B48217B4071A36CBF8C7 /* FocusApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A1B2C3D4E5F60718293A4B04 /* HomeWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D4E5F60718293A4B08 /* Build configuration list for PBXNativeTarget "HomeWidget" */;
+			buildPhases = (
+				A1B2C3D4E5F60718293A4B05 /* Sources */,
+				A1B2C3D4E5F60718293A4B06 /* Frameworks */,
+				A1B2C3D4E5F60718293A4B07 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1B2C3D4E5F60718293A4B02 /* HomeWidget */,
+			);
+			name = HomeWidget;
+			packageProductDependencies = (
+			);
+			productName = HomeWidget;
+			productReference = A1B2C3D4E5F60718293A4B01 /* HomeWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -109,6 +193,9 @@
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					EE736568E0AE10D35F3FDFFA = {
+						CreatedOnToolsVersion = 16.2;
+					};
+					A1B2C3D4E5F60718293A4B04 = {
 						CreatedOnToolsVersion = 16.2;
 					};
 				};
@@ -128,12 +215,20 @@
 			projectRoot = "";
 			targets = (
 				EE736568E0AE10D35F3FDFFA /* iosApp */,
+				A1B2C3D4E5F60718293A4B04 /* HomeWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A14A6F73770A8B4AA4F8B99B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D4E5F60718293A4B07 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -172,7 +267,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D4E5F60718293A4B05 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1B2C3D4E5F60718293A4B0C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1B2C3D4E5F60718293A4B04 /* HomeWidget */;
+			targetProxy = A1B2C3D4E5F60718293A4B0B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		2285DB727FF287E1B246D70D /* Release */ = {
@@ -352,6 +462,56 @@
 			};
 			name = Debug;
 		};
+		A1B2C3D4E5F60718293A4B09 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(FOCUS_WIDGET_ENTITLEMENTS)";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HomeWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = FocusApp;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "uz.toshmatov.focus.FocusApp$(TEAM_ID).HomeWidget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A1B2C3D4E5F60718293A4B0A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(FOCUS_WIDGET_ENTITLEMENTS)";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HomeWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = FocusApp;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "uz.toshmatov.focus.FocusApp$(TEAM_ID).HomeWidget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -369,6 +529,15 @@
 			buildConfigurations = (
 				3454941A20F5E40248F05D49 /* Debug */,
 				2285DB727FF287E1B246D70D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B2C3D4E5F60718293A4B08 /* Build configuration list for PBXNativeTarget "HomeWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3D4E5F60718293A4B09 /* Debug */,
+				A1B2C3D4E5F60718293A4B0A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
