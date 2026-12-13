@@ -53,7 +53,8 @@ class TimerEngine(
         taskId: String? = null,
         taskTitle: String? = null,
         habitId: String? = null,
-        energyBefore: EnergyLevel? = null
+        energyBefore: EnergyLevel? = null,
+        phase: SessionPhase = SessionPhase.FOCUS
     ): FocusSession {
         val nowUtc = clock.currentTimeUtcMillis()
         val nowMonotonic = clock.monotonicTimeMillis()
@@ -71,7 +72,7 @@ class TimerEngine(
             habitId = habitId,
             preset = preset,
             status = SessionStatus.RUNNING,
-            phase = SessionPhase.FOCUS,
+            phase = phase,
             startedAtUtc = nowUtc,
             plannedDurationMs = durationMs,
             accumulatedPausedMs = 0L,

@@ -35,7 +35,7 @@ import uz.toshmatov.focus.core.design.components.CalmTextButton
 import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
 
 /**
- * First-run (and replayable) introduction: a three-page pager about pomodoro, habits and tasks.
+ * First-run introduction: a three-page pager about pomodoro, habits and tasks.
  * [onFinish] fires from both Skip and the last page's button; the caller stores the "seen" flag.
  */
 @Composable

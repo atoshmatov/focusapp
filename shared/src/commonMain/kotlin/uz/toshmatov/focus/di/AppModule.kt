@@ -184,7 +184,9 @@ val appModule = module {
     viewModel {
         ActiveTimerViewModel(
             timerEngine = get(),
-            sessionRepository = get()
+            sessionRepository = get(),
+            preferencesRepository = get(),
+            focusSoundController = get()
         )
     }
     viewModel {

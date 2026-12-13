@@ -4,9 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 
 /**
- * Texts of the first-run onboarding pager (three pages: pomodoro, habits, tasks) and the Settings entry that
- * replays it. Kept out of [FocusStrings] on purpose: that data class sits at the JVM limit of 255 method
- * arguments (see [HabitIconStrings]).
+ * Texts of the first-run onboarding pager (three pages: pomodoro, habits, tasks). Kept out of [FocusStrings]
+ * on purpose: that data class sits at the JVM limit of 255 method arguments (see [HabitIconStrings]).
  */
 data class OnboardingStrings(
     val skip: String,
@@ -17,9 +16,7 @@ data class OnboardingStrings(
     val habitsTitle: String,
     val habitsBody: String,
     val tasksTitle: String,
-    val tasksBody: String,
-    val replayTitle: String,
-    val replayDescription: String
+    val tasksBody: String
 ) {
     /** Page titles in pager order. */
     val titles: List<String> get() = listOf(pomodoroTitle, habitsTitle, tasksTitle)
@@ -29,8 +26,7 @@ data class OnboardingStrings(
 
     internal fun convert(f: (String) -> String) = OnboardingStrings(
         f(skip), f(next), f(start),
-        f(pomodoroTitle), f(pomodoroBody), f(habitsTitle), f(habitsBody), f(tasksTitle), f(tasksBody),
-        f(replayTitle), f(replayDescription)
+        f(pomodoroTitle), f(pomodoroBody), f(habitsTitle), f(habitsBody), f(tasksTitle), f(tasksBody)
     )
 }
 
@@ -43,9 +39,7 @@ private val UzbekOnboardingStrings = OnboardingStrings(
     habitsTitle = "Odatlar — har kuni takrorlanadi",
     habitsBody = "Odat har kuni qaytariladigan kichik ish: suv ichish, kitob oʻqish. Har kuni bajarsangiz, ketma-ket kunlar soni (streak) oshib boradi.",
     tasksTitle = "Vazifalar — bir martalik ishlar",
-    tasksBody = "Vazifa bir marta bajariladigan ish. Unga kerakli pomodorolar sonini belgilang va ish tugaguncha shu pomodorolar bilan ishlang.",
-    replayTitle = "Tanishuvni qayta koʻrish",
-    replayDescription = "Ilova qanday ishlashi haqidagi qisqa tanishuvni yana bir bor oching."
+    tasksBody = "Vazifa bir marta bajariladigan ish. Unga kerakli pomodorolar sonini belgilang va ish tugaguncha shu pomodorolar bilan ishlang."
 )
 
 private val RussianOnboardingStrings = OnboardingStrings(
@@ -57,9 +51,7 @@ private val RussianOnboardingStrings = OnboardingStrings(
     habitsTitle = "Привычки — каждый день",
     habitsBody = "Привычка — это небольшое дело, которое повторяется каждый день: выпить воды, почитать. Чем дольше вы не пропускаете, тем длиннее серия дней (streak).",
     tasksTitle = "Задачи — разовые дела",
-    tasksBody = "Задача выполняется один раз. Укажите, сколько помодоро нужно на неё, и работайте с ними, пока задача не будет готова.",
-    replayTitle = "Пройти знакомство ещё раз",
-    replayDescription = "Откройте короткое знакомство с приложением снова."
+    tasksBody = "Задача выполняется один раз. Укажите, сколько помодоро нужно на неё, и работайте с ними, пока задача не будет готова."
 )
 
 private val EnglishOnboardingStrings = OnboardingStrings(
@@ -71,9 +63,7 @@ private val EnglishOnboardingStrings = OnboardingStrings(
     habitsTitle = "Habits repeat every day",
     habitsBody = "A habit is a small thing you repeat daily, like drinking water or reading. Do it every day and your streak of days keeps growing.",
     tasksTitle = "Tasks are one-time jobs",
-    tasksBody = "A task is done once. Set how many pomodoros it needs and spend them on it until it is finished.",
-    replayTitle = "Replay the introduction",
-    replayDescription = "Open the short tour of how the app works again."
+    tasksBody = "A task is done once. Set how many pomodoros it needs and spend them on it until it is finished."
 )
 
 fun getOnboardingStrings(language: AppLanguage, uzbekNewAlphabet: Boolean = false): OnboardingStrings =

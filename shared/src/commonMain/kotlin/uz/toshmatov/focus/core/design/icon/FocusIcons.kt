@@ -362,6 +362,16 @@ object FocusIcons {
         )
     }
 
+    /** [Volume] with the waves replaced by a cross: the sound is muted. */
+    val VolumeOff: ImageVector by lazy {
+        strokeIcon24(
+            "VolumeOff",
+            "M11 5L6 9H2v6h4l5 4V5z",
+            "M22 9l-6 6",
+            "M16 9l6 6"
+        )
+    }
+
     val Vibrate: ImageVector by lazy {
         strokeIcon24(
             "Vibrate",

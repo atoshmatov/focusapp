@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.tasks
 
+import uz.toshmatov.focus.core.navigation.AppRoute
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -16,19 +16,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
-import uz.toshmatov.focus.core.design.components.FocusTopBar
-import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
+import uz.toshmatov.focus.core.design.components.TabContentTopGap
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.feature.tasks.component.CreateTaskBottomSheet
@@ -41,7 +39,7 @@ import uz.toshmatov.focus.feature.tasks.mvi.TasksUiState
 
 @Composable
 fun TaskListRoute(
-    onNavigate: (String) -> Unit = {},
+    onNavigate: (AppRoute) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: TasksViewModel = koinViewModel()
@@ -87,7 +85,7 @@ fun TaskListScreen(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp),
             contentPadding = PaddingValues(
-                top = topInset + FocusTopBarContentOffset,
+                top = topInset + TabContentTopGap,
                 bottom = fabBottomOffset + 56.dp + 20.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -153,23 +151,6 @@ fun TaskListScreen(
             }
         }
 
-        // 2. Translucent Pinned TopBar
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to scheme.background,
-                        0.80f to scheme.background.copy(alpha = 0.96f),
-                        1f to scheme.background.copy(alpha = 0.85f)
-                    )
-                )
-                .padding(top = topInset)
-                .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
-        ) {
-            FocusTopBar()
-        }
 
         // 3. Floating Action Button
         CreateTaskFab(

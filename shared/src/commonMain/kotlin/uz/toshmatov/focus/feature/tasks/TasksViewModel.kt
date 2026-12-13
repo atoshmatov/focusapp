@@ -12,7 +12,7 @@ import uz.toshmatov.focus.domain.usecase.ManageTasksUseCase
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.model.FocusPreset
-import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.feature.tasks.mvi.TasksEffect
 import uz.toshmatov.focus.feature.tasks.mvi.TasksIntent
 import uz.toshmatov.focus.feature.tasks.mvi.TasksUiState
@@ -52,7 +52,7 @@ class TasksViewModel(
                     taskTitle = task.title
                 )
             }
-            sendEffect(TasksEffect.NavigateTo(Screen.ActiveTimer.route))
+            sendEffect(TasksEffect.NavigateTo(AppRoute.ActiveTimer))
         }
     }
 

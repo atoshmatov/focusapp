@@ -54,7 +54,12 @@ class FocusSoundTest {
 
     private class FakePlayer : FocusSoundPlayer {
         val events = mutableListOf<String>()
-        override fun play(key: String, audio: ByteArray, volume: Float, notice: FocusSoundNotice) { events += "play:$key:$volume" }
+        /** Whether each play() carried the session notice (Android foreground service) or was a silent preview. */
+        val foreground = mutableListOf<Boolean>()
+        override fun play(key: String, audio: ByteArray, volume: Float, notice: FocusSoundNotice) {
+            events += "play:$key:$volume"
+            foreground += notice.title.isNotEmpty()
+        }
         override fun setVolume(volume: Float) { events += "vol:$volume" }
         override fun stop() { events += "stop" }
     }
@@ -126,5 +131,112 @@ class FocusSoundTest {
         advanceTimeBy(5_001L)
         runCurrent()
         assertEquals("stop", player.events.last())
+    }
+
+    @Test
+    fun expiredSessionIsSilentAndMutedSessionIsSilent() {
+        assertEquals(FocusSound.OFF, desiredFocusSound(session(endAt = 5_000L), rainPrefs, nowUtc = 6_000L).sound)
+        assertEquals(FocusSound.RAIN, desiredFocusSound(session(endAt = 5_000L), rainPrefs, nowUtc = 4_000L).sound)
+        assertEquals(FocusSound.OFF, desiredFocusSound(session(), rainPrefs, muted = true).sound)
+    }
+
+    @Test
+    fun settingsChangeAfterSessionEndDoesNotBringTheSoundBack() = runTest {
+        val clock = FakePlatformClock(currentUtc = 0L)
+        val prefs = FakePrefs(rainPrefs)
+        val player = FakePlayer()
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+        FocusSoundController(FakeSessions(session(endAt = 5_000L)), prefs, player, clock, scope) { byteArrayOf(1) }.start()
+        runCurrent()
+        advanceTimeBy(5_001L)
+        runCurrent()
+        assertEquals("stop", player.events.last())
+
+        // Nobody completed the session (still RUNNING in storage); a volume change must not restart the sound.
+        clock.currentUtc = 6_000L
+        prefs.state.value = rainPrefs.copy(focusSoundVolume = 0.3f)
+        runCurrent()
+        assertEquals(1, player.events.count { it.startsWith("play") })
+    }
+
+    @Test
+    fun previewPlaysBrieflyWithoutServiceAndNeverOutlivesItsTime() = runTest {
+        val clock = FakePlatformClock(currentUtc = 0L)
+        val sessions = FakeSessions(null)
+        val player = FakePlayer()
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+        val controller = FocusSoundController(sessions, FakePrefs(rainPrefs), player, clock, scope) { byteArrayOf(1) }
+        controller.start()
+        runCurrent()
+
+        controller.preview(FocusSound.FOREST)
+        runCurrent()
+        assertEquals("play:forest:0.5", player.events.last())
+        assertEquals(false, player.foreground.last())
+
+        advanceTimeBy(4_001L)
+        runCurrent()
+        assertEquals("stop", player.events.last())
+    }
+
+    @Test
+    fun previewTurningIntoSessionRestartsWithTheForegroundNotice() = runTest {
+        val clock = FakePlatformClock(currentUtc = 0L)
+        val sessions = FakeSessions(null)
+        val player = FakePlayer()
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+        val controller = FocusSoundController(sessions, FakePrefs(rainPrefs), player, clock, scope) { byteArrayOf(1) }
+        controller.start()
+        controller.preview(FocusSound.RAIN)
+        runCurrent()
+        sessions.active.value = session()
+        runCurrent()
+        assertEquals(2, player.events.count { it.startsWith("play") })
+        assertEquals(true, player.foreground.last())
+
+        // The preview timer running out must not silence the session.
+        advanceTimeBy(4_001L)
+        runCurrent()
+        assertTrue(player.events.last().startsWith("play"))
+    }
+
+    @Test
+    fun previewIsNotHeardOverARunningSession() = runTest {
+        val clock = FakePlatformClock(currentUtc = 0L)
+        val player = FakePlayer()
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+        val controller = FocusSoundController(FakeSessions(session()), FakePrefs(rainPrefs), player, clock, scope) { byteArrayOf(1) }
+        controller.start()
+        runCurrent()
+        controller.preview(FocusSound.WAVES)
+        runCurrent()
+        assertEquals(listOf("play:rain:0.5"), player.events)
+    }
+
+    @Test
+    fun muteSilencesOnlyTheCurrentSession() = runTest {
+        val clock = FakePlatformClock(currentUtc = 0L)
+        val sessions = FakeSessions(session())
+        val player = FakePlayer()
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+        val controller = FocusSoundController(sessions, FakePrefs(rainPrefs), player, clock, scope) { byteArrayOf(1) }
+        controller.start()
+        runCurrent()
+
+        controller.toggleSessionMute()
+        runCurrent()
+        assertEquals("stop", player.events.last())
+        assertTrue(controller.sessionMuted.value)
+
+        controller.toggleSessionMute()
+        runCurrent()
+        assertEquals("play:rain:0.5", player.events.last())
+
+        controller.toggleSessionMute()
+        runCurrent()
+        sessions.active.value = session().copy(id = "next")
+        runCurrent()
+        assertEquals("play:rain:0.5", player.events.last())
+        assertEquals(false, controller.sessionMuted.value)
     }
 }

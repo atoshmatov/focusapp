@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.recovery
 
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +41,7 @@ import uz.toshmatov.focus.feature.recovery.mvi.RecoveryUiState
 
 @Composable
 fun FocusRecoveryRoute(
-    onNavigate: (String) -> Unit
+    onNavigate: (AppRoute) -> Unit
 ) {
     val viewModel: RecoveryViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsState()

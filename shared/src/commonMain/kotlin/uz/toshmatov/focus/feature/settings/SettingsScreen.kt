@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.settings
 
+import uz.toshmatov.focus.core.navigation.AppRoute
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -25,26 +26,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.FocusCard
-import uz.toshmatov.focus.core.design.components.FocusTopBar
-import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
+import uz.toshmatov.focus.core.design.components.TabContentTopGap
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.theme.AccentPalette
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.themes
 import uz.toshmatov.focus.feature.settings.component.AccentPaletteRow
 import uz.toshmatov.focus.core.localization.LocalStrings
-import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
 import uz.toshmatov.focus.feature.settings.component.BackupCard
 import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
 import uz.toshmatov.focus.feature.settings.component.ImportBackupConfirmDialog
@@ -65,7 +63,7 @@ import uz.toshmatov.focus.feature.settings.mvi.SettingsUiState
 
 @Composable
 fun SettingsRoute(
-    onNavigate: (String) -> Unit = {},
+    onNavigate: (AppRoute) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: SettingsViewModel = koinViewModel()
@@ -94,7 +92,6 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
-    val onboardingStrings = rememberOnboardingStrings()
     val scheme = MaterialTheme.colorScheme
     val scrollState = rememberScrollState()
     val preferences = state.preferences
@@ -112,7 +109,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(top = topInset + FocusTopBarContentOffset, bottom = 150.dp)
+                .padding(top = topInset + TabContentTopGap, bottom = 150.dp)
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -265,25 +262,6 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Replay the first-run introduction
-            SettingsSectionHeader(title = onboardingStrings.replayTitle.uppercase(), icon = FocusIcons.Sparkle)
-
-            FocusCard(modifier = Modifier.fillMaxWidth(), contentPadding = 18.dp) {
-                Text(
-                    text = onboardingStrings.replayDescription,
-                    style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                CalmSecondaryButton(
-                    text = onboardingStrings.replayTitle,
-                    onClick = { onIntent(SettingsIntent.ReplayOnboarding) },
-                    icon = FocusIcons.Sparkle,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
             // 6. Privacy & Data
             SettingsSectionHeader(title = strings.privacyPolicy.uppercase(), icon = FocusIcons.Trash)
 
@@ -330,23 +308,6 @@ fun SettingsScreen(
             }
         }
 
-        // Translucent Pinned TopBar & Status Bar Layer
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to scheme.background,
-                        0.80f to scheme.background.copy(alpha = 0.96f),
-                        1f to scheme.background.copy(alpha = 0.85f)
-                    )
-                )
-                .padding(top = topInset)
-                .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
-        ) {
-            FocusTopBar()
-        }
     }
 
     // Modal Confirmation Dialog

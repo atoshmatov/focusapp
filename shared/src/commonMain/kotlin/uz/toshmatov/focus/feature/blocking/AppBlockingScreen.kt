@@ -20,11 +20,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,8 +38,7 @@ import uz.toshmatov.focus.feature.blocking.component.IosAppSelectionCard
 import uz.toshmatov.focus.feature.blocking.component.IosScreenTimePermissionCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
 import uz.toshmatov.focus.core.design.components.FocusTextField
-import uz.toshmatov.focus.core.design.components.FocusTopBar
-import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
+import uz.toshmatov.focus.core.design.components.TabContentTopGap
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.domain.model.BlockingAuthorizationStatus
@@ -99,7 +97,7 @@ fun AppBlockingScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(top = topInset + FocusTopBarContentOffset, bottom = 135.dp)
+                .padding(top = topInset + TabContentTopGap, bottom = 135.dp)
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -219,23 +217,6 @@ fun AppBlockingScreen(
             Spacer(modifier = Modifier.height(28.dp))
         }
 
-        // Translucent Pinned TopBar
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to scheme.background,
-                        0.80f to scheme.background.copy(alpha = 0.96f),
-                        1f to scheme.background.copy(alpha = 0.85f)
-                    )
-                )
-                .padding(top = topInset)
-                .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
-        ) {
-            FocusTopBar()
-        }
     }
 
     // Modal BottomSheet for selecting from Real Installed Apps on Device
