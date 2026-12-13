@@ -38,6 +38,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import uz.toshmatov.focus.core.design.theme.AccentPalette
 import uz.toshmatov.focus.core.design.theme.FocusTheme
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.LanguageSelection
@@ -54,7 +55,10 @@ import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.feature.focus.ActiveTimerRoute
+import uz.toshmatov.focus.feature.achievements.AchievementBanner
+import uz.toshmatov.focus.feature.achievements.AchievementsRoute
 import uz.toshmatov.focus.feature.mahalla.MahallaRoute
+import uz.toshmatov.focus.domain.achievement.AchievementTracker
 import uz.toshmatov.focus.feature.notifications.NotificationCenterRoute
 import uz.toshmatov.focus.feature.onboarding.WelcomeScreen
 import uz.toshmatov.focus.feature.recovery.FocusRecoveryRoute
@@ -85,7 +89,8 @@ fun FocusMainApp(
     sessionRepository: SessionRepository = koinInject(),
     reminderCoordinator: ReminderCoordinator = koinInject(),
     reminderOnboarding: ReminderOnboarding = koinInject(),
-    homeWidgetPublisher: HomeWidgetPublisher = koinInject()
+    homeWidgetPublisher: HomeWidgetPublisher = koinInject(),
+    achievementTracker: AchievementTracker = koinInject()
 ) {
     val scope = rememberCoroutineScope()
     val preferences by preferencesRepository.observePreferences().collectAsState(initial = UserPreferences())
@@ -153,6 +158,11 @@ fun FocusMainApp(
     LaunchedEffect(Unit) {
         homeWidgetPublisher.start(this)
     }
+    // Unlock achievements as the data changes, whichever screen is open.
+    LaunchedEffect(Unit) {
+        achievementTracker.start(this)
+    }
+    val achievementState by achievementTracker.state.collectAsState()
     // Notifications may have been switched on in system Settings meanwhile: re-arm on every return to foreground.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reminderCoordinator.refresh() }
 
@@ -185,7 +195,7 @@ fun FocusMainApp(
         LocalStrings provides currentStrings,
         LocalLanguageSelection provides LanguageSelection(currentLanguage, preferences.uzbekNewAlphabet)
     ) {
-        FocusTheme(darkTheme = isDarkTheme) {
+        FocusTheme(darkTheme = isDarkTheme, palette = AccentPalette.fromId(preferences.accentPalette)) {
             if (hintVisible) {
                 AlertDialog(
                     onDismissRequest = reminderOnboarding::dismissHint,
@@ -252,11 +262,21 @@ fun FocusMainApp(
                         composable(Screen.Mahalla.route) {
                             MahallaRoute(onBack = dropUnlessResumed { rootNav.popBackStack() })
                         }
+                        composable(Screen.Achievements.route) {
+                            AchievementsRoute(onBack = dropUnlessResumed { rootNav.popBackStack() })
+                        }
                         composable(Screen.NotificationCenter.route) {
                             NotificationCenterRoute(onBack = dropUnlessResumed { rootNav.popBackStack() })
                         }
                     }
                 }
+
+                AchievementBanner(
+                    unlocked = achievementState.banner,
+                    onDismiss = achievementTracker::dismissBanner,
+                    onOpen = { open(Screen.Achievements.route) },
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
 
                 // Top subtle gradient scrim (lets scrolled content pass behind status bar cleanly)
                 // (Not over the full-screen mahalla map, which draws its own glass top bar.)

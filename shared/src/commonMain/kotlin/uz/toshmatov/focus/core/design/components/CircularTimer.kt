@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.icon.FocusIcons
-import uz.toshmatov.focus.core.design.theme.CalmMint
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.domain.model.SessionStatus
 import kotlin.math.PI
@@ -52,7 +51,7 @@ fun CircularTimer(
     modifier: Modifier = Modifier,
     size: Dp = 270.dp,
     strokeWidth: Dp = 14.dp,
-    activeColor: Color = CalmMint,
+    activeColor: Color = MaterialTheme.colorScheme.secondary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     completedCycles: Int = 1,
     onTimeClick: (() -> Unit)? = null

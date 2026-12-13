@@ -30,6 +30,7 @@ import uz.toshmatov.focus.feature.settings.SettingsViewModel
 import uz.toshmatov.focus.feature.tasks.TasksViewModel
 import uz.toshmatov.focus.platform.AppBlockingManager
 import uz.toshmatov.focus.platform.NotificationScheduler
+import uz.toshmatov.focus.domain.achievement.AchievementTracker
 import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
 import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
 import uz.toshmatov.focus.domain.widget.HomeWidgetPublisher
@@ -74,6 +75,15 @@ val appModule = module {
             preferencesRepository = get(),
             clock = get(),
             sink = createPlatformHomeWidgetSink()
+        )
+    }
+
+    single {
+        AchievementTracker(
+            sessionRepository = get(),
+            habitRepository = get(),
+            clock = get(),
+            storage = createPlatformKeyValueStorage()
         )
     }
 
@@ -177,7 +187,8 @@ val appModule = module {
         SettingsViewModel(
             preferencesRepository = get(),
             sessionRepository = get(),
-            taskRepository = get()
+            taskRepository = get(),
+            achievementTracker = get()
         )
     }
     viewModel {

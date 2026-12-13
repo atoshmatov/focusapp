@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import uz.toshmatov.focus.core.design.theme.WarningAmber
+import uz.toshmatov.focus.core.design.theme.warningColor
 
 /**
  * Universal Custom Dialog for FocusFlow.
@@ -49,7 +49,7 @@ fun FocusDialog(
     onDismiss: (() -> Unit)? = null,
     icon: ImageVector? = null,
     isDestructive: Boolean = false,
-    destructiveColor: Color = WarningAmber,
+    destructiveColor: Color = warningColor(),
     properties: DialogProperties = DialogProperties(
         usePlatformDefaultWidth = false,
         dismissOnBackPress = true,
