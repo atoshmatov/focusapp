@@ -37,6 +37,10 @@ import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.rememberCalendarStrings
+import uz.toshmatov.focus.feature.analytics.component.AnalyticsDayDetailSheet
+import uz.toshmatov.focus.feature.analytics.component.AnalyticsHabitCalendar
+import uz.toshmatov.focus.feature.analytics.component.AnalyticsPeriodSummary
 import uz.toshmatov.focus.domain.model.FocusStats
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsMetricCard
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsRecentSessionItem
@@ -68,6 +72,7 @@ fun AnalyticsScreen(
 ) {
     val stats = state.stats
     val strings = LocalStrings.current
+    val calendarStrings = rememberCalendarStrings()
     val scheme = MaterialTheme.colorScheme
     val scrollState = rememberScrollState()
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -181,6 +186,30 @@ fun AnalyticsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Habit calendar / heat map + week and month totals
+            Text(
+                text = calendarStrings.title.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp
+                ),
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            )
+            AnalyticsHabitCalendar(
+                calendar = state.calendar,
+                onPreviousMonth = { onIntent(AnalyticsIntent.PreviousMonth) },
+                onNextMonth = { onIntent(AnalyticsIntent.NextMonth) },
+                onDayClick = { onIntent(AnalyticsIntent.SelectDay(it)) }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            AnalyticsPeriodSummary(
+                weekSummary = state.calendar.weekSummary,
+                monthSummary = state.calendar.monthSummary
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             // 3. Recent Completed Sessions History
             Text(
                 text = strings.recentSessions.uppercase(),
@@ -209,6 +238,10 @@ fun AnalyticsScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
         }
+
+        state.selectedDay
+            ?.let { date -> state.calendar.days.firstOrNull { it.date == date } }
+            ?.let { day -> AnalyticsDayDetailSheet(day = day, onDismiss = { onIntent(AnalyticsIntent.DismissDay) }) }
 
         // Translucent Pinned TopBar & Status Bar Layer
         Box(
