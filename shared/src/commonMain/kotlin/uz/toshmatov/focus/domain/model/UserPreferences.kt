@@ -18,6 +18,10 @@ data class UserPreferences(
     val breakDurationMinutes: Int = 5,
     val keepScreenAwake: Boolean = true,
     val soundChime: String = "bell", // "bell", "forest", "drop", "silent"
+    /** Background sound looped during a focus session: a [FocusSound.id], "off" = none. */
+    val focusSound: String = FocusSound.OFF.id,
+    /** Volume of the background sound, 0..1. */
+    val focusSoundVolume: Float = 0.6f,
     /** Smart daily nudge (at most one a day). Needs [notificationsEnabled] and the OS permission too. */
     val dailyReminderEnabled: Boolean = true,
     val dailyReminderTime: String = "19:00", // "HH:mm"

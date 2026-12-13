@@ -7,6 +7,7 @@ import uz.toshmatov.focus.core.navigation.Screen
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
+import uz.toshmatov.focus.domain.sound.FocusSoundController
 import uz.toshmatov.focus.feature.settings.mvi.SettingsEffect
 import uz.toshmatov.focus.feature.settings.mvi.SettingsIntent
 import uz.toshmatov.focus.feature.settings.mvi.SettingsUiState
@@ -14,7 +15,8 @@ import uz.toshmatov.focus.feature.settings.mvi.SettingsUiState
 class SettingsViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val sessionRepository: SessionRepository,
-    private val taskRepository: TaskRepository
+    private val taskRepository: TaskRepository,
+    private val focusSoundController: FocusSoundController? = null
 ) : MviViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(SettingsUiState()) {
 
     init {
@@ -89,6 +91,14 @@ class SettingsViewModel(
                 viewModelScope.launch {
                     preferencesRepository.updatePreferences(currentState.preferences.copy(soundChime = intent.chime))
                 }
+            }
+            is SettingsIntent.SetFocusSound -> viewModelScope.launch {
+                val prefs = currentState.preferences
+                preferencesRepository.updatePreferences(prefs.copy(focusSound = intent.sound.id))
+                focusSoundController?.preview(intent.sound, prefs.focusSoundVolume)
+            }
+            is SettingsIntent.SetFocusSoundVolume -> viewModelScope.launch {
+                preferencesRepository.updatePreferences(currentState.preferences.copy(focusSoundVolume = intent.volume.coerceIn(0f, 1f)))
             }
             is SettingsIntent.ReplayOnboarding -> {
                 sendEffect(SettingsEffect.NavigateTo(Screen.OnboardingReplay.route))
