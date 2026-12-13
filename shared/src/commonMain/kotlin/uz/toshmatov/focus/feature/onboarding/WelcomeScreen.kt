@@ -13,13 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,12 +32,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmTextButton
-import uz.toshmatov.focus.core.design.icon.FocusIcons
-import uz.toshmatov.focus.core.design.theme.SoftSage
 import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
-
-private val PageIcons: List<ImageVector>
-    get() = listOf(FocusIcons.Timer, FocusIcons.Flame, FocusIcons.Tasks)
 
 /**
  * First-run (and replayable) introduction: a three-page pager about pomodoro, habits and tasks.
@@ -67,7 +58,7 @@ fun WelcomeScreen(onFinish: () -> Unit) {
         }
 
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { page ->
-            OnboardingPage(icon = PageIcons[page], title = strings.titles[page], body = strings.bodies[page])
+            OnboardingPage(page = page, active = pagerState.settledPage == page, title = strings.titles[page], body = strings.bodies[page])
         }
 
         PageDots(current = progress.page, count = progress.pageCount)
@@ -85,23 +76,13 @@ fun WelcomeScreen(onFinish: () -> Unit) {
 }
 
 @Composable
-private fun OnboardingPage(icon: ImageVector, title: String, body: String) {
+private fun OnboardingPage(page: Int, active: Boolean, title: String, body: String) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier.size(132.dp).clip(CircleShape).background(SoftSage),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(64.dp)
-            )
-        }
+        OnboardingArt(page = page, active = active)
         Spacer(Modifier.height(36.dp))
         Text(
             text = title,
