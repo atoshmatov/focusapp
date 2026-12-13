@@ -47,6 +47,7 @@ import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.UserPreferences
 import uz.toshmatov.focus.domain.reminder.LaunchRequests
 import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
+import uz.toshmatov.focus.domain.widget.HomeWidgetPublisher
 import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
@@ -82,7 +83,8 @@ fun FocusMainApp(
     preferencesRepository: PreferencesRepository = koinInject(),
     sessionRepository: SessionRepository = koinInject(),
     reminderCoordinator: ReminderCoordinator = koinInject(),
-    reminderOnboarding: ReminderOnboarding = koinInject()
+    reminderOnboarding: ReminderOnboarding = koinInject(),
+    homeWidgetPublisher: HomeWidgetPublisher = koinInject()
 ) {
     val scope = rememberCoroutineScope()
     val preferences by preferencesRepository.observePreferences().collectAsState(initial = UserPreferences())
@@ -133,6 +135,10 @@ fun FocusMainApp(
     // Keep platform alarms equal to tasks/habits for as long as the app UI lives.
     LaunchedEffect(Unit) {
         reminderCoordinator.start(this)
+    }
+    // Keep the home-screen widget (today's habits + streak) equal to the app data.
+    LaunchedEffect(Unit) {
+        homeWidgetPublisher.start(this)
     }
     // Notifications may have been switched on in system Settings meanwhile: re-arm on every return to foreground.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reminderCoordinator.refresh() }
