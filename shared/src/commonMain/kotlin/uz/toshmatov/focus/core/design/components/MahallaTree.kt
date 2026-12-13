@@ -1,5 +1,7 @@
 package uz.toshmatov.focus.core.design.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
@@ -26,13 +28,15 @@ fun MahallaTree(
     modifier: Modifier = Modifier,
     contentDescription: String? = null
 ) {
+    val level = LocalMahallaDecay.current
+    val decay = animateFloatAsState(level.severity, tween(900), label = "treeDecay")
     val pal = mahallaPalette()
     Canvas(
         modifier = modifier
             .aspectRatio(TREE_W / TREE_H)
             .let { m -> if (contentDescription != null) m.semantics { this.contentDescription = contentDescription } else m }
     ) {
-        drawTree(pal, size.width / TREE_W, pomegranate)
+        drawTree(pal.yellowed(decay.value), size.width / TREE_W, pomegranate)
     }
 }
 

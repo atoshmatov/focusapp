@@ -36,6 +36,15 @@ class SettingsViewModel(
                     preferencesRepository.updatePreferences(currentState.preferences.copy(soundEnabled = intent.enabled))
                 }
             }
+            is SettingsIntent.ToggleDailyReminder -> viewModelScope.launch {
+                preferencesRepository.updatePreferences(currentState.preferences.copy(dailyReminderEnabled = intent.enabled))
+            }
+            is SettingsIntent.SetDailyReminderTime -> viewModelScope.launch {
+                preferencesRepository.updatePreferences(currentState.preferences.copy(dailyReminderTime = intent.time))
+            }
+            is SettingsIntent.ToggleMahallaDecay -> viewModelScope.launch {
+                preferencesRepository.updatePreferences(currentState.preferences.copy(mahallaDecayEnabled = intent.enabled))
+            }
             is SettingsIntent.ToggleHaptics -> {
                 viewModelScope.launch {
                     preferencesRepository.updatePreferences(currentState.preferences.copy(hapticsEnabled = intent.enabled))

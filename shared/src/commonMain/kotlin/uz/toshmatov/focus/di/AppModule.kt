@@ -59,7 +59,8 @@ val appModule = module {
             habitRepository = get(),
             preferencesRepository = get(),
             scheduler = get(),
-            clock = get()
+            clock = get(),
+            sessionRepository = get()
         )
     }
 
@@ -143,7 +144,13 @@ val appModule = module {
         )
     }
     viewModel {
-        MahallaViewModel(sessionRepository = get(), habitRepository = get())
+        MahallaViewModel(
+            sessionRepository = get(),
+            habitRepository = get(),
+            preferencesRepository = get(),
+            clock = get(),
+            storage = createPlatformKeyValueStorage()
+        )
     }
     viewModel {
         SettingsViewModel(
