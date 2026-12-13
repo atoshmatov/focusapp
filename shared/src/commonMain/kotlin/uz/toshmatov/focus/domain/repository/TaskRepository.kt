@@ -12,4 +12,7 @@ interface TaskRepository {
     /** Counts one finished pomodoro for the task and adds its [focusedMinutes] to the task total. */
     suspend fun incrementSessionCount(id: String, focusedMinutes: Int = 0)
     suspend fun clearAllTasks()
+    suspend fun getAllTasks(): List<TaskItem>
+    /** Backup restore: the stored tasks become exactly [tasks]. */
+    suspend fun replaceAll(tasks: List<TaskItem>)
 }

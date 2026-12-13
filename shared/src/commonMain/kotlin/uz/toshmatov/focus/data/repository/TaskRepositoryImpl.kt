@@ -88,6 +88,12 @@ class TaskRepositoryImpl(
         tasksState.value = emptyList()
     }
 
+    override suspend fun getAllTasks(): List<TaskItem> = tasksState.value
+
+    override suspend fun replaceAll(tasks: List<TaskItem>) {
+        persist(tasks)
+    }
+
     private fun createSampleTasks(): List<TaskItem> {
         val now = 1732900000000L
         return listOf(
