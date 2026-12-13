@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">FocusApp</string>
+    <string name="widget_name">Today\'s habits</string>
+    <string name="widget_description">Habits done today and your current streak</string>
 </resources>

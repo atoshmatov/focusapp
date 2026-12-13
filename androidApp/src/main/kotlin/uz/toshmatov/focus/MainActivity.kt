@@ -10,7 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import uz.toshmatov.focus.widget.HomeWidget
 import uz.toshmatov.focus.domain.reminder.LaunchRequests
 
 class MainActivity : ComponentActivity() {
@@ -32,6 +35,12 @@ class MainActivity : ComponentActivity() {
                     permissionResult = it
                     notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 }.await()
+            }
+        }
+        uz.toshmatov.focus.platform.AndroidPlatformContext.homeWidgetRefresher = {
+            // Habit/streak data changed in the app: redraw every placed widget.
+            applicationContext.let { ctx ->
+                kotlinx.coroutines.MainScope().launch { HomeWidget().updateAll(ctx) }
             }
         }
         handleReminderIntent(intent)

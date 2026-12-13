@@ -31,6 +31,8 @@ import uz.toshmatov.focus.platform.AppBlockingManager
 import uz.toshmatov.focus.platform.NotificationScheduler
 import uz.toshmatov.focus.domain.reminder.ReminderCoordinator
 import uz.toshmatov.focus.domain.reminder.ReminderOnboarding
+import uz.toshmatov.focus.domain.widget.HomeWidgetPublisher
+import uz.toshmatov.focus.platform.createPlatformHomeWidgetSink
 import uz.toshmatov.focus.platform.PlatformClock
 import uz.toshmatov.focus.platform.ReminderReliability
 import uz.toshmatov.focus.platform.createPlatformKeyValueStorage
@@ -60,6 +62,16 @@ val appModule = module {
             preferencesRepository = get(),
             scheduler = get(),
             clock = get()
+        )
+    }
+
+    single {
+        HomeWidgetPublisher(
+            habitRepository = get(),
+            statsUseCase = get(),
+            preferencesRepository = get(),
+            clock = get(),
+            sink = createPlatformHomeWidgetSink()
         )
     }
 
