@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.platform
 
+import kotlinx.serialization.json.Json
 import platform.Foundation.NSUserDefaults
 import uz.toshmatov.focus.domain.widget.HomeWidgetSink
 import uz.toshmatov.focus.domain.widget.HomeWidgetSnapshot
@@ -24,6 +25,14 @@ class IosHomeWidgetSink : HomeWidgetSink {
         val suite = NSUserDefaults(suiteName = HomeWidgetSnapshot.IOS_APP_GROUP)
         suite.setObject(snapshot.toJson(), forKey = HomeWidgetSnapshot.STORAGE_KEY)
         homeWidgetReloader?.invoke()
+    }
+
+    /** Ids the widget's tick button queued (JSON array of strings in the App Group); cleared once read. */
+    override fun takePendingCompletions(): List<String> {
+        val suite = NSUserDefaults(suiteName = HomeWidgetSnapshot.IOS_APP_GROUP)
+        val raw = suite.stringForKey(HomeWidgetSnapshot.PENDING_KEY) ?: return emptyList()
+        suite.removeObjectForKey(HomeWidgetSnapshot.PENDING_KEY)
+        return runCatching { Json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
     }
 }
 

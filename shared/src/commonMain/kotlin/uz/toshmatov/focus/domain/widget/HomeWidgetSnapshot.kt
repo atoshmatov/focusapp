@@ -18,7 +18,7 @@ import uz.toshmatov.focus.domain.model.HabitItem
 
 /** One habit row of the home-screen widget. */
 @Serializable
-data class WidgetHabit(val title: String, val done: Boolean)
+data class WidgetHabit(val title: String, val done: Boolean, val id: String = "")
 
 /**
  * Everything the home-screen widgets (Android Glance, iOS WidgetKit) show, already localized, so the platform
@@ -34,7 +34,8 @@ data class HomeWidgetSnapshot(
     val habits: List<WidgetHabit>,
     val title: String,
     val streakLabel: String,
-    val emptyLabel: String
+    val emptyLabel: String,
+    val allDoneLabel: String = ""
 ) {
     /** The snapshot as it should look on [today]: a past day resets the ticks and drops a streak that already broke. */
     fun forToday(today: LocalDate): HomeWidgetSnapshot {
@@ -49,12 +50,22 @@ data class HomeWidgetSnapshot(
         )
     }
 
+    /** Optimistic update after a tick from the widget itself: marks [habitId], recounts and keeps pending habits first. */
+    fun withHabitDone(habitId: String, done: Boolean): HomeWidgetSnapshot {
+        val target = habits.firstOrNull { it.id == habitId } ?: return this
+        if (target.done == done) return this
+        val updated = habits.map { if (it.id == habitId) it.copy(done = done) else it }.sortedBy { it.done }
+        return copy(habits = updated, done = (this.done + if (done) 1 else -1).coerceIn(0, total))
+    }
+
     fun toJson(): String = widgetJson.encodeToString(this)
 
     companion object {
         /** Habits shown in the list; the total counter still covers all of them. */
-        const val MAX_LISTED = 4
+        const val MAX_LISTED = 8
         const val STORAGE_KEY = "uz.toshmatov.focus.home_widget"
+        /** iOS: JSON array of habit ids ticked from the widget extension, waiting for the app to apply them. */
+        const val PENDING_KEY = "uz.toshmatov.focus.home_widget_pending"
         /** UserDefaults suite shared between the iOS app and its widget extension (App Group id). */
         const val IOS_APP_GROUP = "group.uz.toshmatov.focus.FocusApp"
 
@@ -81,10 +92,11 @@ data class HomeWidgetSnapshot(
             done = habits.count { it.isCompletedToday },
             total = habits.size,
             streakDays = streakDays,
-            habits = habits.sortedBy { it.isCompletedToday }.take(MAX_LISTED).map { WidgetHabit(it.title, it.isCompletedToday) },
+            habits = habits.sortedBy { it.isCompletedToday }.take(MAX_LISTED).map { WidgetHabit(it.title, it.isCompletedToday, it.id) },
             title = strings.title,
             streakLabel = strings.streakDays(streakDays),
-            emptyLabel = strings.noHabits
+            emptyLabel = strings.noHabits,
+            allDoneLabel = strings.allDone
         )
 
         fun build(
