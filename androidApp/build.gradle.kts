@@ -37,8 +37,20 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    signingConfigs {
+        // Secrets live in ~/.gradle/gradle.properties (RELEASE_*); absent on CI/other machines -> release stays unsigned
+        project.properties["RELEASE_STORE_FILE"]?.let { f ->
+            create("release") {
+                storeFile = file(f as String)
+                storePassword = project.properties["RELEASE_STORE_PASSWORD"] as String
+                keyAlias = project.properties["RELEASE_KEY_ALIAS"] as String
+                keyPassword = project.properties["RELEASE_KEY_PASSWORD"] as String
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
