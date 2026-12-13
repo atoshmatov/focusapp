@@ -1,0 +1,4 @@
+# keep language stats honest
+docs/** linguist-documentation
+store/** linguist-documentation
+graphify-out/** linguist-generated
