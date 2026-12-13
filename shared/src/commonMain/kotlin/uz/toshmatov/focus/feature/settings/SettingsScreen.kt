@@ -44,6 +44,7 @@ import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
 import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
 import uz.toshmatov.focus.feature.settings.component.ClearDataConfirmDialog
 import uz.toshmatov.focus.feature.settings.component.DailyGoalSelectorCard
+import uz.toshmatov.focus.feature.settings.component.FocusSoundCard
 import uz.toshmatov.focus.feature.settings.component.LanguageSelectorRow
 import uz.toshmatov.focus.feature.settings.component.DailyReminderCard
 import uz.toshmatov.focus.feature.settings.component.NotificationPermissionCard
@@ -220,6 +221,14 @@ fun SettingsScreen(
                     onCheckedChange = { onIntent(SettingsIntent.ToggleHaptics(it)) }
                 )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            FocusSoundCard(
+                selectedSoundId = preferences.focusSound,
+                volume = preferences.focusSoundVolume,
+                onSelectSound = { onIntent(SettingsIntent.SetFocusSound(it)) },
+                onVolumeChange = { onIntent(SettingsIntent.SetFocusSoundVolume(it)) }
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
             NotificationPermissionCard()
