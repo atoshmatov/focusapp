@@ -75,6 +75,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -216,7 +217,7 @@ internal fun MahallaMapView(
     val colors = mapColors(pal).decayed(decayK)
 
     // Full-bleed: no card, border or radius; the ground colour runs under the system bars.
-    BoxWithConstraints(modifier.background(colors.field)) {
+    BoxWithConstraints(modifier.clipToBounds().background(colors.field)) {
         val viewW = maxWidth.value
         val viewH = maxHeight.value
         // Canvas is at least the viewport even fully zoomed out; the map sits in its centre, the street grid fills the rest.
