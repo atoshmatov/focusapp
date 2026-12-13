@@ -1,5 +1,7 @@
 package uz.toshmatov.focus.core.localization
 
+import uz.toshmatov.focus.core.brand.AppBrand
+
 /**
  * Texts of the smart daily reminder (notification bodies + its Settings card). Kept out of [FocusStrings] on purpose:
  * that data class sits exactly at the JVM limit of 255 constructor arguments.
@@ -23,7 +25,7 @@ data class ReminderStrings(
 }
 
 private val UzbekReminderStrings = ReminderStrings(
-    notificationTitle = "FocusFlow",
+    notificationTitle = AppBrand.APP_NAME,
     habitsPending = "Bugun {n} ta odat kutyapti",
     streakAtRisk = "{k} kunlik streak'ingiz bugun tugashi mumkin",
     mahallaMissesYou = "Mahallangiz sizni sogʻindi, 1 ta pomodoro yetadi",
@@ -35,7 +37,7 @@ private val UzbekReminderStrings = ReminderStrings(
 )
 
 private val RussianReminderStrings = ReminderStrings(
-    notificationTitle = "FocusFlow",
+    notificationTitle = AppBrand.APP_NAME,
     habitsPending = "Сегодня вас ждут привычки: {n}",
     streakAtRisk = "Серия в {k} дн. может прерваться сегодня",
     mahallaMissesYou = "Ваша махалля скучает по вам, хватит одного помодоро",
@@ -47,7 +49,7 @@ private val RussianReminderStrings = ReminderStrings(
 )
 
 private val EnglishReminderStrings = ReminderStrings(
-    notificationTitle = "FocusFlow",
+    notificationTitle = AppBrand.APP_NAME,
     habitsPending = "Habits waiting for you today: {n}",
     streakAtRisk = "Your {k}-day streak could end today",
     mahallaMissesYou = "Your mahalla misses you, one pomodoro is enough",

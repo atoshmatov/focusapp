@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.core.localization
 
+import uz.toshmatov.focus.core.brand.AppBrand
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import uz.toshmatov.focus.domain.backup.BackupError
@@ -57,7 +58,7 @@ private val UzbekBackupStrings = BackupStrings(
     confirmMessageTemplate = "Hozirgi barcha odat, vazifa, sessiya va sozlamalar fayldagilar bilan almashtiriladi: {habits} ta odat, {tasks} ta vazifa, {sessions} ta sessiya. Bu amalni qaytarib boʻlmaydi.",
     confirmAction = "Almashtirish",
     cancel = "Bekor qilish",
-    errorNotBackup = "Bu FocusApp zaxira fayli emas. Maʼlumotlaringiz oʻzgarmadi.",
+    errorNotBackup = "Bu ${AppBrand.APP_NAME} zaxira fayli emas. Maʼlumotlaringiz oʻzgarmadi.",
     errorCorrupt = "Fayl shikastlangan yoki toʻliq emas. Maʼlumotlaringiz oʻzgarmadi.",
     errorTooNew = "Fayl ilovaning yangiroq versiyasida yaratilgan. Ilovani yangilang. Maʼlumotlaringiz oʻzgarmadi.",
     errorUnreadable = "Faylni oʻqib boʻlmadi. Maʼlumotlaringiz oʻzgarmadi.",
@@ -75,7 +76,7 @@ private val RussianBackupStrings = BackupStrings(
     confirmMessageTemplate = "Все текущие привычки, задачи, сессии и настройки будут заменены данными из файла: привычек {habits}, задач {tasks}, сессий {sessions}. Это нельзя отменить.",
     confirmAction = "Заменить",
     cancel = "Отмена",
-    errorNotBackup = "Это не файл резервной копии FocusApp. Ваши данные не изменены.",
+    errorNotBackup = "Это не файл резервной копии ${AppBrand.APP_NAME}. Ваши данные не изменены.",
     errorCorrupt = "Файл повреждён или неполон. Ваши данные не изменены.",
     errorTooNew = "Файл создан более новой версией приложения. Обновите приложение. Ваши данные не изменены.",
     errorUnreadable = "Не удалось прочитать файл. Ваши данные не изменены.",
@@ -93,7 +94,7 @@ private val EnglishBackupStrings = BackupStrings(
     confirmMessageTemplate = "Everything you have now (habits, tasks, sessions and settings) will be replaced by the file: {habits} habits, {tasks} tasks, {sessions} sessions. This cannot be undone.",
     confirmAction = "Replace",
     cancel = "Cancel",
-    errorNotBackup = "This is not a FocusApp backup file. Your data was not changed.",
+    errorNotBackup = "This is not a ${AppBrand.APP_NAME} backup file. Your data was not changed.",
     errorCorrupt = "The file is damaged or incomplete. Your data was not changed.",
     errorTooNew = "The file was made by a newer version of the app. Please update the app. Your data was not changed.",
     errorUnreadable = "The file could not be read. Your data was not changed.",

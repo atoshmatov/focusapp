@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.Role
 import uz.toshmatov.focus.isIosPlatform
 
 /**
- * Universal press affordance used across FocusFlow, tuned per platform.
+ * Universal press affordance used across Tomatree, tuned per platform.
  *
  * - **Android**: a bounded Material ripple clipped to [shape] (theme accent at 12-16% alpha, see
  *   `FocusTheme`'s ripple configuration), plus a gentle half-strength spring scale so the press still feels physical.

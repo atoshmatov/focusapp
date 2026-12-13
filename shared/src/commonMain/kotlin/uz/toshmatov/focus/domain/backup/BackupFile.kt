@@ -30,9 +30,9 @@ data class BackupFile(
 }
 
 enum class BackupError {
-    /** Not JSON, or JSON that is not a FocusApp backup. */
+    /** Not JSON, or JSON that is not a Tomatree backup. */
     NOT_A_BACKUP,
-    /** A FocusApp backup that is damaged: truncated, missing parts, wrong types, broken ids. */
+    /** A Tomatree backup that is damaged: truncated, missing parts, wrong types, broken ids. */
     CORRUPT,
     /** Written by a newer app version than this one understands. */
     TOO_NEW,
