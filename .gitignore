@@ -21,3 +21,6 @@ node_modules/
 # signing
 *.jks
 *.keystore
+
+# generated knowledge graph (graphify)
+graphify-out/
