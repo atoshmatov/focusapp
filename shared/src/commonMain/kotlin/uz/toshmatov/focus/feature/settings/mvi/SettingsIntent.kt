@@ -20,7 +20,6 @@ sealed interface SettingsIntent : UiIntent {
     data object ImportBackup : SettingsIntent
     data object ConfirmImportBackup : SettingsIntent
     data object DismissImportBackup : SettingsIntent
-    data object ReplayOnboarding : SettingsIntent
     data class ToggleDailyReminder(val enabled: Boolean) : SettingsIntent
     data class SetDailyReminderTime(val time: String) : SettingsIntent
     data class ToggleMahallaDecay(val enabled: Boolean) : SettingsIntent

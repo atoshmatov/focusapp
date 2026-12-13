@@ -3,7 +3,7 @@ package uz.toshmatov.focus.feature.settings
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.mvi.MviViewModel
-import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.domain.achievement.AchievementTracker
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
@@ -116,7 +116,7 @@ class SettingsViewModel(
             is SettingsIntent.SetFocusSound -> viewModelScope.launch {
                 val prefs = currentState.preferences
                 preferencesRepository.updatePreferences(prefs.copy(focusSound = intent.sound.id))
-                focusSoundController?.preview(intent.sound, prefs.focusSoundVolume)
+                focusSoundController?.preview(intent.sound)
             }
             is SettingsIntent.SetFocusSoundVolume -> viewModelScope.launch {
                 preferencesRepository.updatePreferences(currentState.preferences.copy(focusSoundVolume = intent.volume.coerceIn(0f, 1f)))
@@ -125,9 +125,6 @@ class SettingsViewModel(
             is SettingsIntent.ImportBackup -> importBackup()
             is SettingsIntent.ConfirmImportBackup -> confirmImport()
             is SettingsIntent.DismissImportBackup -> updateState { copy(pendingImport = null) }
-            is SettingsIntent.ReplayOnboarding -> {
-                sendEffect(SettingsEffect.NavigateTo(Screen.OnboardingReplay.route))
-            }
             is SettingsIntent.RequestClearAllData -> {
                 updateState { copy(showClearDataDialog = true) }
             }
@@ -139,7 +136,7 @@ class SettingsViewModel(
                     achievementTracker.reset()
                     updateState { copy(showClearDataDialog = false) }
                     sendEffect(SettingsEffect.DataCleared)
-                    sendEffect(SettingsEffect.NavigateTo(Screen.Welcome.route))
+                    sendEffect(SettingsEffect.NavigateTo(AppRoute.Welcome))
                 }
             }
             is SettingsIntent.DismissClearDataDialog -> {

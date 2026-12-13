@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.focus
 
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,13 +38,16 @@ import uz.toshmatov.focus.core.design.components.CalmSecondaryButton
 import uz.toshmatov.focus.core.design.components.CalmTextButton
 import uz.toshmatov.focus.core.design.components.FocusBackButton
 import uz.toshmatov.focus.core.design.components.FocusCard
+import uz.toshmatov.focus.core.design.components.FocusIconButton
 import uz.toshmatov.focus.core.design.components.FocusDialog
 import uz.toshmatov.focus.core.design.components.MahallaBuilding
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.theme.warningColor
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.rememberSessionSoundStrings
 import uz.toshmatov.focus.core.localization.buildingDescription
 import uz.toshmatov.focus.domain.model.BuildingType
+import uz.toshmatov.focus.domain.model.SessionPhase
 import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.domain.model.TimingConfidence
 import uz.toshmatov.focus.feature.focus.mvi.ActiveTimerEffect
@@ -52,7 +56,7 @@ import uz.toshmatov.focus.feature.focus.mvi.ActiveTimerUiState
 
 @Composable
 fun ActiveTimerRoute(
-    onNavigate: (String) -> Unit = {},
+    onNavigate: (AppRoute) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: ActiveTimerViewModel = koinViewModel()
@@ -124,28 +128,42 @@ fun ActiveTimerScreen(
         ) {
             FocusBackButton(onClick = { onIntent(ActiveTimerIntent.MinimizeTimer) })
 
-            val badgeShape = RoundedCornerShape(14.dp)
-            Box(
-                modifier = Modifier
-                    .clip(badgeShape)
-                    .background(scheme.primaryContainer)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = FocusIcons.Shield,
-                        contentDescription = null,
-                        tint = scheme.primary,
-                        modifier = Modifier.size(16.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Focus sound on/off for this session only (shown when a sound is chosen and this is a focus phase).
+                if (state.focusSoundAvailable && session.phase == SessionPhase.FOCUS) {
+                    val soundStrings = rememberSessionSoundStrings()
+                    FocusIconButton(
+                        icon = if (state.focusSoundMuted) FocusIcons.VolumeOff else FocusIcons.Volume,
+                        contentDescription = if (state.focusSoundMuted) soundStrings.unmute else soundStrings.mute,
+                        onClick = { onIntent(ActiveTimerIntent.ToggleFocusSoundMute) },
+                        tint = if (state.focusSoundMuted) scheme.onSurfaceVariant else scheme.primary
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = strings.protectionActive,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = scheme.onPrimaryContainer,
-                            fontWeight = FontWeight.Bold
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+
+                val badgeShape = RoundedCornerShape(14.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(badgeShape)
+                        .background(scheme.primaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = FocusIcons.Shield,
+                            contentDescription = null,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(16.dp)
                         )
-                    )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = strings.protectionActive,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = scheme.onPrimaryContainer,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
                 }
             }
         }

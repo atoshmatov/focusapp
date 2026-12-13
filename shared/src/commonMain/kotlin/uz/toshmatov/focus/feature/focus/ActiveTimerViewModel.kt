@@ -3,13 +3,17 @@ package uz.toshmatov.focus.feature.focus
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.mvi.MviViewModel
-import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.domain.model.FocusSession
+import uz.toshmatov.focus.domain.model.FocusSound
 import uz.toshmatov.focus.domain.model.SessionStatus
+import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
+import uz.toshmatov.focus.domain.sound.FocusSoundController
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.feature.focus.mvi.ActiveTimerEffect
 import uz.toshmatov.focus.feature.focus.mvi.ActiveTimerIntent
@@ -18,7 +22,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class ActiveTimerViewModel(
     private val timerEngine: TimerEngine,
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
+    private val preferencesRepository: PreferencesRepository? = null,
+    private val focusSoundController: FocusSoundController? = null
 ) : MviViewModel<ActiveTimerUiState, ActiveTimerIntent, ActiveTimerEffect>(ActiveTimerUiState()) {
 
     private var tickerJob: Job? = null
@@ -26,6 +32,20 @@ class ActiveTimerViewModel(
 
     init {
         observeActiveSession()
+        observeFocusSound()
+    }
+
+    /** Drives the mute toggle: shown only when a focus sound is chosen; muted state comes from the controller. */
+    private fun observeFocusSound() {
+        val prefs = preferencesRepository ?: return
+        val controller = focusSoundController ?: return
+        viewModelScope.launch {
+            combine(prefs.observePreferences(), controller.sessionMuted) { p, muted ->
+                (FocusSound.fromId(p.focusSound) != FocusSound.OFF) to muted
+            }.collect { (available, muted) ->
+                updateState { copy(focusSoundAvailable = available, focusSoundMuted = muted) }
+            }
+        }
     }
 
     /**
@@ -48,7 +68,7 @@ class ActiveTimerViewModel(
                         previous.status == SessionStatus.RUNNING &&
                         previous.calculateRemainingMs(timerEngine.clock.currentTimeUtcMillis()) <= 0L
                     ) {
-                        sendEffect(ActiveTimerEffect.NavigateTo(Screen.SessionComplete.route))
+                        sendEffect(ActiveTimerEffect.NavigateTo(AppRoute.SessionComplete))
                     }
                 } else {
                     updateState {
@@ -92,7 +112,7 @@ class ActiveTimerViewModel(
             is ActiveTimerIntent.FinishSessionEarly -> {
                 viewModelScope.launch {
                     timerEngine.endSessionEarly()
-                    sendEffect(ActiveTimerEffect.NavigateTo(Screen.SessionComplete.route))
+                    sendEffect(ActiveTimerEffect.NavigateTo(AppRoute.SessionComplete))
                 }
             }
             is ActiveTimerIntent.RequestDiscard -> {
@@ -102,14 +122,15 @@ class ActiveTimerViewModel(
                 viewModelScope.launch {
                     timerEngine.discardSession()
                     updateState { copy(showDiscardDialog = false) }
-                    sendEffect(ActiveTimerEffect.NavigateTo(Screen.Dashboard.route))
+                    sendEffect(ActiveTimerEffect.NavigateTo(AppRoute.Dashboard))
                 }
             }
             is ActiveTimerIntent.DismissDiscardDialog -> {
                 updateState { copy(showDiscardDialog = false) }
             }
+            is ActiveTimerIntent.ToggleFocusSoundMute -> focusSoundController?.toggleSessionMute()
             is ActiveTimerIntent.MinimizeTimer -> {
-                sendEffect(ActiveTimerEffect.NavigateTo(Screen.Dashboard.route))
+                sendEffect(ActiveTimerEffect.NavigateTo(AppRoute.Dashboard))
             }
         }
     }

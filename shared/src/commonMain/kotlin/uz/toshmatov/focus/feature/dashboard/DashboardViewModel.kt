@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.mvi.MviViewModel
-import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.FocusSession
 import uz.toshmatov.focus.domain.model.FocusStats
@@ -72,7 +72,7 @@ class DashboardViewModel(
         )
         updateState { copy(activeSession = session) }
         startTicker()
-        sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
+        sendEffect(DashboardEffect.NavigateTo(AppRoute.ActiveTimer))
     }
 
     private fun startTicker() {
@@ -336,7 +336,7 @@ class DashboardViewModel(
                             )
                         }
                         startTicker()
-                        sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
+                        sendEffect(DashboardEffect.NavigateTo(AppRoute.ActiveTimer))
                     } else if (active.status == SessionStatus.RUNNING) {
                         tickerJob?.cancel()
                         val paused = timerEngine.pauseSession()
@@ -386,7 +386,7 @@ class DashboardViewModel(
                             } else {
                             timerEngine.endSessionEarly()
                         }
-                        sendEffect(DashboardEffect.NavigateTo(Screen.SessionComplete.route))
+                        sendEffect(DashboardEffect.NavigateTo(AppRoute.SessionComplete))
                     }
                     val mins = if (currentState.selectedPreset == FocusPreset.CUSTOM) {
                         currentState.customMinutes
@@ -422,20 +422,20 @@ class DashboardViewModel(
                         )
                     }
                     startTicker()
-                    sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
+                    sendEffect(DashboardEffect.NavigateTo(AppRoute.ActiveTimer))
                 }
             }
             is DashboardIntent.NavigateToActiveTimer -> {
-                sendEffect(DashboardEffect.NavigateTo(Screen.ActiveTimer.route))
+                sendEffect(DashboardEffect.NavigateTo(AppRoute.ActiveTimer))
             }
             is DashboardIntent.NavigateToRecovery -> {
-                sendEffect(DashboardEffect.NavigateTo(Screen.FocusRecovery.route))
+                sendEffect(DashboardEffect.NavigateTo(AppRoute.FocusRecovery))
             }
             is DashboardIntent.NavigateToTasks -> {
-                sendEffect(DashboardEffect.NavigateTo(Screen.TaskList.route))
+                sendEffect(DashboardEffect.NavigateTo(AppRoute.TaskList))
             }
             is DashboardIntent.NavigateToBlocking -> {
-                sendEffect(DashboardEffect.NavigateTo(Screen.AppBlocking.route))
+                sendEffect(DashboardEffect.NavigateTo(AppRoute.AppBlocking))
             }
         }
     }

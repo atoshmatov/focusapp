@@ -1,7 +1,6 @@
 package uz.toshmatov.focus.feature.dashboard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,35 +14,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import uz.toshmatov.focus.core.localization.LocalLanguageSelection
 import uz.toshmatov.focus.core.localization.getHabitFlowStrings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
-import uz.toshmatov.focus.core.design.components.FocusTopBar
-import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
-import uz.toshmatov.focus.core.design.components.softClickable
+import uz.toshmatov.focus.core.design.components.FloatingNotificationButton
+import uz.toshmatov.focus.core.design.components.FloatingTopActions
+import uz.toshmatov.focus.core.design.components.FloatingTopActionsHeight
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
-import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.SessionStatus
 import uz.toshmatov.focus.feature.dashboard.component.AddHabitBottomSheet
@@ -67,7 +61,7 @@ import uz.toshmatov.focus.feature.notifications.inbox.rememberInboxFeed
 
 @Composable
 fun DashboardRoute(
-    onNavigate: (String) -> Unit = {},
+    onNavigate: (AppRoute) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: DashboardViewModel = koinViewModel()
@@ -88,8 +82,8 @@ fun DashboardRoute(
         state = state,
         onIntent = viewModel::onIntent,
         hasUnreadNotifications = inbox.unreadCount > 0,
-        onNotificationClick = { onNavigate(Screen.NotificationCenter.route) },
-        onMahallaClick = { onNavigate(Screen.Mahalla.route) },
+        onNotificationClick = { onNavigate(AppRoute.NotificationCenter) },
+        onMahallaClick = { onNavigate(AppRoute.Mahalla) },
         modifier = modifier
     )
 }
@@ -135,7 +129,7 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(top = topInset + FocusTopBarContentOffset, bottom = 135.dp),
+                .padding(top = topInset + FloatingTopActionsHeight, bottom = 135.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(10.dp))
@@ -264,22 +258,9 @@ fun DashboardScreen(
             }
         } // End scrollable Column
 
-        // 2. Pinned Translucent TopBar & Status Bar Layer
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to scheme.background,
-                        0.80f to scheme.background.copy(alpha = 0.96f),
-                        1f to scheme.background.copy(alpha = 0.85f)
-                    )
-                )
-                .padding(top = topInset)
-                .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
-        ) {
-            FocusTopBar(onNotificationClick = onNotificationClick, hasUnread = hasUnreadNotifications)
+        // 2. Floating bell (no title bar: the content runs edge to edge under the status bar)
+        FloatingTopActions(modifier = Modifier.align(Alignment.TopEnd)) {
+            FloatingNotificationButton(onClick = onNotificationClick, hasUnread = hasUnreadNotifications)
         }
         state.celebration?.let { celebration ->
             CelebrationOverlay(celebration, onDismiss = { onIntent(DashboardIntent.DismissCelebration) })

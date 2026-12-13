@@ -22,19 +22,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusEmptyState
-import uz.toshmatov.focus.core.design.components.FocusTopBar
-import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
+import uz.toshmatov.focus.core.design.components.TabContentTopGap
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.achievements
@@ -42,7 +40,6 @@ import uz.toshmatov.focus.core.localization.rememberCalendarStrings
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsDayDetailSheet
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsHabitCalendar
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsPeriodSummary
-import uz.toshmatov.focus.domain.model.FocusStats
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsMetricCard
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsRecentSessionItem
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsWeeklyBarChart
@@ -91,7 +88,7 @@ fun AnalyticsScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(top = topInset + FocusTopBarContentOffset, bottom = 135.dp)
+                .padding(top = topInset + TabContentTopGap, bottom = 135.dp)
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -277,22 +274,5 @@ fun AnalyticsScreen(
             ?.let { date -> state.calendar.days.firstOrNull { it.date == date } }
             ?.let { day -> AnalyticsDayDetailSheet(day = day, onDismiss = { onIntent(AnalyticsIntent.DismissDay) }) }
 
-        // Translucent Pinned TopBar & Status Bar Layer
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to scheme.background,
-                        0.80f to scheme.background.copy(alpha = 0.96f),
-                        1f to scheme.background.copy(alpha = 0.85f)
-                    )
-                )
-                .padding(top = topInset)
-                .padding(vertical = 6.dp) // FocusTopBar owns its horizontal insets
-        ) {
-            FocusTopBar()
-        }
     }
 }

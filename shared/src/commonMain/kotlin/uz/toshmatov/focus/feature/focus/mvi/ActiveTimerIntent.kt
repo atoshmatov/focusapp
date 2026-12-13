@@ -11,4 +11,6 @@ sealed interface ActiveTimerIntent : UiIntent {
     data object ConfirmDiscard : ActiveTimerIntent
     data object DismissDiscardDialog : ActiveTimerIntent
     data object MinimizeTimer : ActiveTimerIntent
+    /** Mutes / unmutes the focus sound for this session only. */
+    data object ToggleFocusSoundMute : ActiveTimerIntent
 }

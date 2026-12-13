@@ -3,7 +3,7 @@ package uz.toshmatov.focus.feature.recovery
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.mvi.MviViewModel
-import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.core.navigation.AppRoute
 import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.usecase.TimerEngine
@@ -41,7 +41,7 @@ class RecoveryViewModel(
             is RecoveryIntent.ContinueSession -> {
                 viewModelScope.launch {
                     timerEngine.resumeSession()
-                    sendEffect(RecoveryEffect.NavigateTo(Screen.ActiveTimer.route))
+                    sendEffect(RecoveryEffect.NavigateTo(AppRoute.ActiveTimer))
                 }
             }
             is RecoveryIntent.RestartSession -> {
@@ -55,13 +55,13 @@ class RecoveryViewModel(
                         taskId = prevTaskId,
                         taskTitle = prevTaskTitle
                     )
-                    sendEffect(RecoveryEffect.NavigateTo(Screen.ActiveTimer.route))
+                    sendEffect(RecoveryEffect.NavigateTo(AppRoute.ActiveTimer))
                 }
             }
             is RecoveryIntent.EndSession -> {
                 viewModelScope.launch {
                     timerEngine.endSessionEarly()
-                    sendEffect(RecoveryEffect.NavigateTo(Screen.Dashboard.route))
+                    sendEffect(RecoveryEffect.NavigateTo(AppRoute.Dashboard))
                 }
             }
         }
