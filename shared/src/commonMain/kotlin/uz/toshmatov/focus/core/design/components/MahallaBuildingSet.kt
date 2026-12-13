@@ -1,6 +1,9 @@
 package uz.toshmatov.focus.core.design.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -42,7 +45,10 @@ fun MahallaBuilding(
     reduceMotion: Boolean = false,
     look: BuildingLook = BuildingLook.Default
 ) {
-    val m = if (look.mirrored) modifier.graphicsLayer { scaleX = -1f } else modifier
+    val level = LocalMahallaDecay.current
+    val decay by animateFloatAsState(level.severity, tween(900), label = "buildingDecay")
+    val seed = remember(look) { stableSeed(look.toString()) }
+    val m = (if (look.mirrored) modifier.graphicsLayer { scaleX = -1f } else modifier).mahallaDecayed(decay, seed)
     when (type) {
         BuildingType.HOUSE -> CourtyardHouse(progress, m, contentDescription, animateEntrance, reduceMotion, look)
         BuildingType.TEA_HOUSE -> TeaHouse(progress, m, contentDescription, animateEntrance, reduceMotion, look)

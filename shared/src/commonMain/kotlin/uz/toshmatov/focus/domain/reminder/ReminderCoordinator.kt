@@ -14,6 +14,7 @@ import kotlin.time.Instant
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.FocusStrings
 import uz.toshmatov.focus.core.localization.getStrings
+import uz.toshmatov.focus.domain.model.FocusSession
 import uz.toshmatov.focus.domain.model.HabitCompletion
 import uz.toshmatov.focus.domain.model.HabitItem
 import uz.toshmatov.focus.domain.model.ReminderRepeat
@@ -21,10 +22,18 @@ import uz.toshmatov.focus.domain.model.TaskItem
 import uz.toshmatov.focus.domain.model.UserPreferences
 import uz.toshmatov.focus.domain.repository.HabitRepository
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
+import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
 import uz.toshmatov.focus.platform.NotificationPermissionStatus
 import uz.toshmatov.focus.platform.NotificationScheduler
 import uz.toshmatov.focus.platform.PlatformClock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.toInstant
+import uz.toshmatov.focus.core.localization.fillReminder
+import uz.toshmatov.focus.core.localization.reminder
+import uz.toshmatov.focus.domain.usecase.StreakCalculator
+import uz.toshmatov.focus.feature.mahalla.daysSinceLastFocus
 
 /**
  * Keeps the platform alarms equal to what the data says: one reminder per habit (daily at its time) and one per
@@ -39,7 +48,9 @@ class ReminderCoordinator(
     private val habitRepository: HabitRepository,
     private val preferencesRepository: PreferencesRepository,
     private val scheduler: NotificationScheduler,
-    private val clock: PlatformClock
+    private val clock: PlatformClock,
+    private val sessionRepository: SessionRepository,
+    private val zone: TimeZone = TimeZone.currentSystemDefault()
 ) {
     private val refreshTick = MutableStateFlow(0)
 
@@ -54,8 +65,20 @@ class ReminderCoordinator(
             habitRepository.observeHabits(),
             habitRepository.observeCompletions(),
             preferencesRepository.observePreferences(),
-            refreshTick
-        ) { tasks, habits, completions, prefs, _ -> desiredNow(tasks, habits, prefs, completions) }.collect { sync(it) }
+            // History changes (a focus ended) and refresh() both re-plan.
+            sessionRepository.observeSessionHistory().combine(refreshTick) { sessions, _ -> sessions }
+        ) { tasks, habits, completions, prefs, sessions ->
+            // The UI is alive, so the app is open: remember today (it restarts the daily nudge's back-off).
+            desiredNow(tasks, habits, recordAppOpen(prefs), completions, sessions)
+        }.collect { sync(it) }
+    }
+
+    private suspend fun recordAppOpen(prefs: UserPreferences): UserPreferences {
+        val today = clock.today(zone).toString()
+        if (prefs.lastAppOpenDate == today) return prefs
+        val next = preferencesRepository.getPreferences().copy(lastAppOpenDate = today)
+        preferencesRepository.updatePreferences(next)
+        return next
     }
 
     /** What should be armed right now: nothing while notifications are off or the OS permission is not granted. */
@@ -63,13 +86,16 @@ class ReminderCoordinator(
         tasks: List<TaskItem>,
         habits: List<HabitItem>,
         prefs: UserPreferences,
-        completions: List<HabitCompletion> = emptyList()
+        completions: List<HabitCompletion> = emptyList(),
+        sessions: List<FocusSession> = emptyList()
     ): Map<String, ReminderSpec> {
         val granted = runCatching { scheduler.permissionStatus() }
             .getOrDefault(NotificationPermissionStatus.GRANTED) == NotificationPermissionStatus.GRANTED
-        return if (prefs.notificationsEnabled && granted) {
-            desiredReminders(tasks, habits, prefs.strings(), clock.currentTimeUtcMillis(), completions)
-        } else emptyMap()
+        if (!prefs.notificationsEnabled || !granted) return emptyMap()
+        val strings = prefs.strings()
+        val now = clock.currentTimeUtcMillis()
+        return desiredReminders(tasks, habits, strings, now, completions, zone) +
+            desiredSmartReminders(habits, completions, sessions, prefs, strings, now, zone)
     }
 
     internal fun sync(desired: Map<String, ReminderSpec>) {
@@ -119,4 +145,67 @@ fun desiredReminders(
         if (nextReminderTriggerUtc(spec, nowUtc) != null) out[key] = spec
     }
     return out
+}
+
+private fun PlatformClock.today(zone: TimeZone): LocalDate =
+    Instant.fromEpochMilliseconds(currentTimeUtcMillis()).toLocalDateTime(zone).date
+
+/**
+ * The smart daily nudge as one-shot reminders (key `smart:<date>`), planned from the current state by
+ * [planSmartReminders]. Re-run whenever the app opens or a focus ends, so nothing needs a background job.
+ */
+fun desiredSmartReminders(
+    habits: List<HabitItem>,
+    completions: List<HabitCompletion>,
+    sessions: List<FocusSession>,
+    prefs: UserPreferences,
+    strings: FocusStrings,
+    nowUtc: Long,
+    zone: TimeZone = TimeZone.currentSystemDefault()
+): Map<String, ReminderSpec> {
+    if (!prefs.dailyReminderEnabled) return emptyMap()
+    val nowLocal = Instant.fromEpochMilliseconds(nowUtc).toLocalDateTime(zone)
+    val today = nowLocal.date
+    val doneToday = completions.filter { it.date == today.toString() }.map { it.habitId }.toSet()
+    val doneDates = completions.mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }.toSet()
+    val streak = StreakCalculator.currentStreak(doneDates, today)
+    val daysSinceFocus = daysSinceLastFocus(sessions, today, zone)
+    val plan = planSmartReminders(
+        SmartReminderInput(
+            today = today,
+            nowMinuteOfDay = nowLocal.hour * 60 + nowLocal.minute,
+            time = prefs.dailyReminderTime,
+            lastOpenDate = prefs.lastAppOpenDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            focusedToday = daysSinceFocus == 0,
+            totalHabits = habits.size,
+            habitsPendingToday = habits.count { it.id !in doneToday },
+            // Streak is only "at risk" while it is alive through yesterday and today has no habit yet.
+            streakAtRiskDays = if (streak >= SMART_STREAK_MIN_DAYS && today !in doneDates) streak else 0,
+            daysSinceLastFocus = daysSinceFocus,
+            decayEnabled = prefs.mahallaDecayEnabled
+        )
+    )
+    val texts = strings.reminder
+    return plan.associate { day ->
+        val key = ReminderKind.SMART.keyFor(day.date.toString())
+        val body = when (val m = day.message) {
+            is SmartReminderMessage.HabitsPending -> texts.habitsPending.fillReminder(n = m.count)
+            is SmartReminderMessage.StreakAtRisk -> texts.streakAtRisk.fillReminder(k = m.streakDays)
+            SmartReminderMessage.MahallaMissesYou -> texts.mahallaMissesYou
+        }
+        val at = smartInstant(day.date, prefs.dailyReminderTime, zone)
+        key to ReminderSpec(
+            key = key, kind = ReminderKind.SMART, refId = day.date.toString(),
+            title = texts.notificationTitle, body = body,
+            channelName = strings.reminderChannelName, channelDescription = strings.reminderChannelDesc,
+            time = prefs.dailyReminderTime, repeat = ReminderRepeat.ONCE, onceAtUtc = at
+        )
+    }
+}
+
+private const val SMART_STREAK_MIN_DAYS = 2
+
+private fun smartInstant(date: LocalDate, time: String, zone: TimeZone): Long {
+    val (h, m) = parseTime(time) ?: (19 to 0)
+    return LocalDateTime(date.year, date.month.ordinal + 1, date.day, h, m).toInstant(zone).toEpochMilliseconds()
 }

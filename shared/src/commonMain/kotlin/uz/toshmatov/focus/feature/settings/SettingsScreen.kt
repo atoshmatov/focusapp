@@ -44,6 +44,7 @@ import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
 import uz.toshmatov.focus.feature.settings.component.ClearDataConfirmDialog
 import uz.toshmatov.focus.feature.settings.component.DailyGoalSelectorCard
 import uz.toshmatov.focus.feature.settings.component.LanguageSelectorRow
+import uz.toshmatov.focus.feature.settings.component.DailyReminderCard
 import uz.toshmatov.focus.feature.settings.component.NotificationPermissionCard
 import uz.toshmatov.focus.feature.settings.component.ReminderReliabilityCard
 import uz.toshmatov.focus.feature.settings.component.SettingsSectionHeader
@@ -220,6 +221,8 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
             NotificationPermissionCard()
+            Spacer(modifier = Modifier.height(12.dp))
+            DailyReminderCard(preferences = preferences, onIntent = onIntent)
             ReminderReliabilityCard()
 
             Spacer(modifier = Modifier.height(24.dp))
