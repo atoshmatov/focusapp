@@ -24,7 +24,7 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        <!-- Main FocusFlow App with ShowWhenLocked & TurnScreenOn Support -->
+        <!-- Main Tomatree App with ShowWhenLocked & TurnScreenOn Support -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

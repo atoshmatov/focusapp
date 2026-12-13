@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Custom tactile pill toggle switch for FocusFlow.
+ * Custom tactile pill toggle switch for Tomatree.
  * Provides a crisp, organic physical feel with spring physics,
  * pure circle thumb, and zero default platform ripple leakage.
  */

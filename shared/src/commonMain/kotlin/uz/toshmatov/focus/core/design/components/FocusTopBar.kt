@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.core.design.components
 
+import uz.toshmatov.focus.core.brand.AppBrand
 import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -42,7 +43,7 @@ import uz.toshmatov.focus.core.localization.LocalStrings
 @Composable
 fun FocusTopBar(
     modifier: Modifier = Modifier,
-    title: String = "FocusFlow",
+    title: String = AppBrand.APP_NAME,
     onBack: (() -> Unit)? = null,
     onNotificationClick: (() -> Unit)? = null,
     hasUnread: Boolean = false,

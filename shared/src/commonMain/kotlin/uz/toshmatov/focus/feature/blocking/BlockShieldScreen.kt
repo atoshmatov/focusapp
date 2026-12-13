@@ -120,7 +120,7 @@ fun BlockShieldScreen(
 
                     Spacer(Modifier.height(28.dp))
 
-                    // Primary Button: Return to FocusFlow
+                    // Primary Button: Return to Tomatree
                     CalmPrimaryButton(
                         text = strings.shieldReturnToFocus,
                         onClick = onReturnToFocus,

@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.settings
 
+import uz.toshmatov.focus.core.brand.AppBrand
 import uz.toshmatov.focus.core.navigation.AppRoute
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -296,7 +297,7 @@ fun SettingsScreen(
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "FocusFlow • v1.0.0",
+                        text = "${AppBrand.APP_NAME} • v1.0.0",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = scheme.onSurfaceVariant
                     )

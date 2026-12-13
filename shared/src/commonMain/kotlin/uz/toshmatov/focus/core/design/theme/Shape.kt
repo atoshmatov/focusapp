@@ -5,7 +5,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 /**
- * Calm Minimalist Balanced Shapes for FocusFlow.
+ * Calm Minimalist Balanced Shapes for Tomatree.
  * Reined in excessive balloon radiuses to sleek, modern 10-18dp contours.
  */
 val FocusShapes = Shapes(

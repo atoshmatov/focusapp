@@ -1,30 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tomatree mark: tomato + sapling. Source geometry is the 1024 SVG (assets/brand/tomatree_icon.svg),
+     scaled to 0.095 so the mark is ~64dp tall and stays inside the 72dp adaptive safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+    <group
+        android:scaleX="0.095"
+        android:scaleY="0.095"
+        android:translateX="5.36"
+        android:translateY="5.93">
+        <!-- tomato body -->
+        <path android:pathData="M512,400C690,372 806,470 806,612C806,760 678,842 512,842C346,842 218,760 218,612C218,470 334,372 512,400Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="radial"
+                    android:centerX="441"
+                    android:centerY="533"
+                    android:gradientRadius="430">
+                    <item android:color="#FF9A78" android:offset="0.0" />
+                    <item android:color="#F0603F" android:offset="0.55" />
+                    <item android:color="#C93F2E" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- highlight -->
+        <path
+            android:pathData="M308,560C318,500 366,460 420,450"
+            android:strokeColor="#73FFFFFF"
+            android:strokeWidth="26"
+            android:strokeLineCap="round" />
+        <!-- calyx -->
+        <path android:pathData="M512,402C478,420 440,424 404,410C432,448 474,462 512,456Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="402" android:endX="0" android:endY="540">
+                    <item android:color="#6FBF93" android:offset="0.0" />
+                    <item android:color="#3F8F69" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M512,402C546,420 584,424 620,410C592,448 550,462 512,456Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="402" android:endX="0" android:endY="540">
+                    <item android:color="#6FBF93" android:offset="0.0" />
+                    <item android:color="#3F8F69" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M512,440C486,470 482,508 498,540C520,516 528,476 512,440Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="402" android:endX="0" android:endY="540">
+                    <item android:color="#6FBF93" android:offset="0.0" />
+                    <item android:color="#3F8F69" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- stem -->
+        <path
+            android:pathData="M512,410C514,360 510,320 512,284"
+            android:strokeColor="#E8F7EE"
+            android:strokeWidth="22"
+            android:strokeLineCap="round" />
+        <!-- leaves -->
+        <path android:pathData="M512,330C512,252 454,206 376,200C376,280 432,334 512,330Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="376" android:startY="200" android:endX="512" android:endY="330">
+                    <item android:color="#E4F8EC" android:offset="0.0" />
+                    <item android:color="#7CC4A0" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M512,296C512,222 568,176 646,170C646,246 590,298 512,296Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="512" android:startY="170" android:endX="646" android:endY="296">
+                    <item android:color="#BFEAD1" android:offset="0.0" />
+                    <item android:color="#4FA37C" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M500,320C452,286 424,252 408,230"
+            android:strokeColor="#73FFFFFF"
+            android:strokeWidth="8"
+            android:strokeLineCap="round" />
+    </group>
 </vector>

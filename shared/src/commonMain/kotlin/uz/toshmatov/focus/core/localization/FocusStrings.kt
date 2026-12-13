@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.core.localization
 
+import uz.toshmatov.focus.core.brand.AppBrand
 import androidx.compose.runtime.compositionLocalOf
 import uz.toshmatov.focus.domain.model.BuildingType
 
@@ -929,7 +930,7 @@ val EnglishStrings = FocusStrings(
     hapticFeedback = "Haptic Clicks",
     timerSettings = "Timer Preferences",
     autoStartBreaks = "Auto-Start Breaks",
-    aboutTitle = "About FocusFlow",
+    aboutTitle = "About ${AppBrand.APP_NAME}",
     appVersion = "Version",
     developer = "Developer",
     privacyPolicy = "Privacy Policy",

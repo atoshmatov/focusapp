@@ -33,7 +33,7 @@ import androidx.compose.ui.window.DialogProperties
 import uz.toshmatov.focus.core.design.theme.warningColor
 
 /**
- * Universal Custom Dialog for FocusFlow.
+ * Universal Custom Dialog for Tomatree.
  * Modeled for wide screen coverage (usePlatformDefaultWidth = false),
  * balanced concentric corner radius (20dp container, 14dp action buttons),
  * generous comfortable button touch areas without text clipping, and high contrast.
