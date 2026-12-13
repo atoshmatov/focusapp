@@ -7,7 +7,9 @@ package uz.toshmatov.focus.core.localization
 data class HomeWidgetStrings(
     val title: String,
     val streakTemplate: String,
-    val noHabits: String
+    val noHabits: String,
+    /** Congratulation shown when every habit of the day is done. */
+    val allDone: String = ""
 ) {
     fun streakDays(n: Int): String = streakTemplate.replace("{n}", n.toString())
 }
@@ -15,19 +17,22 @@ data class HomeWidgetStrings(
 private val UzbekHomeWidgetStrings = HomeWidgetStrings(
     title = "Bugungi odatlar",
     streakTemplate = "{n} kunlik streak",
-    noHabits = "Bugun uchun odat yoʻq"
+    noHabits = "Hali odat yoʻq — ilovada qoʻshing",
+    allDone = "Barakalla! Bugun hammasi bajarildi"
 )
 
 private val RussianHomeWidgetStrings = HomeWidgetStrings(
     title = "Привычки на сегодня",
     streakTemplate = "Серия: {n} дн.",
-    noHabits = "Нет привычек на сегодня"
+    noHabits = "Привычек пока нет — добавьте в приложении",
+    allDone = "Отлично! Все привычки выполнены"
 )
 
 private val EnglishHomeWidgetStrings = HomeWidgetStrings(
     title = "Today's habits",
     streakTemplate = "{n}-day streak",
-    noHabits = "No habits for today"
+    noHabits = "No habits yet — add one in the app",
+    allDone = "Well done! Everything is done today"
 )
 
 fun getHomeWidgetStrings(language: AppLanguage, uzbekNewAlphabet: Boolean = false): HomeWidgetStrings =
@@ -35,7 +40,8 @@ fun getHomeWidgetStrings(language: AppLanguage, uzbekNewAlphabet: Boolean = fals
         AppLanguage.UZ -> if (uzbekNewAlphabet) {
             UzbekHomeWidgetStrings.run {
                 HomeWidgetStrings(
-                    title.toNewUzbekAlphabet(), streakTemplate.toNewUzbekAlphabet(), noHabits.toNewUzbekAlphabet()
+                    title.toNewUzbekAlphabet(), streakTemplate.toNewUzbekAlphabet(), noHabits.toNewUzbekAlphabet(),
+                    allDone.toNewUzbekAlphabet()
                 )
             }
         } else UzbekHomeWidgetStrings

@@ -160,6 +160,11 @@ fun FocusMainApp(
     // (Each tap once: the handled count survives recreation, so a rotation does not jump back to Dashboard.)
     val openRequests by LaunchRequests.openRequests.collectAsState()
     var handledOpenRequests by rememberSaveable { mutableLongStateOf(0L) }
+    // Habits ticked from the iOS widget while the app was in the background are applied when it comes back.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        scope.launch { homeWidgetPublisher.applyPending() }
+    }
+
     LaunchedEffect(openRequests) {
         if (openRequests > handledOpenRequests) showTab(Screen.Dashboard.route)
         handledOpenRequests = openRequests
