@@ -110,6 +110,13 @@ class SessionRepositoryImpl(
         activeSessionState.value = null
     }
 
+    override fun replaceHistory(sessions: List<FocusSession>) {
+        val active = activeSessionState.value
+        val finished = sessions.filter { it.status == SessionStatus.COMPLETED || it.status == SessionStatus.ENDED_EARLY }
+        val merged = if (active != null) listOf(active) + finished.filterNot { it.id == active.id } else finished
+        persist(merged, active)
+    }
+
     companion object {
         private const val KEY_SESSIONS = "pref_sessions_history_v1"
         private const val KEY_ACTIVE_SESSION = "pref_active_session_v1"

@@ -199,6 +199,19 @@ class HabitRepositoryImpl(
         persist(createSampleHabits())
     }
 
+    override suspend fun getAllHabits(): List<HabitItem> = habitsState.value
+
+    override suspend fun getAllCompletions(): List<HabitCompletion> = completionsState.value
+
+    override suspend fun replaceAll(habits: List<HabitItem>, completions: List<HabitCompletion>) {
+        val done = completions.distinct()
+        persistCompletions(done)
+        val today = today()
+        // "Done today" is derived from the completion log, never trusted from the file (it may be from another day).
+        persist(habits.map { it.copy(isCompletedToday = HabitCompletion(it.id, today) in done) })
+        storage.putString(KEY_LAST_DAY, today)
+    }
+
     companion object {
         private const val KEY_HABITS = "uz.toshmatov.focus.habits"
         private const val KEY_COMPLETIONS = "uz.toshmatov.focus.habit_completions"

@@ -45,9 +45,12 @@ import uz.toshmatov.focus.core.localization.themes
 import uz.toshmatov.focus.feature.settings.component.AccentPaletteRow
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
+import uz.toshmatov.focus.feature.settings.component.BackupCard
 import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
+import uz.toshmatov.focus.feature.settings.component.ImportBackupConfirmDialog
 import uz.toshmatov.focus.feature.settings.component.ClearDataConfirmDialog
 import uz.toshmatov.focus.feature.settings.component.DailyGoalSelectorCard
+import uz.toshmatov.focus.feature.settings.component.FocusSoundCard
 import uz.toshmatov.focus.feature.settings.component.LanguageSelectorRow
 import uz.toshmatov.focus.feature.settings.component.DailyReminderCard
 import uz.toshmatov.focus.feature.settings.component.NotificationPermissionCard
@@ -247,6 +250,14 @@ fun SettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+            FocusSoundCard(
+                selectedSoundId = preferences.focusSound,
+                volume = preferences.focusSoundVolume,
+                onSelectSound = { onIntent(SettingsIntent.SetFocusSound(it)) },
+                onVolumeChange = { onIntent(SettingsIntent.SetFocusSoundVolume(it)) }
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
             NotificationPermissionCard()
             Spacer(modifier = Modifier.height(12.dp))
             DailyReminderCard(preferences = preferences, onIntent = onIntent)
@@ -298,6 +309,9 @@ fun SettingsScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+            BackupCard(status = state.backupStatus, busy = state.backupBusy, onIntent = onIntent)
+
             Spacer(modifier = Modifier.height(28.dp))
 
             // 7. About / Philosophy Note
@@ -342,4 +356,6 @@ fun SettingsScreen(
             onDismiss = { onIntent(SettingsIntent.DismissClearDataDialog) }
         )
     }
+
+    state.pendingImport?.let { ImportBackupConfirmDialog(pending = it, onIntent = onIntent) }
 }

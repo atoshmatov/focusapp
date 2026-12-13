@@ -1,6 +1,15 @@
 package uz.toshmatov.focus.di
 
+import focusapp.shared.generated.resources.Res
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
+import uz.toshmatov.focus.domain.backup.BackupService
+import uz.toshmatov.focus.platform.createPlatformBackupFileHandler
+import uz.toshmatov.focus.domain.sound.FocusSoundController
+import uz.toshmatov.focus.platform.FocusSoundPlayer
+import uz.toshmatov.focus.platform.createPlatformFocusSoundPlayer
 import org.koin.core.module.dsl.viewModel
 import uz.toshmatov.focus.feature.notifications.inbox.NotificationInboxStore
 import org.koin.dsl.KoinAppDeclaration
@@ -90,12 +99,35 @@ val appModule = module {
     // Notification inbox read / dismissed state
     single { NotificationInboxStore(createPlatformKeyValueStorage(), get()) }
 
+    // Background focus sound: one process-wide controller follows the active session (kept alive in the background)
+    single<FocusSoundPlayer> { createPlatformFocusSoundPlayer() }
+    single(createdAtStart = true) {
+        FocusSoundController(
+            sessionRepository = get(),
+            preferencesRepository = get(),
+            player = get(),
+            clock = get(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            loadAudio = { sound -> sound.resourcePath?.let { Res.readBytes(it) } }
+        ).also { it.start() }
+    }
+
     // Repositories
     single<SessionRepository> { SessionRepositoryImpl() }
     single<TaskRepository> { TaskRepositoryImpl() }
     single<HabitRepository> { HabitRepositoryImpl() }
     single<AppBlockingRepository> { AppBlockingRepositoryImpl() }
     single<PreferencesRepository> { PreferencesRepositoryImpl() }
+
+    single {
+        BackupService(
+            taskRepository = get(),
+            habitRepository = get(),
+            sessionRepository = get(),
+            preferencesRepository = get(),
+            clock = get()
+        )
+    }
 
     // Use cases / Engines
     single {
@@ -188,7 +220,11 @@ val appModule = module {
             preferencesRepository = get(),
             sessionRepository = get(),
             taskRepository = get(),
-            achievementTracker = get()
+            achievementTracker = get(),
+            focusSoundController = get(),
+            backupService = get(),
+            backupFiles = createPlatformBackupFileHandler(),
+            clock = get()
         )
     }
     viewModel {
