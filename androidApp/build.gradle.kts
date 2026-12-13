@@ -1,3 +1,5 @@
+import java.util.Properties
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -38,13 +40,16 @@ android {
         }
     }
     signingConfigs {
-        // Secrets live in ~/.gradle/gradle.properties (TOMATREE_RELEASE_*); absent on CI/other machines -> release stays unsigned
-        project.properties["TOMATREE_RELEASE_STORE_FILE"]?.let { f ->
+        // Per-project secrets: <repo>/keystore.properties (git-ignored). Absent on CI/other machines -> release stays unsigned.
+        val keystoreProps = Properties().apply {
+            rootProject.file("keystore.properties").takeIf { it.exists() }?.reader()?.use { load(it) }
+        }
+        keystoreProps.getProperty("storeFile")?.let { f ->
             create("release") {
-                storeFile = file(f as String)
-                storePassword = project.properties["TOMATREE_RELEASE_STORE_PASSWORD"] as String
-                keyAlias = project.properties["TOMATREE_RELEASE_KEY_ALIAS"] as String
-                keyPassword = project.properties["TOMATREE_RELEASE_KEY_PASSWORD"] as String
+                storeFile = file(f)
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
             }
         }
     }
