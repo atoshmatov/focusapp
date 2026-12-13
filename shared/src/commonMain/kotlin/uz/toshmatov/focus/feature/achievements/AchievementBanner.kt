@@ -48,6 +48,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import uz.toshmatov.focus.core.brand.GrowthAnimation
+import uz.toshmatov.focus.core.brand.TomatreeMark
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.achievements
@@ -146,7 +148,9 @@ private fun BannerCard(id: AchievementId, extra: Int, onClick: () -> Unit, modif
                 maxLines = 1
             )
         }
+        TomatreeMark(size = 32.dp, animate = GrowthAnimation.Grow, replayKey = id)
         if (extra > 0) {
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = "+$extra",
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),

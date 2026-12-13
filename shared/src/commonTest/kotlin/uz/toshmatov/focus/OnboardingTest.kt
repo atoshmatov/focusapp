@@ -2,6 +2,8 @@ package uz.toshmatov.focus
 
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.getOnboardingStrings
+import uz.toshmatov.focus.core.localization.getBrandStrings
+import uz.toshmatov.focus.feature.onboarding.OnboardingContentPageCount
 import uz.toshmatov.focus.feature.onboarding.OnboardingPageCount
 import uz.toshmatov.focus.feature.onboarding.OnboardingProgress
 import kotlin.test.Test
@@ -21,7 +23,7 @@ class OnboardingTest {
             progress = OnboardingProgress(page = progress.nextPage ?: break)
             visited += progress.page
         }
-        assertEquals(listOf(0, 1, 2), visited)
+        assertEquals(listOf(0, 1, 2, 3), visited)
         assertTrue(progress.isLast)
         assertNull(progress.nextPage)
     }
@@ -30,8 +32,11 @@ class OnboardingTest {
     fun everyLanguageHasTextForEveryPage() {
         for (language in AppLanguage.entries) {
             val strings = getOnboardingStrings(language)
-            assertEquals(OnboardingPageCount, strings.titles.size)
-            assertEquals(OnboardingPageCount, strings.bodies.size)
+            assertEquals(OnboardingContentPageCount, strings.titles.size)
+            assertEquals(OnboardingContentPageCount, strings.bodies.size)
+            assertEquals(OnboardingContentPageCount + 1, OnboardingPageCount)
+            val brand = getBrandStrings(language)
+            assertFalse(brand.tagline.isBlank() || brand.greetingBody.isBlank())
             assertFalse((strings.titles + strings.bodies + strings.skip + strings.next + strings.start).any { it.isBlank() })
         }
     }

@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import uz.toshmatov.focus.core.brand.GrowthAnimation
+import uz.toshmatov.focus.core.brand.TomatreeMark
 import uz.toshmatov.focus.core.localization.rememberStreakShieldStrings
 import uz.toshmatov.focus.domain.usecase.Celebration
 import uz.toshmatov.focus.feature.mahalla.MahallaReviveBurst
@@ -55,6 +57,8 @@ fun CelebrationOverlay(celebration: Celebration, onDismiss: () -> Unit, modifier
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                // Small sprout grows once per celebration; replaces nothing else, sits above the title.
+                TomatreeMark(size = 44.dp, animate = GrowthAnimation.Grow, replayKey = celebration)
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),

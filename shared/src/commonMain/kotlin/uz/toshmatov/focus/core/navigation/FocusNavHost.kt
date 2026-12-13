@@ -63,6 +63,7 @@ import uz.toshmatov.focus.feature.achievements.AchievementsRoute
 import uz.toshmatov.focus.feature.mahalla.MahallaRoute
 import uz.toshmatov.focus.domain.achievement.AchievementTracker
 import uz.toshmatov.focus.feature.notifications.NotificationCenterRoute
+import uz.toshmatov.focus.core.brand.BrandSplash
 import uz.toshmatov.focus.feature.onboarding.WelcomeScreen
 import uz.toshmatov.focus.feature.recovery.FocusRecoveryRoute
 import uz.toshmatov.focus.feature.recovery.SessionCompleteScreen
@@ -197,6 +198,7 @@ fun FocusMainApp(
                     .background(MaterialTheme.colorScheme.background)
             ) {
                 val seen = onboardingSeen
+                if (seen == null) BrandSplash()
                 if (seen != null) NavHost(
                     navController = rootNav,
                     startDestination = if (seen) AppRoute.Dashboard else AppRoute.Welcome,

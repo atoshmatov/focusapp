@@ -48,7 +48,7 @@ class FocusSoundService : Service() {
         }
         builder.setContentTitle(title)
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(uz.toshmatov.focus.shared.R.drawable.ic_stat_tomatree)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->

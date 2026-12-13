@@ -138,7 +138,7 @@ internal object ReminderAlarms {
         else @Suppress("DEPRECATION") Notification.Builder(context)
         builder.setContentTitle(spec.title)
             .setContentText(spec.body)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(uz.toshmatov.focus.shared.R.drawable.ic_stat_tomatree)
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
         contentIntent?.let(builder::setContentIntent)
