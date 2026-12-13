@@ -14,6 +14,9 @@ sealed interface SettingsIntent : UiIntent {
     data class ToggleKeepScreenAwake(val enabled: Boolean) : SettingsIntent
     data class SetSoundChime(val chime: String) : SettingsIntent
     data object ReplayOnboarding : SettingsIntent
+    data class ToggleDailyReminder(val enabled: Boolean) : SettingsIntent
+    data class SetDailyReminderTime(val time: String) : SettingsIntent
+    data class ToggleMahallaDecay(val enabled: Boolean) : SettingsIntent
     data object RequestClearAllData : SettingsIntent
     data object ConfirmClearAllData : SettingsIntent
     data object DismissClearDataDialog : SettingsIntent

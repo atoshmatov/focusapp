@@ -52,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import uz.toshmatov.focus.feature.mahalla.DecayLevel
 import uz.toshmatov.focus.core.design.theme.AmberDark
 import uz.toshmatov.focus.core.design.theme.Charcoal
 import uz.toshmatov.focus.core.design.theme.FocusTheme
@@ -242,7 +243,9 @@ internal fun BuildingScene(
     // Ambient life only exists once the building is finished, so idle sessions cost nothing.
     var smoke: State<Float>? = null
     var flicker: State<Float>? = null
-    if (settled && !reduceMotion) {
+    // A neglected mahalla: lamps out, no smoke (the colour grade itself is applied by MahallaBuilding).
+    val lit = LocalMahallaDecay.current == DecayLevel.NONE
+    if (settled && !reduceMotion && lit) {
         val t = rememberInfiniteTransition(label = label)
         smoke = t.animateFloat(
             0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "smoke"
@@ -253,9 +256,9 @@ internal fun BuildingScene(
             label = "flicker"
         )
     }
-    val lightIn = remember { Animatable(if (settled) 1f else 0f) }
-    LaunchedEffect(settled, reduceMotion) {
-        val to = if (settled) 1f else 0f
+    val lightIn = remember { Animatable(if (settled && lit) 1f else 0f) }
+    LaunchedEffect(settled, reduceMotion, lit) {
+        val to = if (settled && lit) 1f else 0f
         if (reduceMotion) lightIn.snapTo(to) else lightIn.animateTo(to, tween(700))
     }
 
