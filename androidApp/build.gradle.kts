@@ -38,13 +38,13 @@ android {
         }
     }
     signingConfigs {
-        // Secrets live in ~/.gradle/gradle.properties (RELEASE_*); absent on CI/other machines -> release stays unsigned
-        project.properties["RELEASE_STORE_FILE"]?.let { f ->
+        // Secrets live in ~/.gradle/gradle.properties (TOMATREE_RELEASE_*); absent on CI/other machines -> release stays unsigned
+        project.properties["TOMATREE_RELEASE_STORE_FILE"]?.let { f ->
             create("release") {
                 storeFile = file(f as String)
-                storePassword = project.properties["RELEASE_STORE_PASSWORD"] as String
-                keyAlias = project.properties["RELEASE_KEY_ALIAS"] as String
-                keyPassword = project.properties["RELEASE_KEY_PASSWORD"] as String
+                storePassword = project.properties["TOMATREE_RELEASE_STORE_PASSWORD"] as String
+                keyAlias = project.properties["TOMATREE_RELEASE_KEY_ALIAS"] as String
+                keyPassword = project.properties["TOMATREE_RELEASE_KEY_PASSWORD"] as String
             }
         }
     }
