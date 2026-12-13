@@ -1,5 +1,6 @@
 import SwiftUI
 import Shared
+import WidgetKit
 
 @main
 struct iOSApp: App {
@@ -8,6 +9,8 @@ struct iOSApp: App {
         NotificationScheduler_iosKt.installNotificationDelegate()
         // Hand the Swift-only Screen Time APIs to Kotlin before the Compose UI (and Koin) asks for them.
         ScreenTimeBridgeKt.registerScreenTimeBridge(bridge: ScreenTimeBridgeImpl())
+        // Kotlin writes the home-screen widget data; WidgetKit itself can only be reloaded from Swift.
+        HomeWidgetSink_iosKt.registerHomeWidgetReloader(reload: { WidgetCenter.shared.reloadAllTimelines() })
     }
 
     var body: some Scene {
