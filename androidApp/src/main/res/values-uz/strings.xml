@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_name">Bugun</string>
+    <string name="widget_today_desc">Kun bir qarashda: odatlar halqasi va streak</string>
+    <string name="widget_habits_name">Odatlar</string>
+    <string name="widget_habits_desc">Bugungi odatlarni bosh ekrandan belgilang</string>
+    <string name="widget_focus_name">Pomodoro</string>
+    <string name="widget_focus_desc">Bugungi fokus daqiqalari va boshlash tugmasi</string>
+    <string name="widget_mahalla_name">Mahalla</string>
+    <string name="widget_mahalla_desc">Har bir fokus sessiyasi bilan mahallangiz oʻsadi</string>
+    <string name="widget_streak_name">Streak</string>
+    <string name="widget_streak_desc">Streak, qalqonlar va haftalik fokus kunlari</string>
+    <string name="widget_open_app_hint">Bugungi odatlaringizni koʻrish uchun ilovani oching</string>
+    <string name="widget_open_app_cta">Bugunni ochish</string>
+    <string name="widget_focus_cta">Boshlash</string>
+</resources>

@@ -21,10 +21,10 @@ enum class HabitIconCategory { HEALTH, MIND, LEARNING, SPORT, HOME, CREATIVE, SO
  * Every glyph/container pair keeps >= 4.5:1 contrast.
  */
 enum class HabitTone(
-    internal val lightContainer: Color,
-    internal val lightContent: Color,
-    internal val darkContainer: Color,
-    internal val darkContent: Color
+    val lightContainer: Color,
+    val lightContent: Color,
+    val darkContainer: Color,
+    val darkContent: Color
 ) {
     SAGE(Color(0xFFE3ECE3), Color(0xFF3F5E4A), Color(0xFF22332B), Color(0xFFA9C7B2)),
     MINT(Color(0xFFDDF0E3), Color(0xFF236F46), Color(0xFF173A28), Color(0xFF6FD39A)),
@@ -61,6 +61,10 @@ class HabitIcon internal constructor(
     private val fills: List<String>
 ) {
     val vector: ImageVector by lazy { build() }
+
+    /** Raw SVG path data on the 24-unit grid, for renderers outside Compose (Android home widget bitmaps). */
+    val strokePaths: List<String> get() = strokes
+    val fillPaths: List<String> get() = fills
 
     private fun build(): ImageVector = ImageVector.Builder(
         name = "Habit_$id",

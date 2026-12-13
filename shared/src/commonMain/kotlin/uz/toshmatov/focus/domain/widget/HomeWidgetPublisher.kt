@@ -4,6 +4,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.isoDayNumber
+import uz.toshmatov.focus.core.localization.getStrings
+import uz.toshmatov.focus.core.localization.weekdayShort
+import uz.toshmatov.focus.domain.repository.SessionRepository
+import uz.toshmatov.focus.feature.mahalla.buildMahalla
+import uz.toshmatov.focus.feature.mahalla.lastFocusDate
 import kotlinx.coroutines.launch
 import kotlin.coroutines.coroutineContext
 import kotlinx.datetime.TimeZone
@@ -57,7 +65,8 @@ class HomeWidgetPublisher(
     private val statsUseCase: StatsUseCase,
     private val preferencesRepository: PreferencesRepository,
     private val clock: PlatformClock,
-    private val sink: HomeWidgetSink
+    private val sink: HomeWidgetSink,
+    private val sessionRepository: SessionRepository? = null
 ) {
     /** Applies habits ticked from the widget while the app was closed (see [HomeWidgetSink.takePendingCompletions]). */
     suspend fun applyPending() {
@@ -74,12 +83,27 @@ class HomeWidgetPublisher(
         combine(
             habitRepository.observeHabits(),
             statsUseCase.observeStats(),
-            preferencesRepository.observePreferences()
-        ) { habits, stats, prefs ->
-            val today = Instant.fromEpochMilliseconds(clock.currentTimeUtcMillis())
-                .toLocalDateTime(TimeZone.currentSystemDefault()).date
+            preferencesRepository.observePreferences(),
+            sessionRepository?.observeSessionHistory() ?: flowOf(emptyList())
+        ) { habits, stats, prefs, sessions ->
+            val zone = TimeZone.currentSystemDefault()
+            val today = Instant.fromEpochMilliseconds(clock.currentTimeUtcMillis()).toLocalDateTime(zone).date
             val language = AppLanguage.entries.firstOrNull { it.code == prefs.languageCode } ?: AppLanguage.UZ
-            HomeWidgetSnapshot.build(habits, stats.streakDays, today, language, prefs.uzbekNewAlphabet)
+            val strings = getStrings(language, prefs.uzbekNewAlphabet)
+            val focus = WidgetFocusInput(
+                todayMinutes = stats.todayFocusMinutes,
+                goalMinutes = prefs.dailyGoalMinutes,
+                shields = stats.shield.shields,
+                week = stats.weeklyHistory.takeLast(7).map { day ->
+                    WidgetDay(day.dayOfWeek.isoDayNumber, day.totalFocusMinutes, shielded = day.dateIso in stats.shield.spentDays.map { it.toString() })
+                },
+                buildings = buildMahalla(sessions).count { it.isComplete },
+                lastFocusDate = lastFocusDate(sessions, zone),
+                decayEnabled = prefs.mahallaDecayEnabled,
+                shieldDays = stats.shield.trailingShieldDays,
+                weekdayLabels = DayOfWeek.entries.map { strings.weekdayShort(it) }
+            )
+            HomeWidgetSnapshot.build(habits, stats.streakDays, today, language, prefs.uzbekNewAlphabet, focus)
         }.distinctUntilChanged().collect { sink.publish(it) }
     }
 }

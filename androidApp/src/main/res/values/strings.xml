@@ -1,5 +1,16 @@
 <resources>
     <string name="app_name">FocusApp</string>
-    <string name="widget_name">Today\'s habits</string>
-    <string name="widget_description">Habits done today and your current streak</string>
+    <string name="widget_today_name">Today</string>
+    <string name="widget_today_desc">Your day at a glance: habit ring and streak</string>
+    <string name="widget_habits_name">Habits</string>
+    <string name="widget_habits_desc">Tick today\'s habits right from the home screen</string>
+    <string name="widget_focus_name">Pomodoro</string>
+    <string name="widget_focus_desc">Today\'s focus minutes and a start button</string>
+    <string name="widget_mahalla_name">Mahalla</string>
+    <string name="widget_mahalla_desc">Your mahalla grows with every focus session</string>
+    <string name="widget_streak_name">Streak</string>
+    <string name="widget_streak_desc">Streak, shields and this week\'s focus days</string>
+    <string name="widget_open_app_hint">Open the app to see today\'s habits here</string>
+    <string name="widget_open_app_cta">Open today</string>
+    <string name="widget_focus_cta">Start</string>
 </resources>

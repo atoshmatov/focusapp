@@ -15,7 +15,7 @@ class ToggleHabitAction : ActionCallback {
         AndroidPlatformContext.init(context)
         val wasDone = HomeWidgetSnapshot.loadForToday()?.habits?.firstOrNull { it.id == habitId }?.done ?: false
         HomeWidgetHabitActions.setDone(habitId, done = !wasDone)
-        HomeWidget.refresh(context)
+        refreshHomeWidgets(context)
     }
 
     companion object {

@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
         uz.toshmatov.focus.platform.AndroidPlatformContext.homeWidgetRefresher = {
             // Habit/streak data changed in the app: redraw every placed widget.
             applicationContext.let { ctx ->
-                kotlinx.coroutines.MainScope().launch { HomeWidget.refresh(ctx) }
+                kotlinx.coroutines.MainScope().launch { uz.toshmatov.focus.widget.refreshHomeWidgets(ctx) }
             }
         }
         uz.toshmatov.focus.platform.AndroidPlatformContext.backupExporter = ::exportBackup
@@ -101,8 +101,15 @@ class MainActivity : ComponentActivity() {
         handleReminderIntent(intent)
     }
 
+    companion object {
+        /** Widget tap target (see LaunchRequests.openFromWidget): "focus", "mahalla", "achievements", "habits". */
+        const val EXTRA_WIDGET_OPEN = "extra_widget_open"
+    }
+
     private fun handleReminderIntent(intent: Intent?) {
         intent?.getStringExtra("extra_task_id")?.let(LaunchRequests::openTask)
+        intent?.getStringExtra(EXTRA_WIDGET_OPEN)?.let(LaunchRequests::openFromWidget)
+        intent?.removeExtra(EXTRA_WIDGET_OPEN)
     }
 
     private fun configureLockScreenFlags() {
