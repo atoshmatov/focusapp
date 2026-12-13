@@ -26,6 +26,7 @@ sealed class Screen(val route: String) {
     data object AppSelection : Screen("app_selection")
     data object PermissionSetup : Screen("permission_setup")
     data object Mahalla : Screen("mahalla")
+    data object Achievements : Screen("achievements")
     data object Analytics : Screen("analytics")
     data object History : Screen("history")
     data object Settings : Screen("settings")

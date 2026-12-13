@@ -37,6 +37,7 @@ import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.achievements
 import uz.toshmatov.focus.core.localization.rememberCalendarStrings
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsDayDetailSheet
 import uz.toshmatov.focus.feature.analytics.component.AnalyticsHabitCalendar
@@ -51,6 +52,7 @@ import uz.toshmatov.focus.feature.analytics.mvi.AnalyticsUiState
 @Composable
 fun AnalyticsRoute(
     onOpenMahalla: () -> Unit = {},
+    onOpenAchievements: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: AnalyticsViewModel = koinViewModel()
@@ -59,6 +61,7 @@ fun AnalyticsRoute(
         state = state,
         onIntent = viewModel::onIntent,
         onOpenMahalla = onOpenMahalla,
+        onOpenAchievements = onOpenAchievements,
         modifier = modifier
     )
 }
@@ -68,6 +71,7 @@ fun AnalyticsScreen(
     state: AnalyticsUiState,
     onIntent: (AnalyticsIntent) -> Unit = {},
     onOpenMahalla: () -> Unit = {},
+    onOpenAchievements: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val stats = state.stats
@@ -155,6 +159,36 @@ fun AnalyticsScreen(
                         )
                         Text(
                             text = strings.mahallaEntrySubtitle,
+                            style = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant)
+                        )
+                    }
+                    Icon(
+                        imageVector = FocusIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Entry to the achievements
+            FocusCard(contentPadding = 14.dp, onClick = onOpenAchievements) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.achievements.screenTitle,
+                            style = FocusTextStyles.BuildingName.copy(
+                                fontSize = 15.sp,
+                                color = scheme.onSurface
+                            )
+                        )
+                        Text(
+                            text = strings.achievements.entrySubtitle,
                             style = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant)
                         )
                     }

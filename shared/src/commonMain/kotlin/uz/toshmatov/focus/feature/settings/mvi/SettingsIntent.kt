@@ -6,6 +6,7 @@ sealed interface SettingsIntent : UiIntent {
     data class ToggleSound(val enabled: Boolean) : SettingsIntent
     data class ToggleHaptics(val enabled: Boolean) : SettingsIntent
     data class SelectTheme(val darkTheme: Boolean?) : SettingsIntent
+    data class SelectAccentPalette(val paletteId: String) : SettingsIntent
     data class SelectLanguage(val langCode: String) : SettingsIntent
     data class SetUzbekNewAlphabet(val enabled: Boolean) : SettingsIntent
     data class ToggleAutoBreaks(val enabled: Boolean) : SettingsIntent
