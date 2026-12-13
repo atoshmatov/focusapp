@@ -37,7 +37,6 @@ import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.design.components.CalmPrimaryButton
 import uz.toshmatov.focus.core.design.components.CalmTextButton
 import uz.toshmatov.focus.core.design.icon.FocusIcons
-import uz.toshmatov.focus.core.design.theme.SoftSage
 import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
 
 private val PageIcons: List<ImageVector>
@@ -92,7 +91,7 @@ private fun OnboardingPage(icon: ImageVector, title: String, body: String) {
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            modifier = Modifier.size(132.dp).clip(CircleShape).background(SoftSage),
+            modifier = Modifier.size(132.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             Icon(

@@ -24,10 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import uz.toshmatov.focus.core.design.components.softClickable
-import uz.toshmatov.focus.core.design.theme.CalmMint
-import uz.toshmatov.focus.core.design.theme.ForestInk
-import uz.toshmatov.focus.core.design.theme.PureWhite
-import uz.toshmatov.focus.core.design.theme.WarmIvory
+import uz.toshmatov.focus.core.design.theme.AccentPalette
 
 @Composable
 fun ThemeMockupCard(
@@ -36,10 +33,12 @@ fun ThemeMockupCard(
     onClick: () -> Unit,
     isDark: Boolean,
     isSystem: Boolean,
+    palette: AccentPalette,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val cardShape = RoundedCornerShape(16.dp)
+    val tones = palette.tones(isDark)
 
     Box(
         modifier = modifier
@@ -72,8 +71,7 @@ fun ThemeMockupCard(
                     .background(
                         when {
                             isSystem -> scheme.surfaceVariant
-                            isDark -> ForestInk
-                            else -> WarmIvory
+                            else -> tones.background
                         }
                     )
                     .border(1.dp, scheme.outline.copy(alpha = 0.3f), mockupShape)
@@ -90,7 +88,7 @@ fun ThemeMockupCard(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(CalmMint)
+                                .background(tones.accent)
                         )
                         Box(
                             modifier = Modifier
@@ -98,8 +96,7 @@ fun ThemeMockupCard(
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(
-                                    if (isDark) Color.White.copy(alpha = 0.3f)
-                                    else Color.Black.copy(alpha = 0.2f)
+                                    tones.ink.copy(alpha = 0.3f)
                                 )
                         )
                     }
@@ -110,8 +107,7 @@ fun ThemeMockupCard(
                             .height(24.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .background(
-                                if (isDark) Color(0xFF1E3A2F)
-                                else PureWhite
+                                if (isSystem) scheme.surface else tones.surface
                             )
                     )
                 }

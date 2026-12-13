@@ -1,6 +1,7 @@
 package uz.toshmatov.focus.feature.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.AnimatedVisibility
@@ -38,7 +39,10 @@ import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.FocusTopBar
 import uz.toshmatov.focus.core.design.components.FocusTopBarContentOffset
 import uz.toshmatov.focus.core.design.icon.FocusIcons
+import uz.toshmatov.focus.core.design.theme.AccentPalette
 import uz.toshmatov.focus.core.localization.AppLanguage
+import uz.toshmatov.focus.core.localization.themes
+import uz.toshmatov.focus.feature.settings.component.AccentPaletteRow
 import uz.toshmatov.focus.core.localization.LocalStrings
 import uz.toshmatov.focus.core.localization.rememberOnboardingStrings
 import uz.toshmatov.focus.feature.settings.component.BreakDurationSelectorCard
@@ -92,6 +96,8 @@ fun SettingsScreen(
     val scrollState = rememberScrollState()
     val preferences = state.preferences
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val palette = AccentPalette.fromId(preferences.accentPalette)
+    val previewDark = preferences.darkTheme ?: isSystemInDarkTheme()
 
     Box(
         modifier = modifier
@@ -120,6 +126,7 @@ fun SettingsScreen(
                     onClick = { onIntent(SettingsIntent.SelectTheme(false)) },
                     isDark = false,
                     isSystem = false,
+                    palette = palette,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -129,6 +136,7 @@ fun SettingsScreen(
                     onClick = { onIntent(SettingsIntent.SelectTheme(true)) },
                     isDark = true,
                     isSystem = false,
+                    palette = palette,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -138,7 +146,24 @@ fun SettingsScreen(
                     onClick = { onIntent(SettingsIntent.SelectTheme(null)) },
                     isDark = false,
                     isSystem = true,
+                    palette = palette,
                     modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            FocusCard(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+                Text(
+                    text = strings.themes.accentTitle,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = scheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                AccentPaletteRow(
+                    selected = palette,
+                    dark = previewDark,
+                    onSelect = { onIntent(SettingsIntent.SelectAccentPalette(it.id)) }
                 )
             }
 

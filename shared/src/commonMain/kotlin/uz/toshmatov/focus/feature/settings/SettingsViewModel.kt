@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import uz.toshmatov.focus.core.mvi.MviViewModel
 import uz.toshmatov.focus.core.navigation.Screen
+import uz.toshmatov.focus.domain.achievement.AchievementTracker
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
@@ -14,7 +15,8 @@ import uz.toshmatov.focus.feature.settings.mvi.SettingsUiState
 class SettingsViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val sessionRepository: SessionRepository,
-    private val taskRepository: TaskRepository
+    private val taskRepository: TaskRepository,
+    private val achievementTracker: AchievementTracker
 ) : MviViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(SettingsUiState()) {
 
     init {
@@ -53,6 +55,11 @@ class SettingsViewModel(
             is SettingsIntent.SelectTheme -> {
                 viewModelScope.launch {
                     preferencesRepository.updatePreferences(currentState.preferences.copy(darkTheme = intent.darkTheme))
+                }
+            }
+            is SettingsIntent.SelectAccentPalette -> {
+                viewModelScope.launch {
+                    preferencesRepository.updatePreferences(currentState.preferences.copy(accentPalette = intent.paletteId))
                 }
             }
             is SettingsIntent.SelectLanguage -> {
@@ -101,6 +108,7 @@ class SettingsViewModel(
                     sessionRepository.clearAllSessions()
                     taskRepository.clearAllTasks()
                     preferencesRepository.clearPreferences()
+                    achievementTracker.reset()
                     updateState { copy(showClearDataDialog = false) }
                     sendEffect(SettingsEffect.DataCleared)
                     sendEffect(SettingsEffect.NavigateTo(Screen.Welcome.route))

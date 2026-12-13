@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import uz.toshmatov.focus.core.design.components.FocusCard
 import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
-import uz.toshmatov.focus.core.design.theme.WarningAmber
+import uz.toshmatov.focus.core.design.theme.warningColor
 import uz.toshmatov.focus.core.localization.LocalStrings
 
 @Composable
@@ -38,8 +38,8 @@ fun PermissionBannerCard(
 
     FocusCard(
         modifier = modifier.fillMaxWidth(),
-        backgroundColor = WarningAmber.copy(alpha = 0.12f),
-        borderColor = WarningAmber.copy(alpha = 0.40f),
+        backgroundColor = warningColor().copy(alpha = 0.12f),
+        borderColor = warningColor().copy(alpha = 0.40f),
         contentPadding = 14.dp
     ) {
         Row(
@@ -50,13 +50,13 @@ fun PermissionBannerCard(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(WarningAmber.copy(alpha = 0.22f)),
+                    .background(warningColor().copy(alpha = 0.22f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = FocusIcons.Shield,
                     contentDescription = null,
-                    tint = WarningAmber,
+                    tint = warningColor(),
                     modifier = Modifier.size(20.dp)
                 )
             }
