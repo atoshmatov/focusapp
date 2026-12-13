@@ -17,6 +17,7 @@ import uz.toshmatov.focus.domain.repository.SessionRepository
 import uz.toshmatov.focus.domain.repository.TaskRepository
 import uz.toshmatov.focus.domain.usecase.ManageAppBlockingUseCase
 import uz.toshmatov.focus.domain.usecase.ManageTasksUseCase
+import uz.toshmatov.focus.domain.usecase.CalendarStatsUseCase
 import uz.toshmatov.focus.domain.usecase.StatsUseCase
 import uz.toshmatov.focus.domain.usecase.TimerEngine
 import uz.toshmatov.focus.feature.analytics.AnalyticsViewModel
@@ -94,6 +95,13 @@ val appModule = module {
         )
     }
     single {
+        CalendarStatsUseCase(
+            sessionRepository = get(),
+            habitRepository = get(),
+            clock = get()
+        )
+    }
+    single {
         ManageTasksUseCase(
             taskRepository = get()
         )
@@ -139,7 +147,8 @@ val appModule = module {
     }
     viewModel {
         AnalyticsViewModel(
-            statsUseCase = get()
+            statsUseCase = get(),
+            calendarStatsUseCase = get()
         )
     }
     viewModel {
