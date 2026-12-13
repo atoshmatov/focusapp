@@ -38,6 +38,7 @@ import uz.toshmatov.focus.core.design.components.softClickable
 import uz.toshmatov.focus.core.design.icon.FocusIcons
 import uz.toshmatov.focus.core.design.icon.icon
 import uz.toshmatov.focus.core.localization.LocalStrings
+import uz.toshmatov.focus.core.localization.rememberStreakShieldStrings
 import uz.toshmatov.focus.domain.model.BuildingType
 import uz.toshmatov.focus.domain.model.EnergyLevel
 import uz.toshmatov.focus.domain.model.FocusPreset
@@ -49,6 +50,8 @@ fun DailyGoalStreakCard(
     goalMinutes: Int,
     streakDays: Int,
     modifier: Modifier = Modifier,
+    /** Streak shields in the bank; shown as a small shield badge next to the streak. */
+    shieldCount: Int = 0,
     reduceMotion: Boolean = false,
     /** Planned session length; picks which mahalla building the card shows. */
     plannedMinutes: Int = 25,
@@ -59,13 +62,14 @@ fun DailyGoalStreakCard(
     val strings = LocalStrings.current
     val progress = if (goalMinutes > 0) (todayMinutes.toFloat() / goalMinutes).coerceIn(0f, 1f) else 0f
     val summary = "$todayMinutes / $goalMinutes ${strings.minutesShort}"
+    val shieldTexts = rememberStreakShieldStrings()
 
     FocusCard(modifier = modifier.fillMaxWidth(), contentPadding = 12.dp, onClick = onClick) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clearAndSetSemantics {
-                    contentDescription = "${strings.dailyGoalLabel}: $summary. $streakDays ${strings.streakLabel}"
+                    contentDescription = "${strings.dailyGoalLabel}: $summary. $streakDays ${strings.streakLabel}. ${shieldTexts.badgeDescription(shieldCount)}"
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -96,6 +100,27 @@ fun DailyGoalStreakCard(
                         fontSize = 17.sp,
                         color = scheme.onSurface
                     )
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(scheme.secondaryContainer.copy(alpha = if (shieldCount > 0) 1f else 0.5f))
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = FocusIcons.ShieldFilled,
+                    contentDescription = null,
+                    tint = scheme.onSecondaryContainer.copy(alpha = if (shieldCount > 0) 1f else 0.6f),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = shieldCount.toString(),
+                    style = FocusTextStyles.Stat.copy(fontSize = 15.sp, color = scheme.onSecondaryContainer),
+                    maxLines = 1
                 )
             }
             Row(

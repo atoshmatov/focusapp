@@ -69,10 +69,8 @@ class StatsUseCase(
                 )
             }
 
-            val focusDays = completedSessions
-                .filter { it.calculateElapsedMs(nowUtc) >= 60_000L }
-                .map { localDate(it.startedAtUtc) }
-                .toSet()
+            val focusDays = focusDaysOf(completedSessions, nowUtc, tz)
+            val shield = StreakShield.compute(focusDays, today)
             val energyToday = todaySessions
                 .filter { it.energyAfter != null }
                 .maxByOrNull { it.startedAtUtc }
@@ -86,7 +84,8 @@ class StatsUseCase(
                 averageSessionMinutes = avgDuration,
                 recentSessions = completedSessions.take(10),
                 weeklyHistory = weeklyHistory,
-                streakDays = StreakCalculator.currentStreak(focusDays, today),
+                streakDays = shield.streak,
+                shield = shield,
                 energyToday = energyToday
             )
         }

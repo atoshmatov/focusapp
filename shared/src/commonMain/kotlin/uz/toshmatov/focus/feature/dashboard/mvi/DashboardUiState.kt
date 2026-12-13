@@ -7,6 +7,7 @@ import uz.toshmatov.focus.domain.model.FocusPreset
 import uz.toshmatov.focus.domain.model.FocusSession
 import uz.toshmatov.focus.domain.model.HabitItem
 import uz.toshmatov.focus.domain.model.TaskItem
+import uz.toshmatov.focus.domain.usecase.Celebration
 
 data class DashboardUiState(
     val activeSession: FocusSession? = null,
@@ -17,6 +18,9 @@ data class DashboardUiState(
     val dailyGoalMinutes: Int = 120,
     val hapticsEnabled: Boolean = true,
     val streakDays: Int = 0,
+    val shieldCount: Int = 0,
+    /** Congratulation currently on screen; already recorded as shown, so it never repeats. */
+    val celebration: Celebration? = null,
     val energyToday: EnergyLevel? = null,
     val currentTask: TaskItem? = null,
     val allTasks: List<TaskItem> = emptyList(),
