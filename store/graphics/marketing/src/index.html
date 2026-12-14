@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="slide" class="slide"><div class="blob b1"></div><div class="blob b2"></div>
+  <h1 id="title"></h1><div id="phones"></div></div>
+<script src="slides.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const lang = q.get('lang') || 'en', n = parseInt(q.get('n') || '1', 10) - 1;
+const s = SLIDES[n];
+document.getElementById('slide').classList.add('t-' + s.theme);
+document.getElementById('title').textContent = s.t[lang];
+const host = document.getElementById('phones');
+// Screens come from store/graphics/screenshots/<lang>/ (app UI language = title language).
+s.phones.forEach(p => {
+  const d = document.createElement('div');
+  d.className = 'phone' + (p.back ? ' back' : '');
+  d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+  d.style.transform = `translate(-50%,-50%) rotate(${p.rot}deg) scale(${p.scale})`;
+  d.innerHTML = `<div class="screen"><img src="../../screenshots/${lang}/${p.img}.png"></div><i class="cam"></i>`;
+  host.appendChild(d);
+});
+</script></body></html>

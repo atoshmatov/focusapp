@@ -1,0 +1,26 @@
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+.slide{position:relative;width:1080px;height:1920px;overflow:hidden;
+  font-family:"New York","Georgia",serif;
+  --bg1:#F5F3ED;--bg2:#DCE8DC;--ink:#253B34;--blob:rgba(127,168,127,.35);--blob2:rgba(255,255,255,.55)}
+.t-sage{--bg1:#EEF3EA;--bg2:#C9DDCB}
+.t-sage2{--bg1:#E6EFE4;--bg2:#B9D3BC}
+.t-ivory{--bg1:#FAF8F2;--bg2:#E9E4D3}
+.t-ivory2{--bg1:#F7F4EA;--bg2:#DCE8DC}
+.t-mint{--bg1:#DCE8DC;--bg2:#9CC19C;--blob:rgba(255,255,255,.35)}
+.t-mint2{--bg1:#E3EDE0;--bg2:#A9CBA9;--blob:rgba(255,255,255,.35)}
+.t-dark{--bg1:#1E322B;--bg2:#0E1814;--ink:#F5F3ED;--blob:rgba(127,168,127,.22);--blob2:rgba(127,168,127,.10)}
+.slide{background:linear-gradient(165deg,var(--bg1) 0%,var(--bg2) 100%);color:var(--ink)}
+.blob{position:absolute;border-radius:50%;filter:blur(70px)}
+.b1{width:760px;height:760px;left:-240px;top:880px;background:var(--blob)}
+.b2{width:620px;height:620px;right:-220px;top:-120px;background:var(--blob2)}
+h1{position:absolute;left:80px;right:80px;top:120px;text-align:center;font-weight:700;
+  font-size:86px;line-height:1.1;letter-spacing:-.5px;text-wrap:balance;z-index:5}
+.phone{position:absolute;width:760px;height:1328px;border-radius:92px;background:#0b0d0c;padding:15px;
+  box-shadow:0 0 0 3px #2a2f2d,0 60px 90px -20px rgba(20,32,28,.45),0 24px 40px -10px rgba(20,32,28,.30);z-index:3}
+.phone.back{z-index:2;filter:brightness(.97)}
+.t-dark .phone{box-shadow:0 0 0 3px #3a423f,0 60px 90px -20px rgba(0,0,0,.6)}
+.screen{width:100%;height:100%;border-radius:78px;overflow:hidden;background:#000}
+.screen img{width:100%;height:100%;display:block;object-fit:cover}
+.cam{position:absolute;left:50%;top:38px;width:22px;height:22px;margin-left:-11px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#2b3a4a 0,#0b0d0c 60%);box-shadow:0 0 0 3px #0b0d0c}

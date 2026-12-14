@@ -82,3 +82,4 @@ Legend: [YOU] = only you can do it in the Console / account. [DONE] = prepared i
 5. Upload the AAB to internal testing, test, then run the 14-day closed test with enough testers, then apply for production.
 6. Paste the listing text, upload graphics/screenshots, finish App content forms.
 7. Back up the upload keystore and passwords.
+- Marketing screenshots: `store/graphics/marketing/en/` (re-render: `bash store/graphics/marketing/src/render.sh`).
