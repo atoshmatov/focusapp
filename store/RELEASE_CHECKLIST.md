@@ -1,6 +1,6 @@
 # Tomatree 1.0 - Google Play release checklist
 
-Ready artifact: `~/Documents/Tomatree-release/tomatree-1.0-1.aab` (applicationId `uz.toshmatov.focus`, versionName 1.0, versionCode 1, minSdk 24, targetSdk 37; already signed with your release key). Never commit the keystore or its passwords; this repo ignores `*.jks` / `*.keystore` already.
+Ready artifact: `~/Documents/Tomatree-release/tomatree-1.0-2.aab` (applicationId `uz.toshmatov.focus`, versionName 1.0, **versionCode 2**; the older `tomatree-1.0-1.aab` is superseded, do not upload it; minSdk 24, targetSdk 37; already signed with your release key). Never commit the keystore or its passwords; this repo ignores `*.jks` / `*.keystore` already.
 
 Legend: [YOU] = only you can do it in the Console / account. [DONE] = prepared in this repo.
 
@@ -11,8 +11,7 @@ Legend: [YOU] = only you can do it in the Console / account. [DONE] = prepared i
 - [DONE] No `INTERNET` permission, no ads/analytics SDK (see DATA_SAFETY.md).
 - Release build has `isMinifyEnabled = false`, so there is no R8 `mapping.txt` to upload. If you turn R8 on later, the mapping is bundled inside the AAB automatically (Console shows "deobfuscation file uploaded").
 - Native debug symbols: the AAB holds two small AndroidX `.so` libraries. The Console may show "contains native code, no debug symbols" as a non-blocking warning. To silence it later: in `androidApp/build.gradle.kts` add `ndk { debugSymbolLevel = "SYMBOL_TABLE" }` to the release build type and rebuild (not done; it would change the AAB).
-- Decide the open items in `PERMISSIONS_AUDIT.md` BEFORE uploading. Changing permissions means a new AAB (versionCode 2), which resets nothing, but fix it first to avoid a wasted review.
-- Open items worth fixing before upload (PERMISSIONS_AUDIT.md section 3): fresh installs show English developer sample tasks and seeded habits; some statistics labels are untranslated; no in-app link to the privacy policy.
+- [DONE] versionCode 2 build fixes the audit items: unused overlay and battery-optimisation permissions removed, usage-access disclosure dialog added, fresh installs start empty, statistics labels localised, in-app privacy policy link (see `PERMISSIONS_AUDIT.md` section 0).
 
 ## 1. Host the privacy policy (do this first; Console needs the URL)
 1. [YOU] Push this branch / merge to `main`.
@@ -41,7 +40,7 @@ Legend: [YOU] = only you can do it in the Console / account. [DONE] = prepared i
 3. After the first upload, Console > Release > Setup > App signing shows the SHA-1/SHA-256 certificates; you need them only if you add Google sign-in/Maps (not used).
 
 ## 5. Internal testing (first upload)
-1. [YOU] Testing > Internal testing > Create new release > upload `tomatree-1.0-1.aab` (Console reads versionCode 1). Release name e.g. `1.0 (1)`. Paste "What's new" from `store/listing/*.md`.
+1. [YOU] Testing > Internal testing > Create new release > upload `tomatree-1.0-2.aab` (Console reads versionCode 2). Release name e.g. `1.0 (2)`. Paste "What's new" from `store/listing/*.md`.
 2. [YOU] Testers tab: create an email list (up to 100 people), include your own Google account; copy the opt-in link and install from Play on a real phone.
 3. Internal tests are available within minutes and skip most review. Use them to verify: install, first launch, notification permission prompt, exact-alarm screen, sound service notification, backup export/import, widgets.
 4. [YOU] Pre-launch report: after the first upload to internal or closed testing, Console > Testing > Pre-launch report runs the app automatically on Firebase Test Lab devices (screenshots, crashes, ANRs, accessibility, security, performance). Read it before promoting to production. The app needs no login, so nothing to configure.
@@ -56,7 +55,7 @@ Legend: [YOU] = only you can do it in the Console / account. [DONE] = prepared i
 
 ## 7. versionCode / versionName rules
 - `versionCode` must be a strictly increasing integer for every AAB you upload to ANY track of this app. You can never reuse or lower it. Console rejects an upload with an existing code.
-- Next upload (any change to the app or manifest): versionCode `2`, versionName e.g. `1.0.1`. Edit `androidApp/build.gradle.kts` (`versionCode`, `versionName`), rebuild the signed AAB, upload.
+- Current build: versionCode `2`, versionName `1.0`. Next upload after that (any change to the app or manifest): versionCode `3` or higher, versionName e.g. `1.0.1`. Edit `androidApp/build.gradle.kts` (`versionCode`, `versionName`), rebuild the signed AAB, upload.
 - If you promote the same build from internal -> closed -> production you do NOT rebuild; the same versionCode moves between tracks.
 - Keep the rule: one versionCode = one binary. Never overwrite `tomatree-1.0-1.aab`; name new builds `tomatree-<name>-<code>.aab`.
 

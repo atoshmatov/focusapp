@@ -1,7 +1,19 @@
-# Permissions audit for Google Play (Tomatree 1.0, versionCode 1)
+# Permissions audit for Google Play (Tomatree 1.0, audited at versionCode 1, fixes applied in versionCode 2)
 
 Scope: `androidApp/src/main/AndroidManifest.xml` (the only manifest in the repo; `shared` has none) and the merged release manifest. Code checked in `shared/src/androidMain/...` and `androidApp/src/main/kotlin/...`.
-Status: AUDIT ONLY. Nothing was removed or changed in code or manifest. Every "recommend" below is your decision.
+Status: the audit text below describes the state of versionCode 1. The fixes listed in "Applied in versionCode 2" were made afterwards; sections 1 to 3 are kept as the original reasoning.
+
+## 0. Applied in versionCode 2
+- `SYSTEM_ALERT_WINDOW`: removed from the manifest (it was unused). Not in the merged manifest.
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: removed from the manifest. "Reliability" card now opens `Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (battery-optimisation list, no permission needed). The `@SuppressLint("BatteryLife")` is gone. UI flow is unchanged. Do not use the battery text in 2.5 in the Console; it is no longer needed.
+- `WAKE_LOCK`: removed from our manifest, but it still appears in the merged manifest because `androidx.work:work-runtime` declares it (manifest merger report). Normal permission, no declaration. Nothing to do.
+- `PACKAGE_USAGE_STATS`: feature kept. Before Android's Usage access settings opens, an in-app disclosure dialog (uz/ru/en, `UsageAccessStrings`) says what is read (the foreground app name during a focus session), that it stays on the device and is never sent, that it is optional; buttons Cancel / Continue. Settings open only after Continue. The Console text in 2.1 still applies.
+- Fresh installs now start EMPTY: the sample tasks and sample habits are gone (`createSampleTasks()` / `createSampleHabits()` removed; "clear all data" also leaves habits empty). Users who already have saved data are not affected (their stored lists are loaded as before).
+- Statistics "Recent sessions" row is localised (preset name and "Completed" use the app language).
+- Settings > Privacy has a "Privacy Policy" button that opens `https://atoshmatov.github.io/focusapp/privacy/` in the browser.
+- Final permissions in the release manifest: `PACKAGE_USAGE_STATS`, `USE_FULL_SCREEN_INTENT`, `POST_NOTIFICATIONS`, `VIBRATE`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, plus from libraries `WAKE_LOCK` (WorkManager), `ACCESS_NETWORK_STATE`, `uz.toshmatov.focus.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+- Console declarations still needed: exact alarm, full-screen intent, foreground service (media playback, with video). No battery-optimisation or overlay declaration any more.
+- Still open (not changed): background launch of the shield from a monitor without a foreground service, missing `<queries>` for the app list on Android 11+, `allowBackup`. See 2.1 and DATA_SAFETY.md.
 
 Risk scale = chance that Play review rejects the release or demands changes: low / medium / high.
 

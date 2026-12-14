@@ -34,7 +34,7 @@ Bu maʼlumotlar telefoningizdagi ilovaning yopiq xotirasida turadi. Biz, dasturc
 - Toʻliq ekran bildirishnomasi (USE_FULL_SCREEN_INTENT): telefon qulflangan paytda fokus seansi tugaganini ekranda koʻrsatish uchun.
 - Yoqilganda ishga tushish (RECEIVE_BOOT_COMPLETED): telefon qayta yonganidan keyin eslatmalaringizni qayta rejalashtirish uchun.
 - Media ijrosi uchun oldingi reja xizmati (FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK): ixtiyoriy fokus tovushlari (yomgʻir, oʻrmon, toʻlqin, oq shovqin) ilova fonda boʻlganda ham davom etishi uchun. Tovush ijro etilayotganda bildirishnoma koʻrsatiladi.
-- Batareya optimallashtirish sozlamasi (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS): faqat eslatmalar oʻz vaqtida kelishiga ruxsat berishingiz mumkin boʻlgan tizim ekranini ochish uchun. Ilova bu sozlamani oʻzi oʻzgartirmaydi.
+- Batareya optimallashtirish sozlamasi: faqat eslatmalar oʻz vaqtida kelishiga ruxsat berishingiz mumkin boʻlgan tizim ekranini ochish uchun. Ilova bu sozlamani oʻzi oʻzgartirmaydi.
 - Tebranish va ekranni uygʻoq tutish (VIBRATE, WAKE_LOCK): tebranish bilan javob va taymerning ishonchli ishlashi uchun.
 - Foydalanish statistikasiga kirish (PACKAGE_USAGE_STATS): faqat ixtiyoriy ilova himoyasi funksiyasini yoqsangiz ishlatiladi. Fokus seansi paytida ilova qurilmaning oʻzida qaysi ilova ochiqligini tekshiradi va fokusga qaytishni eslatadi. Bu maʼlumot saqlanmaydi, hech qayerga yuborilmaydi va ulashilmaydi. Ruxsatni istalgan vaqt Android sozlamalarida bekor qilishingiz mumkin.
 
@@ -95,7 +95,7 @@ Tomatree работает офлайн. Всё, что вы создаёте в 
 - Полноэкранное уведомление (USE_FULL_SCREEN_INTENT): показать окончание сессии фокуса на экране, когда телефон заблокирован.
 - Запуск при загрузке (RECEIVE_BOOT_COMPLETED): заново запланировать напоминания после перезагрузки телефона.
 - Служба переднего плана для воспроизведения медиа (FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK): чтобы необязательные звуки для фокуса (дождь, лес, волны, белый шум) продолжали играть, когда приложение в фоне. Пока звук играет, показывается уведомление.
-- Настройка оптимизации батареи (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS): только чтобы открыть системный экран, где можно разрешить своевременные напоминания. Приложение само ничего не меняет в этой настройке.
+- Настройка оптимизации батареи: только чтобы открыть системный экран, где можно разрешить своевременные напоминания. Приложение само ничего не меняет в этой настройке.
 - Вибрация и удержание экрана (VIBRATE, WAKE_LOCK): виброотклик и надёжная работа таймера.
 - Доступ к данным об использовании (PACKAGE_USAGE_STATS): используется только если вы включите необязательную защиту от отвлекающих приложений. Во время сессии фокуса приложение на самом устройстве проверяет, какое приложение сейчас открыто, чтобы показать напоминание вернуться к фокусу. Эти сведения не сохраняются, не отправляются и не передаются. Доступ можно отозвать в любой момент в настройках Android.
 
@@ -156,7 +156,7 @@ This information lives in the app's private storage on your phone. We (the devel
 - Full-screen notification (USE_FULL_SCREEN_INTENT): to show the end of a focus session on the screen when the phone is locked.
 - Run at startup (RECEIVE_BOOT_COMPLETED): to schedule your reminders again after the phone restarts.
 - Foreground service for media playback (FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK): to keep the optional focus sounds (rain, forest, waves, white noise) playing while the app is in the background. A notification is shown while the sound plays.
-- Battery optimisation setting (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS): only to open the system screen where you can let reminders arrive on time. The app never changes this setting by itself.
+- Battery optimisation setting: only to open the system screen where you can let reminders arrive on time. The app never changes this setting by itself.
 - Vibration and wake lock (VIBRATE, WAKE_LOCK): vibration feedback and keeping the timer reliable.
 - Usage access (PACKAGE_USAGE_STATS): used only if you switch on the optional app protection feature. While a focus session runs, the app checks on your device which app is in the foreground so it can show a reminder to return to focus. This information is not stored, not sent anywhere and not shared. You can revoke usage access at any time in Android settings.
 

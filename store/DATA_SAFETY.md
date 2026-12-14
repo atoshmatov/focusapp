@@ -34,7 +34,7 @@ With "No data collected" the Play listing shows "No data collected" in the Data 
 ### Why on-device-only processing is not "collection"
 Google's definition: "collect" means transmitting data off the user's device. The following only happen on the device, so they are not declared:
 - Habits, tasks, sessions, achievements, preferences (private storage).
-- Optional app protection: while a focus session runs, `UsageStatsManager` is queried locally to see which app is in the foreground. The result is not stored and not transmitted. (Declare nothing, but keep the in-app explanation honest. See PERMISSIONS_AUDIT.md.)
+- Optional app protection: while a focus session runs, `UsageStatsManager` is queried locally to see which app is in the foreground. The result is not stored and not transmitted. (Declare nothing. Since versionCode 2 the app shows an in-app disclosure dialog before opening Usage access settings. See PERMISSIONS_AUDIT.md.)
 - Installed-apps list for the "choose apps to protect" picker: read locally with `PackageManager`, never transmitted.
 
 ### Backups
@@ -50,3 +50,7 @@ The policy file is `docs/privacy/index.html` (also `store/privacy-policy.md`).
 - Deletion request mechanism: in-app "Clear All Local Data" / uninstall.
 - Committed to Play Families Policy: **No** (app is not designed for children).
 - Independent security review: No.
+
+## Update for versionCode 2
+- New installs start with no data: the sample tasks and habits are gone, so nothing is pre-filled. No change to any Data safety answer.
+- Settings now links to the hosted privacy policy (opens in the browser; the app itself still has no INTERNET permission).
