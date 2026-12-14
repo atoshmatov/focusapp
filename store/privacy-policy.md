@@ -62,7 +62,7 @@ Ilova maʼlumotlar bilan ishlash usulini oʻzgartirsa, bu sahifani va yuqoridagi
 
 ### Aloqa
 
-Maxfiylik boʻyicha savollar: husan.sharipovtatu@gmail.com
+Maxfiylik boʻyicha savollar: a.toshmatov.dev@gmail.com
 
 
 ---
@@ -123,7 +123,7 @@ Tomatree - приложение общего назначения для про�
 
 ### Контакты
 
-Вопросы о конфиденциальности: husan.sharipovtatu@gmail.com
+Вопросы о конфиденциальности: a.toshmatov.dev@gmail.com
 
 
 ---
@@ -184,5 +184,5 @@ If the app changes how it handles data, we will update this page and the date ab
 
 ### Contact
 
-Questions about privacy: husan.sharipovtatu@gmail.com
+Questions about privacy: a.toshmatov.dev@gmail.com
 
