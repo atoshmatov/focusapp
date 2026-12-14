@@ -136,14 +136,9 @@ class AndroidReminderReliability : ReminderReliability {
         false
     }
 
-    @android.annotation.SuppressLint("BatteryLife")
     override fun openBatterySettings() {
-        val context = AndroidPlatformContext.appContext ?: return
-        val direct = Intent(
-            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            android.net.Uri.parse("package:${context.packageName}")
-        )
-        if (!start(direct)) start(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        // Opens the system battery-optimization list; needs no permission (Play policy safe).
+        start(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
 
     override fun openExactAlarmSettings() {
