@@ -80,10 +80,10 @@ class HabitRepositoryImpl(
             if (!savedJson.isNullOrBlank()) {
                 json.decodeFromString<List<HabitItem>>(savedJson)
             } else {
-                createSampleHabits()
+                emptyList()
             }
         } catch (_: Exception) {
-            createSampleHabits()
+            emptyList()
         }
     }
 
@@ -93,49 +93,6 @@ class HabitRepositoryImpl(
             storage.putString(KEY_HABITS, json.encodeToString(habits))
         } catch (_: Exception) {}
     }
-
-    private fun createSampleHabits(): List<HabitItem> = listOf(
-        HabitItem(
-            id = "habit-1",
-            title = "Kitob mutolaasi",
-            type = uz.toshmatov.focus.domain.model.HabitType.FOCUS,
-            durationMinutes = 20,
-            scheduledTime = "09:00",
-            streakDays = 5,
-            isCompletedToday = false,
-            iconType = "book"
-        ),
-        HabitItem(
-            id = "habit-2",
-            title = "Chuqur kod yozish",
-            type = uz.toshmatov.focus.domain.model.HabitType.FOCUS,
-            durationMinutes = 45,
-            scheduledTime = "14:00",
-            streakDays = 12,
-            isCompletedToday = false,
-            iconType = "code"
-        ),
-        HabitItem(
-            id = "habit-3",
-            title = "Xorijiy til (Lugʻat)",
-            type = uz.toshmatov.focus.domain.model.HabitType.FOCUS,
-            durationMinutes = 25,
-            scheduledTime = "20:00",
-            streakDays = 7,
-            isCompletedToday = false,
-            iconType = "globe"
-        ),
-        HabitItem(
-            id = "habit-4",
-            title = "Kunlik reja & sarhisob",
-            type = uz.toshmatov.focus.domain.model.HabitType.TODO,
-            durationMinutes = 10,
-            scheduledTime = "21:30",
-            streakDays = 3,
-            isCompletedToday = false,
-            iconType = "sparkle"
-        )
-    )
 
     override fun observeHabits(): Flow<List<HabitItem>> = habitsState.asStateFlow()
 
@@ -196,7 +153,7 @@ class HabitRepositoryImpl(
 
     override suspend fun resetAllHabits() {
         persistCompletions(emptyList())
-        persist(createSampleHabits())
+        persist(emptyList())
     }
 
     override suspend fun getAllHabits(): List<HabitItem> = habitsState.value

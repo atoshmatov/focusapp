@@ -27,10 +27,10 @@ class TaskRepositoryImpl(
             if (!savedJson.isNullOrBlank()) {
                 json.decodeFromString<List<TaskItem>>(savedJson)
             } else {
-                createSampleTasks()
+                emptyList()
             }
         } catch (e: Exception) {
-            createSampleTasks()
+            emptyList()
         }
     }
 
@@ -92,40 +92,6 @@ class TaskRepositoryImpl(
 
     override suspend fun replaceAll(tasks: List<TaskItem>) {
         persist(tasks)
-    }
-
-    private fun createSampleTasks(): List<TaskItem> {
-        val now = 1732900000000L
-        return listOf(
-            TaskItem(
-                id = "task-1",
-                title = "Design Calm Architecture & Models",
-                durationMinutes = 45,
-                isCompleted = false,
-                completedSessionsCount = 1,
-                createdAtUtc = now - 3600_000L,
-                note = "Establish Clean Architecture boundaries for Android and iOS"
-            ),
-            TaskItem(
-                id = "task-2",
-                title = "Write Focus Timer Engine Tests",
-                durationMinutes = 25,
-                isCompleted = false,
-                completedSessionsCount = 0,
-                createdAtUtc = now - 1800_000L,
-                note = "Verify monotonic reconciliation and clock-jump safety"
-            ),
-            TaskItem(
-                id = "task-3",
-                title = "Review App Blocking Permissions Flow",
-                durationMinutes = 30,
-                isCompleted = true,
-                completedSessionsCount = 2,
-                createdAtUtc = now - 7200_000L,
-                completedAtUtc = now - 3600_000L,
-                note = "Check Google Play policy compliance"
-            )
-        )
     }
 
     companion object {
