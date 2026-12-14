@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +33,9 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import uz.toshmatov.focus.core.localization.AppLanguage
 import uz.toshmatov.focus.core.localization.IosBlockingStrings
+import uz.toshmatov.focus.core.localization.UsageAccessStrings
 import uz.toshmatov.focus.core.localization.getIosBlockingStrings
+import uz.toshmatov.focus.core.localization.getUsageAccessStrings
 import uz.toshmatov.focus.domain.model.UserPreferences
 import uz.toshmatov.focus.domain.repository.PreferencesRepository
 import uz.toshmatov.focus.feature.blocking.component.IosAppSelectionCard
@@ -62,11 +66,13 @@ fun AppBlockingRoute(
         AppLanguage.entries.find { it.code == prefs.languageCode } ?: AppLanguage.UZ,
         prefs.uzbekNewAlphabet
     )
+    val language = AppLanguage.entries.find { it.code == prefs.languageCode } ?: AppLanguage.UZ
     AppBlockingScreen(
         state = state,
         onIntent = viewModel::onIntent,
         modifier = modifier,
-        iosStrings = iosStrings
+        iosStrings = iosStrings,
+        usageStrings = getUsageAccessStrings(language, prefs.uzbekNewAlphabet)
     )
 }
 
@@ -75,7 +81,8 @@ fun AppBlockingScreen(
     state: AppBlockingUiState,
     onIntent: (AppBlockingIntent) -> Unit,
     modifier: Modifier = Modifier,
-    iosStrings: IosBlockingStrings? = null
+    iosStrings: IosBlockingStrings? = null,
+    usageStrings: UsageAccessStrings? = null
 ) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
@@ -217,6 +224,29 @@ fun AppBlockingScreen(
             Spacer(modifier = Modifier.height(28.dp))
         }
 
+    }
+
+    if (state.isUsageDisclosureVisible && usageStrings != null) {
+        AlertDialog(
+            onDismissRequest = { onIntent(AppBlockingIntent.DismissUsageDisclosure) },
+            title = { Text(usageStrings.title) },
+            text = {
+                Text(
+                    text = usageStrings.body,
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onIntent(AppBlockingIntent.ConfirmUsageDisclosure) }) {
+                    Text(usageStrings.proceed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onIntent(AppBlockingIntent.DismissUsageDisclosure) }) {
+                    Text(usageStrings.cancel)
+                }
+            }
+        )
     }
 
     // Modal BottomSheet for selecting from Real Installed Apps on Device

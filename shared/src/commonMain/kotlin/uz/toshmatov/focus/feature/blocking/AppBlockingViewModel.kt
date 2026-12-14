@@ -36,6 +36,19 @@ class AppBlockingViewModel(
         updateState { copy(systemSelection = selection) }
     }
 
+    /**
+     * Android: Usage access is a sensitive permission, so the user first sees an in-app disclosure
+     * (`systemSelection == null` means no OS picker, i.e. Android). iOS asks Screen Time consent directly.
+     */
+    private suspend fun requestAccess() {
+        if (currentState.systemSelection == null) {
+            updateState { copy(isUsageDisclosureVisible = true) }
+        } else {
+            val status = manageAppBlockingUseCase.requestAuthorization()
+            updateState { copy(authorizationStatus = status) }
+        }
+    }
+
     private fun observeConfig() {
         viewModelScope.launch {
             manageAppBlockingUseCase.observeConfig().collect { config ->
@@ -58,8 +71,7 @@ class AppBlockingViewModel(
                 viewModelScope.launch {
                     manageAppBlockingUseCase.setEnabled(intent.enabled)
                     if (intent.enabled && currentState.authorizationStatus != BlockingAuthorizationStatus.AUTHORIZED) {
-                        val status = manageAppBlockingUseCase.requestAuthorization()
-                        updateState { copy(authorizationStatus = status) }
+                        requestAccess()
                     }
                 }
             }
@@ -83,10 +95,17 @@ class AppBlockingViewModel(
                 updateState { copy(searchQuery = intent.query) }
             }
             is AppBlockingIntent.RequestSystemPermission -> {
+                viewModelScope.launch { requestAccess() }
+            }
+            is AppBlockingIntent.ConfirmUsageDisclosure -> {
+                updateState { copy(isUsageDisclosureVisible = false) }
                 viewModelScope.launch {
                     val status = manageAppBlockingUseCase.requestAuthorization()
                     updateState { copy(authorizationStatus = status) }
                 }
+            }
+            is AppBlockingIntent.DismissUsageDisclosure -> {
+                updateState { copy(isUsageDisclosureVisible = false) }
             }
             is AppBlockingIntent.OpenSystemPicker -> {
                 viewModelScope.launch { openSystemPicker() }

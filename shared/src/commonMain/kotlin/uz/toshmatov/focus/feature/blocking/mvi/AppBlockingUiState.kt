@@ -13,6 +13,8 @@ data class AppBlockingUiState(
     val searchQuery: String = "",
     val isAppPickerOpen: Boolean = false,
     val isLoading: Boolean = false,
+    /** Android: prominent disclosure shown before the Usage access settings screen opens. */
+    val isUsageDisclosureVisible: Boolean = false,
     /** iOS only: counts from Apple's app picker. When non-null the screen shows the picker button instead of the app list. */
     val systemSelection: SystemAppSelection? = null
 ) : UiState {
