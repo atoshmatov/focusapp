@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.analytics.component
 
+import uz.toshmatov.focus.core.localization.localizedName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,12 +60,12 @@ fun AnalyticsRecentSessionItem(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = session.taskTitleSnapshot ?: session.preset.displayName,
+                    text = session.taskTitleSnapshot ?: session.preset.localizedName(strings),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface
                 )
                 Text(
-                    text = "${session.plannedDurationMs / 60_000L} ${strings.minutesShort} focus • Completed",
+                    text = "${session.plannedDurationMs / 60_000L} ${strings.minutesShort} • ${strings.complete}",
                     style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant)
                 )
             }

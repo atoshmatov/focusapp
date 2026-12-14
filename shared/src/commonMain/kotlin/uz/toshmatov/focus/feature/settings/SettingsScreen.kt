@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,6 +62,8 @@ import uz.toshmatov.focus.feature.settings.component.UzbekAlphabetSelector
 import uz.toshmatov.focus.feature.settings.mvi.SettingsEffect
 import uz.toshmatov.focus.feature.settings.mvi.SettingsIntent
 import uz.toshmatov.focus.feature.settings.mvi.SettingsUiState
+
+private const val PRIVACY_POLICY_URL = "https://atoshmatov.github.io/focusapp/privacy/"
 
 @Composable
 fun SettingsRoute(
@@ -266,6 +269,7 @@ fun SettingsScreen(
             // 6. Privacy & Data
             SettingsSectionHeader(title = strings.privacyPolicy.uppercase(), icon = FocusIcons.Trash)
 
+            val uriHandler = LocalUriHandler.current
             FocusCard(modifier = Modifier.fillMaxWidth(), contentPadding = 18.dp) {
                 Text(
                     text = strings.offlineStorageTitle,
@@ -279,6 +283,14 @@ fun SettingsScreen(
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                CalmSecondaryButton(
+                    text = strings.privacyPolicy,
+                    onClick = { runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) } },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 CalmSecondaryButton(
                     text = strings.clearData,

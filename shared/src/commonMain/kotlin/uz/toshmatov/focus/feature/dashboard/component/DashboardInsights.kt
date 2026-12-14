@@ -1,5 +1,6 @@
 package uz.toshmatov.focus.feature.dashboard.component
 
+import uz.toshmatov.focus.core.localization.localizedName
 import uz.toshmatov.focus.core.design.theme.FocusTextStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -197,7 +198,7 @@ fun EnergyPresetChip(
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "$prefix · ${preset.displayName} ${preset.defaultMinutes} ${strings.minutesShort}",
+            text = "$prefix · ${preset.localizedName(strings)} ${preset.defaultMinutes} ${strings.minutesShort}",
             style = MaterialTheme.typography.labelLarge.copy(
                 fontWeight = FontWeight.SemiBold,
                 color = scheme.onSurface
